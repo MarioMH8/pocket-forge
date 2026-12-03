@@ -278,6 +278,49 @@ The end-to-end product scenarios for different Speed, equal Speed, a knockout in
 the first action, invalid declarations, and the recorded order live in
 [Turn order product tests](../../docs/content/128-turn-order-product-tests.md).
 
+## Showing the complete history
+
+`DuelmonCombatHistory.lines()` projects the recorded entries into a readable
+chronological text: the start, every resolved action with its damage and
+effectiveness, every faint, and the final result. It reads the entries and their
+text only, so it never keeps or builds a separate manual log. One blank line
+separates each entry from the next, and the returned array is frozen:
+
+```ts
+const history = DuelmonCombatHistory.start(combat).recordTurn(result.getRight());
+const lines = history.lines();
+
+console.log(history.toString());
+```
+
+```text
+Combat "combat-1"
+...
+
+player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 > 48)
+It dealt 20 damage. It was super effective.
+
+Combat "combat-1"
+...
+
+opponent-aquafin fainted.
+
+Combat "combat-1"
+...
+
+Group "player" wins.
+
+Combat "combat-1"
+...
+```
+
+`toString()` joins `lines()` with newlines. Repeated calls are deterministic; the
+history stays immutable and the actor, Move, target, damage, effectiveness, faint,
+and winner are all read from the recorded resolution, never recomputed. The text
+uses only Phase 1 information and names no PP, accuracy, priority, status
+condition, stat stage, seed, raw battle stat, formula, or internal detail. See
+[Showing the complete combat history](../../docs/content/150-history-display.md).
+
 ## Extended history entries
 
 The basic history entry format also defines `faint` and `result` entries and

@@ -100,6 +100,30 @@ class DuelmonCombatHistory {
 	}
 
 	/**
+	 * Readable lines of the complete history.
+	 *
+	 * The projection reads only the recorded entries and their text; it never
+	 * keeps or builds a separate manual log. Entries stay in chronological order
+	 * and one blank line separates each entry from the next. The returned array is
+	 * frozen and detached from the history.
+	 *
+	 * @returns The history lines.
+	 */
+	lines(): readonly string[] {
+		const lines: string[] = [];
+
+		for (const entry of this.list) {
+			if (lines.length > 0) {
+				lines.push('');
+			}
+
+			lines.push(...entry.text.split('\n'));
+		}
+
+		return Object.freeze(lines);
+	}
+
+	/**
 	 * Appends the real events of one resolved turn.
 	 *
 	 * Entries follow strict chronological order: one action entry per action the
@@ -156,6 +180,15 @@ class DuelmonCombatHistory {
 	 */
 	toPrimitives(): DuelmonCombatHistoryPrimitives {
 		return { entries: this.list.map(entry => entry.toPrimitives()) };
+	}
+
+	/**
+	 * Readable text of the complete history.
+	 *
+	 * @returns The history lines joined by newlines.
+	 */
+	toString(): string {
+		return this.lines().join('\n');
 	}
 }
 
