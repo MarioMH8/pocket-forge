@@ -40,11 +40,11 @@ A human-readable text projection of a Duelmon Combat View for the minimal Phase 
 _Avoid_: Log formatter, screen model
 
 **Duelmon Combat History**:
-Ordered, serializable record of what happened in a Duelmon combat. Each entry keeps the canonical `Combat` snapshot it records; the history never replaces the Combat as the source of truth. Recording a turn appends one action entry per resolved action, in resolution order, and never records a declaration the turn skipped.
+Ordered, serializable record of what happened in a Duelmon combat. Each entry keeps the canonical `Combat` snapshot it records; the history never replaces the Combat as the source of truth. Recording a turn appends one action entry per resolved action, in resolution order, and never records a declaration the turn skipped. The format also defines faint and result entries; wiring them to the real turn is a later slice.
 _Avoid_: Combat log file, event store
 
 **Duelmon Combat History Entry**:
-One immutable item of the Duelmon Combat History. A start entry carries `kind: 'start'`, the serialized `Combat` primitives, and the readable report text; an action entry carries `kind: 'action'`, the actor, Move, target, actor Speed, and tie-break flag, and the snapshot and report of the action's successor Combat. Its text also explains the order with both Speeds or the fixed tie. The invariant is that the action fields are present exactly when the kind is `action`.
+One immutable item of the Duelmon Combat History. Its `kind` is `start`, `action`, `faint`, or `result`. A start entry carries only the serialized `Combat` primitives and the readable report text. An action entry carries `kind: 'action'`, the actor, Move, target, actor Speed, tie-break flag, and optional damage and effectiveness (present together only when the action dealt damage), plus the snapshot and report of the action's successor Combat. A faint entry carries `kind: 'faint'` and the fainted combatant identifier. A result entry carries `kind: 'result'` and either a draw or a victory with the winning group. The payload fields are present exactly when the entry kind matches them, so a start entry keeps all of them absent. Action text also explains the order with both Speeds or the fixed tie. Every entry text is player-readable English without internal formulas and reuses the report for its snapshot.
 _Avoid_: Log line, message
 
 **Duelmon Combat Start**:
