@@ -352,6 +352,8 @@ describe('Phase 1 turn order product scenarios', () => {
 		expect(history.entries().map(entry => entry.kind)).toEqual(['start', 'action']);
 		expect(history.entries()[1]?.action).toEqual({
 			actorId: PLAYER,
+			damage: 15,
+			effectiveness: 0.5,
 			moveId: PLAYER_MOVE,
 			speed: 70,
 			targetId: OPPONENT,
@@ -634,6 +636,8 @@ describe('Phase 1 turn order product scenarios', () => {
 
 		expect(first?.action).toEqual({
 			actorId: PLAYER,
+			damage: 15,
+			effectiveness: 0.5,
 			moveId: PLAYER_MOVE,
 			speed: 70,
 			targetId: OPPONENT,
@@ -641,6 +645,8 @@ describe('Phase 1 turn order product scenarios', () => {
 		});
 		expect(second?.action).toEqual({
 			actorId: OPPONENT,
+			damage: 42,
+			effectiveness: 2,
 			moveId: OPPONENT_MOVE,
 			speed: 48,
 			targetId: PLAYER,
@@ -669,6 +675,8 @@ describe('Phase 1 turn order product scenarios', () => {
 
 		expect(first?.action).toEqual({
 			actorId: PLAYER,
+			damage: 15,
+			effectiveness: 0.5,
 			moveId: PLAYER_MOVE,
 			speed: 70,
 			targetId: OPPONENT,
@@ -676,6 +684,8 @@ describe('Phase 1 turn order product scenarios', () => {
 		});
 		expect(second?.action).toEqual({
 			actorId: OPPONENT,
+			damage: 42,
+			effectiveness: 2,
 			moveId: OPPONENT_MOVE,
 			speed: 70,
 			targetId: PLAYER,
@@ -703,6 +713,8 @@ describe('Phase 1 turn order product scenarios', () => {
 		expect(start?.combat).toEqual(combatState.toPrimitives());
 		expect(first?.action).toEqual({
 			actorId: PLAYER,
+			damage: 15,
+			effectiveness: 0.5,
 			moveId: PLAYER_MOVE,
 			speed: 70,
 			targetId: OPPONENT,
@@ -710,6 +722,8 @@ describe('Phase 1 turn order product scenarios', () => {
 		});
 		expect(second?.action).toEqual({
 			actorId: OPPONENT,
+			damage: 42,
+			effectiveness: 2,
 			moveId: OPPONENT_MOVE,
 			speed: 48,
 			targetId: PLAYER,

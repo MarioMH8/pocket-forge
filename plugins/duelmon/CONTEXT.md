@@ -44,7 +44,7 @@ Ordered, serializable record of what happened in a Duelmon combat. Each entry ke
 _Avoid_: Combat log file, event store
 
 **Duelmon Combat History Entry**:
-One immutable item of the Duelmon Combat History. Its `kind` is `start`, `action`, `faint`, or `result`. A start entry carries only the serialized `Combat` primitives and the readable report text. An action entry carries `kind: 'action'`, the actor, Move, target, actor Speed, tie-break flag, and optional damage and effectiveness (present together only when the action dealt damage), plus the snapshot and report of the action's successor Combat. A faint entry carries `kind: 'faint'` and the fainted combatant identifier. A result entry carries `kind: 'result'` and either a draw or a victory with the winning group. The payload fields are present exactly when the entry kind matches them, so a start entry keeps all of them absent. Action text also explains the order with both Speeds or the fixed tie. Every entry text is player-readable English without internal formulas and reuses the report for its snapshot.
+One immutable item of the Duelmon Combat History. Its `kind` is `start`, `action`, `faint`, or `result`. A start entry carries only the serialized `Combat` primitives and the readable report text. An action entry carries `kind: 'action'`, the actor, Move, target, actor Speed, tie-break flag, and optional damage and effectiveness (present together only when the action dealt damage, read from its real `move-used` event instead of recomputed from state), plus the snapshot and report of the action's successor Combat. A faint entry carries `kind: 'faint'` and the fainted combatant identifier. A result entry carries `kind: 'result'` and either a draw or a victory with the winning group. The payload fields are present exactly when the entry kind matches them, so a start entry keeps all of them absent. Action text also explains the order with both Speeds or the fixed tie and, when the action dealt damage, one readable outcome line for the damage and effectiveness. Every entry text is player-readable English without internal formulas and reuses the report for its snapshot.
 _Avoid_: Log line, message
 
 **Duelmon Combat Start**:
@@ -112,7 +112,7 @@ The value returned by a successful Duelmon Combat Turn: the single Combat Resolu
 _Avoid_: Turn report, resolution wrapper
 
 **Duelmon Combat Turn Action**:
-One action a Duelmon Combat Turn actually resolved, carrying the actor, Move, and target identifiers, the actor Speed read from the state used to order the turn, whether the fixed order decided an equal-Speed tie, and the Combat snapshot produced by that action. The action order is the canonical order the history records.
+One action a Duelmon Combat Turn actually resolved, carrying the actor, Move, and target identifiers, the actor Speed read from the state used to order the turn, whether the fixed order decided an equal-Speed tie, the damage and effectiveness read from its real `move-used` event when it dealt damage, and the Combat snapshot produced by that action. The action order is the canonical order the history records.
 _Avoid_: Action log line, event projection
 
 **Phase 1 Speed Order**:

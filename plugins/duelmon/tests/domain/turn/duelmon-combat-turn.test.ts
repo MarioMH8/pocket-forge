@@ -37,8 +37,15 @@ interface StubCall {
 	readonly targetId: string;
 }
 
+interface StubMoveUsed {
+	readonly damage: number;
+	readonly effectiveness: number;
+}
+
 interface StubOptions {
 	readonly damage?: Readonly<Record<string, number>>;
+	readonly missedMoveIds?: readonly string[];
+	readonly moveUsed?: Readonly<Record<string, StubMoveUsed>>;
 	readonly rejectedMoveIds?: readonly string[];
 }
 
@@ -257,10 +264,14 @@ class StubResolver implements CombatActionResolver {
 	readonly actions = DuelmonCombatMother.plugin().actions;
 	readonly calls: StubCall[] = [];
 	private readonly damage: Readonly<Record<string, number>>;
+	private readonly missedMoveIds: ReadonlySet<string>;
+	private readonly moveUsed: Readonly<Record<string, StubMoveUsed>>;
 	private readonly rejectedMoveIds: ReadonlySet<string>;
 
 	constructor(options: StubOptions = {}) {
 		this.damage = options.damage ?? {};
+		this.missedMoveIds = new Set(options.missedMoveIds);
+		this.moveUsed = options.moveUsed ?? {};
 		this.rejectedMoveIds = new Set(options.rejectedMoveIds);
 	}
 
@@ -289,7 +300,25 @@ class StubResolver implements CombatActionResolver {
 			return DuelmonFailure.fail('rejected', `Stub rejected Move "${input.moveId}"`, 'input.moveId');
 		}
 
+		if (this.missedMoveIds.has(input.moveId)) {
+			return Either.right(
+				CombatTransitionEntity.create(context.combat, [
+					{
+						payload: {
+							actionId: 'useMove',
+							attackerId: input.actorId,
+							moveId: input.moveId,
+							targetId,
+						},
+						sequence: 1,
+						type: 'move-missed',
+					},
+				])
+			);
+		}
+
 		const damage = this.damage[input.moveId] ?? 0;
+		const moveUsed = this.moveUsed[input.moveId] ?? { damage, effectiveness: 1 };
 		const base = context.combat.toPrimitives();
 		const primitives: CombatPrimitives = {
 			...base,
@@ -327,7 +356,8 @@ class StubResolver implements CombatActionResolver {
 					payload: {
 						actionId: 'useMove',
 						attackerId: input.actorId,
-						damage,
+						damage: moveUsed.damage,
+						effectiveness: moveUsed.effectiveness,
 						moveId: input.moveId,
 						targetId,
 					},
@@ -616,6 +646,54 @@ describe('DuelmonCombatTurn', () => {
 			[PLAYER, 70, true],
 			[OPPONENT, 70, true],
 		]);
+	});
+
+	it('exposes the damage and effectiveness of the resolved move-used event', () => {
+		const resolver = new StubResolver({
+			damage: { [PLAYER_MOVE]: 10 },
+			moveUsed: { [PLAYER_MOVE]: { damage: 7, effectiveness: 0.5 } },
+		});
+		const result = CombatTurnFixture.turnWith(resolver).resolve(
+			CombatTurnFixture.combat(),
+			CombatTurnFixture.declarations()
+		);
+
+		expect(result.isRight()).toBe(true);
+
+		if (result.isLeft()) {
+			return;
+		}
+
+		const { actions, resolution } = result.getRight();
+		const [first] = actions;
+
+		expect(first).toMatchObject({ damage: 7, effectiveness: 0.5 });
+		expect(CombatTurnFixture.activeCombatant(resolution.combat, OPPONENT).hp).toBe(94);
+		expect(resolution.events.find(event => event.type === 'move-used')?.payload).toMatchObject({
+			damage: 7,
+			effectiveness: 0.5,
+		});
+	});
+
+	it('leaves damage and effectiveness absent for a missed action', () => {
+		const resolver = new StubResolver({ missedMoveIds: [PLAYER_MOVE] });
+		const result = CombatTurnFixture.turnWith(resolver).resolve(
+			CombatTurnFixture.combat(),
+			CombatTurnFixture.declarations()
+		);
+
+		expect(result.isRight()).toBe(true);
+
+		if (result.isLeft()) {
+			return;
+		}
+
+		const { actions, resolution } = result.getRight();
+		const [first] = actions;
+
+		expect(first?.damage).toBeUndefined();
+		expect(first?.effectiveness).toBeUndefined();
+		expect(resolution.events[0]?.type).toBe('move-missed');
 	});
 
 	it('rejects a Status or non-zero priority Move at the turn boundary', () => {
