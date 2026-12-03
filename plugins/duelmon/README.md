@@ -321,6 +321,11 @@ uses only Phase 1 information and names no PP, accuracy, priority, status
 condition, stat stage, seed, raw battle stat, formula, or internal detail. See
 [Showing the complete combat history](../../docs/content/150-history-display.md).
 
+The end-to-end product scenarios for a complete battle played through the real
+plugin, action bindings, composition and knockout rules, and `Gen1UseMoveMechanics`
+live in
+[History reconstruction product tests](../../docs/content/151-history-reconstruction-product-tests.md).
+
 ## Extended history entries
 
 The basic history entry format also defines `faint` and `result` entries and
