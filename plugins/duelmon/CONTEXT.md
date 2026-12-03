@@ -40,7 +40,7 @@ A human-readable text projection of a Duelmon Combat View for the minimal Phase 
 _Avoid_: Log formatter, screen model
 
 **Duelmon Combat History**:
-Ordered, serializable record of what happened in a Duelmon combat. Each entry keeps the canonical `Combat` snapshot it records; the history never replaces the Combat as the source of truth. Recording a turn appends one action entry per resolved action, in resolution order, and never records a declaration the turn skipped. The format also defines faint and result entries; wiring them to the real turn is a later slice.
+Ordered, serializable record of what happened in a Duelmon combat. Each entry keeps the canonical `Combat` snapshot it records; the history never replaces the Combat as the source of truth. Recording a turn appends one action entry per resolved action, in resolution order, then one faint entry immediately after an action whose real damage leaves its target at zero hit points or below, and one result entry only when the resolution carries an outcome. It never records a declaration the turn skipped, a faint the history already contains, or a result while the combat continues.
 _Avoid_: Combat log file, event store
 
 **Duelmon Combat History Entry**:
