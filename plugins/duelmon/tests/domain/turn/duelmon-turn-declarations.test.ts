@@ -382,6 +382,41 @@ describe('DuelmonTurnDeclarations', () => {
 		TurnDeclarationsFixture.expectRejected(result, { path: 'declarations.0.input.moveId', reason: 'rejected' });
 	});
 
+	it('rejects fixed-damage, locked, and unsupported-target Moves at the turn boundary', () => {
+		for (const moveId of [
+			'dragonrage',
+			'nightshade',
+			'petaldance',
+			'psywave',
+			'rage',
+			'seismictoss',
+			'self-bash',
+			'thrash',
+		] as const) {
+			const result = TurnDeclarationsFixture.receive(
+				TurnDeclarationsFixture.combatWithKnownMoves(PLAYER, [moveId]),
+				[
+					TurnDeclarationsFixture.declaration(PLAYER, moveId, OPPONENT),
+					TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+				]
+			);
+
+			TurnDeclarationsFixture.expectRejected(result, {
+				path: 'declarations.0.input.moveId',
+				reason: 'rejected',
+			});
+			expect(
+				result
+					.getLeft()
+					.some(
+						error =>
+							error.path === 'declarations.0.input.moveId' &&
+							(error.message.includes('Phase 1 content set') || error.message.includes('targets'))
+					)
+			).toBe(true);
+		}
+	});
+
 	it('rejects a Status Move at the turn boundary with the Phase 1 policy', () => {
 		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combatWithKnownMoves(PLAYER, ['oath']), [
 			TurnDeclarationsFixture.declaration(PLAYER, 'oath', OPPONENT),

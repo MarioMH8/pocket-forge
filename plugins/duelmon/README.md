@@ -396,7 +396,15 @@ another:
    numeric `hp` attribute definition.
 
 Status moves are rejected by category. Physical and Special moves are accepted
-even when their power is 0.
+even when their power is 0 by the generic action; a Phase 1 combat only starts
+and resolves the five moves in the Phase 1 content set, with a single opponent
+target.
+
+Phase 1 move support is an explicit allowlist: Tackle, Ember Burst, Aqua Burst,
+Leaf Lash, and Shade. A Move outside that set is rejected with
+`unsupported-move` at the start and at the turn boundary, so fixed damage,
+locked turns, unique effects, multi-target selectors, and uncaptured behavior
+are never simulated as an ordinary single-target hit.
 
 ## Generation seam
 
@@ -435,8 +443,10 @@ This slice covers a single damaging hit per action. It does not implement:
 - Status conditions, volatile statuses, or stat stages.
 - Critical hits and their ratio.
 - Secondary effects, drain, recoil, or multi-hit moves.
-- Fixed-damage moves and OHKO moves; they are resolved with the normal formula,
-  so a 0-power damaging move still deals the formula's minimum damage.
+- Only the five Phase 1 content moves are accepted. Moves outside that set,
+  including fixed-damage, OHKO, locked-turn, unique-effect, multi-target, and
+  unsupported-target Moves, are rejected with `unsupported-move` at the start
+  and at the turn boundary; they are never approximated with the normal formula.
 - Accuracy modifiers, turn order priority, and switching.
 
 ## Dataset

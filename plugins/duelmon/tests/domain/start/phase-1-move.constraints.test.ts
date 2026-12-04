@@ -115,6 +115,29 @@ describe('Phase1MoveConstraints', () => {
 		}
 	});
 
+	it('rejects moves outside the Phase 1 content set even when their shape is supported', () => {
+		for (const moveId of [
+			'dragonrage',
+			'nightshade',
+			'petaldance',
+			'psywave',
+			'rage',
+			'seismictoss',
+			'thrash',
+		] as const) {
+			expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove(moveId))).toBeDefined();
+		}
+	});
+
+	it('rejects moves that do not target a single opponent', () => {
+		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ target: 'self' }))).toContain(
+			'targets "self"'
+		);
+		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove('self-bash'))).toContain(
+			'targets "self"'
+		);
+	});
+
 	it('allows moves with benign flags', () => {
 		expect(
 			Phase1MoveConstraints.unsupportedReason(

@@ -8,12 +8,29 @@ const UNSUPPORTED_FLAGS = ['charge', 'mustrecharge', 'noreturn', 'recharge'] as 
 /**
  * Phase 1 move-support policy.
  *
- * Phase 1 only starts combats with damaging moves that always hit, have zero
- * priority, and carry no primary status, stat-stage change, or secondary
- * effect. The semantic Move view hides the attribute keys, so the policy reads
- * domain predicates instead of raw attributes.
+ * Phase 1 only starts combats with the five selected content moves, which are
+ * damaging, always hit, have zero priority, target a single opponent, and carry
+ * no primary status, stat-stage change, secondary effect, or unsupported flag.
+ * The semantic Move view hides the attribute keys, so the policy reads domain
+ * predicates instead of raw attributes.
  */
 class Phase1MoveConstraints {
+	/**
+	 * Moves included in the Phase 1 demo content set.
+	 *
+	 * The dataset does not capture every unique effect (fixed damage, locked
+	 * turns, scripted behavior), so the only safe Phase 1 gate is an explicit
+	 * content set. A later phase replaces this allowlist with complete move
+	 * coverage metadata.
+	 */
+	static readonly SUPPORTED_MOVE_IDS: readonly string[] = Object.freeze([
+		'aqua-burst',
+		'ember-burst',
+		'leaf-lash',
+		'shade',
+		'tackle',
+	]);
+
 	/**
 	 * Explains why a move cannot start a Phase 1 combat.
 	 *
@@ -78,6 +95,14 @@ class Phase1MoveConstraints {
 			if (move.hasFlag(flag)) {
 				return `Move "${move.id}" has the "${flag}" flag, which is outside Phase 1`;
 			}
+		}
+
+		if (move.target !== 'singleOpponent') {
+			return `Move "${move.id}" targets "${move.target}", which is outside Phase 1`;
+		}
+
+		if (!this.SUPPORTED_MOVE_IDS.includes(move.id)) {
+			return `Move "${move.id}" is outside the Phase 1 content set`;
 		}
 
 		return undefined;

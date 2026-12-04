@@ -161,7 +161,19 @@ describe('DuelmonCombatStart.fromContent', () => {
 	});
 
 	it('rejects moves outside the Phase 1 slice', () => {
-		for (const moveId of ['oath', 'quick-jab', 'flare']) {
+		for (const moveId of [
+			'dragonrage',
+			'flare',
+			'nightshade',
+			'oath',
+			'petaldance',
+			'psywave',
+			'quick-jab',
+			'rage',
+			'seismictoss',
+			'self-bash',
+			'thrash',
+		] as const) {
 			const request = CombatStartContentFixture.valid();
 
 			CombatStartContentFixture.combatant(request, 0).moveIds = [moveId];

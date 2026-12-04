@@ -730,6 +730,38 @@ describe('DuelmonCombatTurn', () => {
 		}
 	});
 
+	it('rejects a Move outside the Phase 1 content set at the turn boundary', () => {
+		for (const moveId of ['dragonrage', 'self-bash', 'seismictoss', 'thrash'] as const) {
+			const resolver = new StubResolver();
+			const combatState = CombatTurnFixture.combatWithKnownMoves(PLAYER, [moveId]);
+			const before = combatState.toPrimitives();
+			const result = CombatTurnFixture.turnWith(resolver).resolve(combatState, [
+				CombatTurnFixture.declaration(PLAYER, moveId, OPPONENT),
+				CombatTurnFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+			]);
+
+			expect(result.isLeft()).toBe(true);
+
+			if (result.isRight()) {
+				continue;
+			}
+
+			expect(
+				result
+					.getLeft()
+					.some(
+						error =>
+							error.reason === 'rejected' &&
+							error.path === 'declarations.0.input.moveId' &&
+							(error.message.includes('Phase 1 content set') || error.message.includes('targets'))
+					)
+			).toBe(true);
+			expect(resolver.calls).toHaveLength(0);
+			expect(combatState.toPrimitives()).toEqual(before);
+			expect(combatState.randomPocket.toPrimitives()).toEqual({ seed: 42, state: 42 });
+		}
+	});
+
 	it('does not resolve anything or consume randomness when a declaration is invalid', () => {
 		const resolver = new StubResolver();
 		const combatState = CombatTurnFixture.combat();

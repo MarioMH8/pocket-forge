@@ -75,10 +75,10 @@ Phase 1 battle attributes: `attack`, `defense`, `hp`, `level`, `maxHp`,
 `special`, and `speed`. It does not expose `status`, `movePp`, stat stages, or
 other out-of-phase battle state.
 
-Every started move is damaging, always hits, has zero priority, has no
-primary status, volatile status, secondary effect, stat-stage change, drain,
-recoil, multi-hit behavior, or high critical-hit ratio, and carries no
-turn-changing flag.
+Every started move is damaging, always hits, has zero priority, targets a single
+opponent, has no primary status, volatile status, secondary effect, stat-stage
+change, drain, recoil, multi-hit behavior, or high critical-hit ratio, and
+carries no turn-changing flag.
 
 The readable report and the history text omit PP, accuracy, priority, status,
 seed, and raw battle stats.
