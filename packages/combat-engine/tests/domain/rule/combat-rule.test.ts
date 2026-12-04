@@ -1,22 +1,8 @@
-import Either from '@hexadrop/either';
 import { AttributeDefinition } from '@pocket-forge/attribute/domain';
 import { AttributeDefinitionMother } from '@pocket-forge/attribute/mother/domain';
-import type { CombatRuleData, CombatRulePrimitives } from '@pocket-forge/combat-engine/domain';
-import { CombatRule, CombatRuleError } from '@pocket-forge/combat-engine/domain';
 import { describe, expect, it } from 'bun:test';
 
-class TestCombatRule extends CombatRule {
-	protected constructor(data: CombatRuleData) {
-		super(data);
-	}
-
-	static create(
-		primitives: CombatRulePrimitives,
-		definitions: readonly AttributeDefinition[]
-	): Either<CombatRuleError[], TestCombatRule> {
-		return this.validate(primitives, definitions).mapRight(data => new TestCombatRule(data));
-	}
-}
+import TestCombatRule from '../../support/doubles/combat-rule.fakes';
 
 describe('CombatRule', () => {
 	describe('create', () => {

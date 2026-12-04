@@ -1,6 +1,6 @@
-import type { AttributeDefinition, AttributeValues } from '@pocket-forge/attribute/domain';
+import type { AttributeDefinition, AttributeValue, AttributeValues } from '@pocket-forge/attribute/domain';
 import { AttributeDefinitionMother } from '@pocket-forge/attribute/mother/domain';
-import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
+import type { Combat, CombatantGroup, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { CombatantGroupMother, CombatantMother } from '@pocket-forge/combat/mother/domain';
 import { CombatRuleMother } from '@pocket-forge/combat-engine/mother/domain';
@@ -10,6 +10,7 @@ import {
 	COMPLETION_CONFIG_KEYS,
 	OneVersusOneCombatRule,
 	ThresholdCombatCompletionRule as ThresholdRule,
+	ThresholdCompletionConfig,
 } from '@pocket-forge/combat-engine/rules';
 
 const POWER = AttributeDefinitionMother.number({
@@ -97,4 +98,86 @@ class RulesFixture {
 	}
 }
 
-export { ATTRIBUTE_DEFINITIONS, DEFAULT_COMPLETION_ATTRIBUTES, RulesFixture };
+class CompositionFixture {
+	static group(id: string, combatants: number): CombatantGroup {
+		return CombatantGroupMother.create({
+			combatants: Array.from({ length: combatants }, (_, index) =>
+				CombatantMother.primitives({ groupId: id, id: `${id}-combatant-${String(index)}` })
+			),
+			id,
+		});
+	}
+
+	static primitives(
+		groupConstraints: CombatCompositionRulePrimitives['groupConstraints'],
+		overrides?: Partial<CombatCompositionRulePrimitives>
+	): CombatCompositionRulePrimitives {
+		return CombatRuleMother.primitives({
+			groupConstraints: { ...groupConstraints },
+			...overrides,
+		});
+	}
+}
+
+class CompletionFixture {
+	static rule(overrides?: Partial<ThresholdCompletionConfig>): ThresholdCombatCompletionRule {
+		return RulesFixture.completionRule({
+			...DEFAULT_COMPLETION_ATTRIBUTES,
+			[COMPLETION_CONFIG_KEYS.attributeKey]: overrides?.attributeKey ?? 'power',
+			[COMPLETION_CONFIG_KEYS.comparison]: overrides?.comparison ?? 'lte',
+			[COMPLETION_CONFIG_KEYS.threshold]: overrides?.threshold ?? 10,
+			[COMPLETION_CONFIG_KEYS.winnerPolicy]: overrides?.winnerPolicy ?? 'threshold-group',
+		});
+	}
+
+	static withCombatantPower(
+		combat: Combat,
+		values: Record<string, AttributeValue>,
+		missingCombatantId?: string
+	): Combat {
+		const primitives = combat.toPrimitives();
+
+		return CombatEntity.fromPrimitives({
+			...primitives,
+			groups: primitives.groups.map(group => ({
+				...group,
+				combatants: group.combatants.map(combatant => {
+					const attributes = { ...combatant.attributes };
+
+					if (combatant.id === missingCombatantId) {
+						delete attributes['power'];
+					}
+
+					const value = values[combatant.id];
+
+					if (value !== undefined) {
+						attributes['power'] = value;
+					}
+
+					return { ...combatant, attributes };
+				}),
+			})),
+		});
+	}
+}
+
+class CompletionConfigFixture {
+	static attributes(overrides?: AttributeValues): AttributeValues {
+		return { ...DEFAULT_COMPLETION_ATTRIBUTES, ...overrides };
+	}
+
+	static without(key: string): AttributeValues {
+		return Object.fromEntries(
+			Object.entries(DEFAULT_COMPLETION_ATTRIBUTES).filter(([entryKey]) => entryKey !== key)
+		);
+	}
+}
+
+export {
+	ATTRIBUTE_DEFINITIONS,
+	CompletionConfigFixture,
+	CompletionFixture,
+	CompositionFixture,
+	DEFAULT_COMPLETION_ATTRIBUTES,
+	RulesFixture,
+};

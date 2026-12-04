@@ -1,44 +1,17 @@
 import Either from '@hexadrop/either';
-import type { AttributeValues } from '@pocket-forge/attribute/domain';
-import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity, CombatTransitionError } from '@pocket-forge/combat/domain';
 import { CombatMother } from '@pocket-forge/combat/mother/domain';
-import type { CombatEvent, CombatRule } from '@pocket-forge/combat-engine/domain';
 import {
 	CombatEngine,
 	CombatEngineError,
 	CombatOutcome,
 	CombatRuleError,
-	CombatSetup,
 	CombatTransition,
 } from '@pocket-forge/combat-engine/domain';
 import { beforeEach, describe, expect, it } from 'bun:test';
 
-import { EngineFakes, FakeActionResolver, FakeCompletionRule, FakeCompositionRule } from './engine.fakes';
-
-class EngineFixture {
-	static engineWith(rules: readonly CombatRule[], resolver: FakeActionResolver): CombatEngine {
-		return new CombatEngine(
-			CombatSetup.create({ actionBindings: EngineFakes.actionBindings(), actions: resolver, rules })
-		);
-	}
-
-	static event(sequence: number, type = 'tackle'): CombatEvent {
-		return { payload: {}, sequence, type };
-	}
-
-	static withAttributes(combat: Combat, attributes: AttributeValues): Combat {
-		return CombatEntity.fromPrimitives({ ...combat.toPrimitives(), attributes });
-	}
-
-	static withId(combat: Combat, id: string): Combat {
-		return CombatEntity.fromPrimitives({ ...combat.toPrimitives(), id });
-	}
-
-	static withStatus(combat: Combat, status: CombatPrimitives['status']): Combat {
-		return CombatEntity.fromPrimitives({ ...combat.toPrimitives(), status });
-	}
-}
+import { FakeActionResolver, FakeCompletionRule, FakeCompositionRule } from '../support/doubles/engine.fakes';
+import { EngineFixture } from '../support/fixtures/engine.fixtures';
 
 describe('CombatEngine', () => {
 	let composition: FakeCompositionRule;

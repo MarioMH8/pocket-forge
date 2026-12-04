@@ -1,4 +1,3 @@
-import type { AttributeValues } from '@pocket-forge/attribute/domain';
 import {
 	COMPLETION_CONFIG_DEFINITIONS,
 	COMPLETION_CONFIG_KEYS,
@@ -7,19 +6,11 @@ import {
 } from '@pocket-forge/combat-engine/rules';
 import { describe, expect, it } from 'bun:test';
 
-import { ATTRIBUTE_DEFINITIONS, DEFAULT_COMPLETION_ATTRIBUTES } from './rules.fixtures';
-
-class CompletionConfigFixture {
-	static attributes(overrides?: AttributeValues): AttributeValues {
-		return { ...DEFAULT_COMPLETION_ATTRIBUTES, ...overrides };
-	}
-
-	static without(key: string): AttributeValues {
-		return Object.fromEntries(
-			Object.entries(DEFAULT_COMPLETION_ATTRIBUTES).filter(([entryKey]) => entryKey !== key)
-		);
-	}
-}
+import {
+	ATTRIBUTE_DEFINITIONS,
+	CompletionConfigFixture,
+	DEFAULT_COMPLETION_ATTRIBUTES,
+} from '../support/fixtures/rules.fixtures';
 
 describe('ThresholdCompletionConfig.create', () => {
 	it('accepts a complete configuration and ignores non-completion attributes', () => {
