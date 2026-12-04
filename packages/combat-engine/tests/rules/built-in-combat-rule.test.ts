@@ -1,7 +1,7 @@
 import { OneVersusOneCombatRule, TwoVersusTwoCombatRule } from '@pocket-forge/combat-engine/rules';
 import { describe, expect, it } from 'bun:test';
 
-import { ATTRIBUTE_DEFINITIONS, CompositionFixture } from '../support/fixtures/rules.fixtures';
+import { ATTRIBUTE_DEFINITIONS, CompositionBuilder } from '../support/builders/rules.builders';
 
 describe('OneVersusOneCombatRule', () => {
 	it('declares its composition constraints', () => {
@@ -15,7 +15,7 @@ describe('OneVersusOneCombatRule', () => {
 
 	it('hydrates a rule from primitives', () => {
 		const result = OneVersusOneCombatRule.create(
-			CompositionFixture.primitives(OneVersusOneCombatRule.CONSTRAINTS),
+			CompositionBuilder.primitives(OneVersusOneCombatRule.CONSTRAINTS),
 			[...ATTRIBUTE_DEFINITIONS]
 		);
 
@@ -28,7 +28,7 @@ describe('OneVersusOneCombatRule', () => {
 
 	it('rejects mismatched composition constraints', () => {
 		const result = OneVersusOneCombatRule.create(
-			CompositionFixture.primitives({
+			CompositionBuilder.primitives({
 				...OneVersusOneCombatRule.CONSTRAINTS,
 				maxCombatantsPerGroup: 3,
 			}),
@@ -42,26 +42,26 @@ describe('OneVersusOneCombatRule', () => {
 
 	it('accepts exactly two groups with one combatant each', () => {
 		const rule = OneVersusOneCombatRule.create(
-			CompositionFixture.primitives(OneVersusOneCombatRule.CONSTRAINTS),
+			CompositionBuilder.primitives(OneVersusOneCombatRule.CONSTRAINTS),
 			[]
 		).getRight();
 
 		expect(
 			rule
-				.validateComposition([CompositionFixture.group('alpha', 1), CompositionFixture.group('beta', 1)])
+				.validateComposition([CompositionBuilder.group('alpha', 1), CompositionBuilder.group('beta', 1)])
 				.isRight()
 		).toBe(true);
 	});
 
 	it('rejects a group with more than one combatant', () => {
 		const rule = OneVersusOneCombatRule.create(
-			CompositionFixture.primitives(OneVersusOneCombatRule.CONSTRAINTS),
+			CompositionBuilder.primitives(OneVersusOneCombatRule.CONSTRAINTS),
 			[]
 		).getRight();
 
 		const result = rule.validateComposition([
-			CompositionFixture.group('alpha', 2),
-			CompositionFixture.group('beta', 1),
+			CompositionBuilder.group('alpha', 2),
+			CompositionBuilder.group('beta', 1),
 		]);
 
 		expect(result.isLeft()).toBe(true);
@@ -70,7 +70,7 @@ describe('OneVersusOneCombatRule', () => {
 	});
 
 	it('round-trips primitives', () => {
-		const source = CompositionFixture.primitives(OneVersusOneCombatRule.CONSTRAINTS);
+		const source = CompositionBuilder.primitives(OneVersusOneCombatRule.CONSTRAINTS);
 
 		const result = OneVersusOneCombatRule.create(source, []);
 
@@ -90,7 +90,7 @@ describe('TwoVersusTwoCombatRule', () => {
 
 	it('hydrates a rule from primitives', () => {
 		const result = TwoVersusTwoCombatRule.create(
-			CompositionFixture.primitives(TwoVersusTwoCombatRule.CONSTRAINTS),
+			CompositionBuilder.primitives(TwoVersusTwoCombatRule.CONSTRAINTS),
 			[]
 		);
 
@@ -100,7 +100,7 @@ describe('TwoVersusTwoCombatRule', () => {
 
 	it('rejects mismatched composition constraints', () => {
 		const result = TwoVersusTwoCombatRule.create(
-			CompositionFixture.primitives({
+			CompositionBuilder.primitives({
 				...TwoVersusTwoCombatRule.CONSTRAINTS,
 				minCombatantsPerGroup: 1,
 			}),
@@ -114,19 +114,19 @@ describe('TwoVersusTwoCombatRule', () => {
 
 	it('accepts exactly two groups with two combatants each', () => {
 		const rule = TwoVersusTwoCombatRule.create(
-			CompositionFixture.primitives(TwoVersusTwoCombatRule.CONSTRAINTS),
+			CompositionBuilder.primitives(TwoVersusTwoCombatRule.CONSTRAINTS),
 			[]
 		).getRight();
 
 		expect(
 			rule
-				.validateComposition([CompositionFixture.group('alpha', 2), CompositionFixture.group('beta', 2)])
+				.validateComposition([CompositionBuilder.group('alpha', 2), CompositionBuilder.group('beta', 2)])
 				.isRight()
 		).toBe(true);
 	});
 
 	it('round-trips primitives', () => {
-		const source = CompositionFixture.primitives(TwoVersusTwoCombatRule.CONSTRAINTS);
+		const source = CompositionBuilder.primitives(TwoVersusTwoCombatRule.CONSTRAINTS);
 
 		const result = TwoVersusTwoCombatRule.create(source, []);
 

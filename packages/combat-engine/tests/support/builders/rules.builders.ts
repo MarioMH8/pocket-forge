@@ -41,7 +41,7 @@ interface PowerOverrides {
 	readonly group?: number;
 }
 
-class RulesFixture {
+class RulesBuilder {
 	static builtInCombat(overrides?: Partial<CombatPrimitives>, powers?: PowerOverrides): Combat {
 		return CombatEntity.fromPrimitives(this.combatPrimitives(overrides, powers));
 	}
@@ -99,7 +99,7 @@ class RulesFixture {
 	}
 }
 
-class CompositionFixture {
+class CompositionBuilder {
 	static group(id: string, combatants: number): CombatantGroup {
 		return CombatantGroupMother.create({
 			combatants: Array.from({ length: combatants }, (_, index) =>
@@ -120,9 +120,9 @@ class CompositionFixture {
 	}
 }
 
-class CompletionFixture {
+class CompletionBuilder {
 	static rule(overrides?: Partial<ThresholdCompletionConfig>): ThresholdCombatCompletionRule {
-		return RulesFixture.completionRule({
+		return RulesBuilder.completionRule({
 			...DEFAULT_COMPLETION_ATTRIBUTES,
 			[COMPLETION_CONFIG_KEYS.attributeKey]: overrides?.attributeKey ?? 'power',
 			[COMPLETION_CONFIG_KEYS.comparison]: overrides?.comparison ?? 'lte',
@@ -162,7 +162,7 @@ class CompletionFixture {
 	}
 }
 
-class CompletionConfigFixture {
+class CompletionConfigBuilder {
 	static attributes(overrides?: AttributeValues): AttributeValues {
 		return { ...DEFAULT_COMPLETION_ATTRIBUTES, ...overrides };
 	}
@@ -176,9 +176,9 @@ class CompletionConfigFixture {
 
 export {
 	ATTRIBUTE_DEFINITIONS,
-	CompletionConfigFixture,
-	CompletionFixture,
-	CompositionFixture,
+	CompletionBuilder,
+	CompletionConfigBuilder,
+	CompositionBuilder,
 	DEFAULT_COMPLETION_ATTRIBUTES,
-	RulesFixture,
+	RulesBuilder,
 };
