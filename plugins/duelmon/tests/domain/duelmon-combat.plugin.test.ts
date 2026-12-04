@@ -1,31 +1,15 @@
-import type { AttributeValues } from '@pocket-forge/attribute/domain';
-import type { CombatActionBindingSet } from '@pocket-forge/combat-engine/domain';
 import { CombatActionBindingSet as CombatActionBindingSetEntity } from '@pocket-forge/combat-engine/domain';
 import { ModifyAttributeAction, ModifyAttributeConfig } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { PluginFixture } from '../support/fixtures/action.fixtures';
 import CombatInputFixture from '../support/fixtures/combat-input.fixtures';
 import CombatAccessors from '../support/helpers/combat.accessors';
 
 const PLUGIN = DuelmonCombatMother.plugin();
 const ACTOR_ID = 'combatant-a';
 const MOVE_ID = 'move-1';
-
-class PluginFixture {
-	static actionBindings(overrides: AttributeValues, moveId = MOVE_ID): CombatActionBindingSet {
-		return DuelmonCombatMother.actionBindings(this.config(overrides), moveId);
-	}
-
-	static config(overrides: AttributeValues): AttributeValues {
-		return {
-			[ModifyAttributeConfig.KEYS.attributeKey]: 'power',
-			[ModifyAttributeConfig.KEYS.operation]: 'set',
-			[ModifyAttributeConfig.KEYS.scope]: 'combat',
-			...overrides,
-		};
-	}
-}
 
 describe('DuelmonCombatPlugin', () => {
 	describe('modifyAttribute set', () => {

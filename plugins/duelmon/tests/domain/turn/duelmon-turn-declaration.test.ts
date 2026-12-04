@@ -1,44 +1,12 @@
-import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
-import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonCombatInput, DuelmonTarget, DuelmonTurnDeclaration } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { TurnDeclarationFixture } from '../../support/fixtures/turn-declaration.fixtures';
+
 const ACTOR_ID = 'combatant-a';
 const TARGET_ID = 'combatant-b';
 const THIRD_ID = 'combatant-c';
-
-class TurnDeclarationFixture {
-	static combatWithThirdGroup(): Combat {
-		const primitives: CombatPrimitives = structuredClone(DuelmonCombatMother.useMoveCombat().toPrimitives());
-		const [firstGroup] = primitives.groups;
-
-		if (!firstGroup) {
-			throw new Error('Missing first group');
-		}
-
-		const thirdGroup = {
-			...structuredClone(firstGroup),
-			attributes: { activeCombatantIds: [THIRD_ID] },
-			combatants: firstGroup.combatants.map(combatant => ({
-				...combatant,
-				groupId: 'group-c',
-				id: THIRD_ID,
-			})),
-			id: 'group-c',
-		};
-
-		return CombatEntity.fromPrimitives({ ...primitives, groups: [...primitives.groups, thirdGroup] });
-	}
-
-	static validate(combat: Combat, actorId = ACTOR_ID, moveId = 'ember-burst', targetId = TARGET_ID) {
-		return DuelmonTurnDeclaration.validate(
-			DuelmonCombatMother.catalog(),
-			combat,
-			DuelmonCombatInput.create(actorId, moveId, DuelmonTarget.create('combatant', targetId))
-		);
-	}
-}
 
 describe('DuelmonTurnDeclaration', () => {
 	it('returns the validated actor, Move, target, and write path', () => {

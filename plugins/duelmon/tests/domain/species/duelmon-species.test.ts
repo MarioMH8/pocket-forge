@@ -1,23 +1,7 @@
-import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import { DuelmonSpecies } from '@pocket-forge/duelmon/domain';
-import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-class SpeciesFixture {
-	static catalog(): DuelmonCatalog {
-		return DuelmonCatalog.fromDataset(DuelmonDatasetMother.create()).getRight();
-	}
-
-	static catalogSpecies(id: string): DuelmonSpecies {
-		const found = this.catalog().findSpecies(id);
-
-		if (!found) {
-			throw new Error(`Missing fixture species "${id}"`);
-		}
-
-		return DuelmonSpecies.fromSpecies(found);
-	}
-}
+import { SpeciesFixture } from '../../support/fixtures/catalog.fixtures';
 
 describe('DuelmonSpecies', () => {
 	it('exposes types and base stats as typed getters', () => {

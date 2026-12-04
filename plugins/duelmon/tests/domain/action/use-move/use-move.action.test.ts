@@ -1,67 +1,13 @@
-import type { AttributeValues } from '@pocket-forge/attribute/domain';
-import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
-import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
-import { CombatantGroupMother } from '@pocket-forge/combat/mother/domain';
 import { UseMoveAction } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { UseMoveFixture } from '../../../support/fixtures/action.fixtures';
 import CombatAccessors from '../../../support/helpers/combat.accessors';
 
 const PLUGIN = DuelmonCombatMother.plugin();
 const ATTACKER_ID = 'combatant-a';
 const TARGET_ID = 'combatant-b';
-const ATTACKER_MOVES = ['ember-burst', 'tackle', 'gamble', 'low-sweep'];
-
-class UseMoveFixture {
-	static combatWith(
-		attackerStats: AttributeValues,
-		targetSpecies: string,
-		targetStats: AttributeValues,
-		overrides: Partial<CombatPrimitives> = {}
-	): Combat {
-		return CombatEntity.fromPrimitives({
-			attributes: {},
-			groups: [
-				CombatantGroupMother.primitives({
-					attributes: { activeCombatantIds: [ATTACKER_ID] },
-					combatants: [
-						DuelmonCombatMother.combatant(
-							ATTACKER_ID,
-							'group-a',
-							'emberling',
-							attackerStats,
-							ATTACKER_MOVES
-						),
-					],
-					id: 'group-a',
-				}),
-				CombatantGroupMother.primitives({
-					attributes: { activeCombatantIds: [TARGET_ID] },
-					combatants: [DuelmonCombatMother.combatant(TARGET_ID, 'group-b', targetSpecies, targetStats)],
-					id: 'group-b',
-				}),
-			],
-			id: 'combat-1',
-			randomPocket: { seed: 42, state: 42 },
-			status: 'active',
-			...overrides,
-		});
-	}
-
-	static stats(overrides: AttributeValues = {}): AttributeValues {
-		return {
-			attack: 100,
-			defense: 80,
-			hp: 100,
-			level: 50,
-			maxHp: 100,
-			special: 120,
-			speed: 50,
-			...overrides,
-		};
-	}
-}
 
 describe('UseMoveAction', () => {
 	it('deals damage, emits an event, and advances the RandomPocket', () => {
