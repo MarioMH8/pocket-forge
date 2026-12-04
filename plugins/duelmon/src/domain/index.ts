@@ -66,7 +66,7 @@ export type {
 	DuelmonCombatStartGroupRequest,
 	DuelmonCombatStartRequest,
 } from './start/duelmon-combat-start.request';
-export { Phase1MoveConstraints } from './start/phase-1-move.constraints';
+export { Phase2MoveConstraints } from './start/phase-2-move.constraints';
 export { DuelmonCombatAttributes } from './support/combat-attributes';
 export { DuelmonCombatInput } from './support/duelmon-combat.input';
 export { DuelmonFailure } from './support/duelmon-failure';
@@ -75,6 +75,6 @@ export { DuelmonTarget, ResolvedDuelmonTarget } from './support/duelmon-target';
 export { DuelmonCombatTurn } from './turn/duelmon-combat-turn';
 export { DuelmonCombatTurnAction } from './turn/duelmon-combat-turn-action';
 export { DuelmonCombatTurnResult } from './turn/duelmon-combat-turn-result';
-export { DuelmonSpeedOrder } from './turn/duelmon-speed-order';
 export { DuelmonTurnDeclaration } from './turn/duelmon-turn-declaration';
 export { DuelmonTurnDeclarations } from './turn/duelmon-turn-declarations';
+export { DuelmonTurnOrder } from './turn/duelmon-turn-order';

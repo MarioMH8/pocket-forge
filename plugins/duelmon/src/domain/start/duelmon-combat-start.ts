@@ -19,7 +19,7 @@ import type { UnknownRecord } from '../support/duelmon-record';
 import { DuelmonRecord } from '../support/duelmon-record';
 import { DuelmonCombatStartError } from './duelmon-combat-start.error';
 import type { DuelmonCombatStartCombatantRequest, DuelmonCombatStartRequest } from './duelmon-combat-start.request';
-import { Phase1MoveConstraints } from './phase-1-move.constraints';
+import { Phase2MoveConstraints } from './phase-2-move.constraints';
 
 /**
  * Attribute definitions that govern the initial combat state.
@@ -210,7 +210,7 @@ class DuelmonCombatStart {
 				continue;
 			}
 
-			const unsupported = Phase1MoveConstraints.unsupportedReason(DuelmonMove.fromMove(move));
+			const unsupported = Phase2MoveConstraints.unsupportedReason(DuelmonMove.fromMove(move));
 
 			if (unsupported) {
 				errors.push(new DuelmonCombatStartError('unsupported-move', unsupported, movePath));
@@ -745,7 +745,7 @@ class DuelmonCombatStart {
 				continue;
 			}
 
-			const unsupported = Phase1MoveConstraints.unsupportedReason(
+			const unsupported = Phase2MoveConstraints.unsupportedReason(
 				DuelmonMove.fromPrimitives(move as unknown as MovePrimitives)
 			);
 

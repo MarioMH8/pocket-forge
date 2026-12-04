@@ -3,7 +3,7 @@ import type { CombatResolution } from '@pocket-forge/combat-engine/domain';
 import type { DuelmonCombatTurnAction } from './duelmon-combat-turn-action';
 
 /**
- * Result of resolving one Phase 1 turn.
+ * Result of resolving one Duelmon turn.
  *
  * It carries the single aggregated {@link CombatResolution} and the actions the
  * turn actually resolved, in the real resolution order. A declaration the turn

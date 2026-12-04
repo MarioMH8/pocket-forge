@@ -1,3 +1,4 @@
+import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import type { CombatRule } from '@pocket-forge/combat-engine/domain';
 import { CombatOutcome } from '@pocket-forge/combat-engine/domain';
 import { DuelmonCombatTurn } from '@pocket-forge/duelmon/domain';
@@ -22,6 +23,31 @@ describe('DuelmonCombatTurn', () => {
 		const result = CombatTurnBuilder.turnWith(resolver).resolve(
 			CombatBuilder.combat(),
 			CombatBuilder.declarations()
+		);
+
+		expect(result.isRight()).toBe(true);
+		expect(resolver.calls.map(call => call.actorId)).toEqual([PLAYER, OPPONENT]);
+	});
+
+	it('resolves a positive priority Move before a faster zero-priority Move', () => {
+		const primitives = CombatBuilder.combatWithKnownMoves(PLAYER, ['quick-jab']).toPrimitives();
+		const player = primitives.groups.find(group => group.id === 'player')?.combatants[0];
+		const opponent = primitives.groups.find(group => group.id === 'opponent')?.combatants[0];
+
+		if (!player || !opponent) {
+			throw new Error('The turn combat requires two combatants');
+		}
+
+		player.attributes['speed'] = 10;
+		opponent.attributes['speed'] = 100;
+
+		const resolver = new StubResolver();
+		const result = CombatTurnBuilder.turnWith(resolver, [PLAYER_MOVE, OPPONENT_MOVE, 'quick-jab']).resolve(
+			CombatEntity.fromPrimitives(primitives),
+			[
+				CombatInputBuilder.declaration(PLAYER, 'quick-jab', OPPONENT),
+				CombatInputBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+			]
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -304,41 +330,36 @@ describe('DuelmonCombatTurn', () => {
 		expect(resolution.events[0]?.type).toBe('move-missed');
 	});
 
-	it('rejects a Status or non-zero priority Move at the turn boundary', () => {
-		for (const [moveId, message] of [
-			['oath', 'Move "oath" is a Status move, which is outside Phase 1'],
-			['quick-jab', 'Move "quick-jab" has non-zero priority, which is outside Phase 1'],
-		] as const) {
-			const resolver = new StubResolver();
-			const result = CombatTurnBuilder.turnWith(resolver, [PLAYER_MOVE, OPPONENT_MOVE, moveId]).resolve(
-				CombatBuilder.combatWithKnownMoves(PLAYER, [moveId]),
-				[
-					CombatInputBuilder.declaration(PLAYER, moveId, OPPONENT),
-					CombatInputBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
-				]
-			);
+	it('rejects a Status Move at the turn boundary', () => {
+		const resolver = new StubResolver();
+		const result = CombatTurnBuilder.turnWith(resolver, [PLAYER_MOVE, OPPONENT_MOVE, 'oath']).resolve(
+			CombatBuilder.combatWithKnownMoves(PLAYER, ['oath']),
+			[
+				CombatInputBuilder.declaration(PLAYER, 'oath', OPPONENT),
+				CombatInputBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+			]
+		);
 
-			expect(result.isLeft()).toBe(true);
+		expect(result.isLeft()).toBe(true);
 
-			if (result.isRight()) {
-				continue;
-			}
-
-			expect(
-				result
-					.getLeft()
-					.some(
-						error =>
-							error.reason === 'rejected' &&
-							error.path === 'declarations.0.input.moveId' &&
-							error.message === message
-					)
-			).toBe(true);
-			expect(resolver.calls).toHaveLength(0);
+		if (result.isRight()) {
+			return;
 		}
+
+		expect(
+			result
+				.getLeft()
+				.some(
+					error =>
+						error.reason === 'rejected' &&
+						error.path === 'declarations.0.input.moveId' &&
+						error.message === 'Move "oath" is a Status move, which is outside Phase 2'
+				)
+		).toBe(true);
+		expect(resolver.calls).toHaveLength(0);
 	});
 
-	it('rejects a Move outside the Phase 1 content set at the turn boundary', () => {
+	it('rejects a Move outside the Phase 2 content set at the turn boundary', () => {
 		for (const moveId of ['dragonrage', 'self-bash', 'seismictoss', 'thrash'] as const) {
 			const resolver = new StubResolver();
 			const combatState = CombatBuilder.combatWithKnownMoves(PLAYER, [moveId]);
@@ -361,7 +382,7 @@ describe('DuelmonCombatTurn', () => {
 						error =>
 							error.reason === 'rejected' &&
 							error.path === 'declarations.0.input.moveId' &&
-							(error.message.includes('Phase 1 content set') || error.message.includes('targets'))
+							(error.message.includes('Phase 2 content set') || error.message.includes('targets'))
 					)
 			).toBe(true);
 			expect(resolver.calls).toHaveLength(0);

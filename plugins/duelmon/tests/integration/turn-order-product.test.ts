@@ -366,7 +366,7 @@ describe('Phase 1 turn order product scenarios', () => {
 		}
 
 		expect(CombatAccessors.failureIds(result.getLeft())).toEqual([
-			'invalid-input at declarations: A Phase 1 turn requires exactly one declaration per group, received 0',
+			'invalid-input at declarations: A Duelmon turn requires exactly one declaration per group, received 0',
 			'invalid-input at declarations: Missing declaration for group "player"',
 			'invalid-input at declarations: Missing declaration for group "opponent"',
 		]);
@@ -388,7 +388,7 @@ describe('Phase 1 turn order product scenarios', () => {
 		}
 
 		expect(CombatAccessors.failureIds(result.getLeft())).toEqual([
-			'invalid-input at declarations: A Phase 1 turn requires exactly one declaration per group, received 1',
+			'invalid-input at declarations: A Duelmon turn requires exactly one declaration per group, received 1',
 			'invalid-input at declarations: Missing declaration for group "opponent"',
 		]);
 		expect(combatState.toPrimitives()).toEqual(before);

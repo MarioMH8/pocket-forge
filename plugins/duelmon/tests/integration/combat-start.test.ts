@@ -79,7 +79,6 @@ describe('Phase 1 combat start product scenarios', () => {
 		for (const [moveId, unsupported] of [
 			['oath', 'Status move'],
 			['flare', 'secondary effect'],
-			['quick-jab', 'priority'],
 		] as const) {
 			const request = CombatStartBuilder.validRequest();
 
@@ -95,7 +94,7 @@ describe('Phase 1 combat start product scenarios', () => {
 			expect(error?.path).toBe('groups.0.combatants.0.creature.moves.0');
 			expect(error?.message).toContain(moveId);
 			expect(error?.message).toContain(unsupported);
-			expect(error?.message).toContain('outside Phase 1');
+			expect(error?.message).toContain('outside Phase 2');
 		}
 	});
 

@@ -6,7 +6,6 @@ import {
 	DuelmonCombat,
 	DuelmonCombatant as DuelmonCombatantEntity,
 	DuelmonCombatantGroup,
-	DuelmonSpeedOrder,
 } from '@pocket-forge/duelmon/domain';
 
 import DuelmonCombatStartBuilder from './duelmon-combat-start.builders';
@@ -92,9 +91,9 @@ class CombatantGroupBuilder {
 }
 
 /**
- * Scenario builder over the Speed order.
+ * Scenario builder over the Combatant views.
  */
-class SpeedOrderBuilder {
+class CombatViewBuilder {
 	/**
 	 * Lists the active combatants of a combat.
 	 *
@@ -123,30 +122,6 @@ class SpeedOrderBuilder {
 
 		return found;
 	}
-
-	/**
-	 * Lists the identifiers of the given combatants.
-	 *
-	 * @param combatants - Combatants to read.
-	 * @returns The identifiers.
-	 */
-	static ids(combatants: readonly DuelmonCombatant[]): readonly string[] {
-		return combatants.map(candidate => candidate.id);
-	}
-
-	/**
-	 * Sorts the combatants by Speed and lists their identifiers.
-	 *
-	 * @param combat - Combat snapshot.
-	 * @param combatants - Combatants to sort.
-	 * @returns The identifiers in resolved order.
-	 */
-	static orderOf(
-		combat: Combat,
-		combatants: readonly DuelmonCombatant[] = this.activeCombatants(combat)
-	): readonly string[] {
-		return this.ids(DuelmonSpeedOrder.fromCombat(combat).sort(combatants));
-	}
 }
 
-export { CombatantBuilder, CombatantGroupBuilder, SpeedOrderBuilder };
+export { CombatantBuilder, CombatantGroupBuilder, CombatViewBuilder };

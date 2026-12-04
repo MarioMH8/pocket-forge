@@ -81,7 +81,7 @@ describe('DuelmonTurnDeclarations', () => {
 			result
 				.getLeft()
 				.some(
-					error => error.message === 'A Phase 1 turn requires exactly one declaration per group, received 0'
+					error => error.message === 'A Duelmon turn requires exactly one declaration per group, received 0'
 				)
 		).toBe(true);
 		expect(result.getLeft().some(error => error.message === 'Missing declaration for group "player"')).toBe(true);
@@ -98,7 +98,7 @@ describe('DuelmonTurnDeclarations', () => {
 			result
 				.getLeft()
 				.some(
-					error => error.message === 'A Phase 1 turn requires exactly one declaration per group, received 1'
+					error => error.message === 'A Duelmon turn requires exactly one declaration per group, received 1'
 				)
 		).toBe(true);
 		expect(result.getLeft().some(error => error.message === 'Missing declaration for group "opponent"')).toBe(true);
@@ -120,7 +120,7 @@ describe('DuelmonTurnDeclarations', () => {
 
 			TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations', reason: 'invalid-input' });
 			expect(result.getLeft()).toHaveLength(1);
-			expect(result.getLeft()[0]?.message).toBe('A Phase 1 turn requires one declaration per group');
+			expect(result.getLeft()[0]?.message).toBe('A Duelmon turn requires one declaration per group');
 		}
 	});
 
@@ -136,7 +136,7 @@ describe('DuelmonTurnDeclarations', () => {
 			result
 				.getLeft()
 				.some(
-					error => error.message === 'A Phase 1 turn requires exactly one declaration per group, received 3'
+					error => error.message === 'A Duelmon turn requires exactly one declaration per group, received 3'
 				)
 		).toBe(true);
 		TurnDeclarationsBuilder.expectRejected(result, {
@@ -245,7 +245,7 @@ describe('DuelmonTurnDeclarations', () => {
 					.some(
 						error =>
 							error.path === 'declarations.0.input.moveId' &&
-							(error.message.includes('Phase 1 content set') || error.message.includes('targets'))
+							(error.message.includes('Phase 2 content set') || error.message.includes('targets'))
 					)
 			).toBe(true);
 		}
@@ -259,12 +259,12 @@ describe('DuelmonTurnDeclarations', () => {
 
 		TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations.0.input.moveId', reason: 'rejected' });
 		expect(
-			result.getLeft().some(error => error.message === 'Move "oath" is a Status move, which is outside Phase 1')
+			result.getLeft().some(error => error.message === 'Move "oath" is a Status move, which is outside Phase 2')
 		).toBe(true);
 		expect(result.getLeft().some(error => error.message === 'Missing declaration for group "player"')).toBe(true);
 	});
 
-	it('rejects a non-zero priority Move at the turn boundary with the Phase 1 policy', () => {
+	it('accepts a positive priority Move at the turn boundary', () => {
 		const result = TurnDeclarationsBuilder.receive(
 			TurnDeclarationsBuilder.combatWithKnownMoves(PLAYER, ['quick-jab']),
 			[
@@ -273,12 +273,7 @@ describe('DuelmonTurnDeclarations', () => {
 			]
 		);
 
-		TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations.0.input.moveId', reason: 'rejected' });
-		expect(
-			result
-				.getLeft()
-				.some(error => error.message === 'Move "quick-jab" has non-zero priority, which is outside Phase 1')
-		).toBe(true);
+		expect(result.isRight()).toBe(true);
 	});
 
 	it('still accepts a supported Move added to the creature loadout', () => {
@@ -330,7 +325,7 @@ describe('DuelmonTurnDeclarations', () => {
 
 		TurnDeclarationsBuilder.expectRejected(result, { path: 'combat.groups', reason: 'incompatible-contract' });
 		expect(
-			result.getLeft().some(error => error.message === 'Phase 1 requires exactly two groups, received 1')
+			result.getLeft().some(error => error.message === 'A Duelmon turn requires exactly two groups, received 1')
 		).toBe(true);
 	});
 
@@ -349,7 +344,8 @@ describe('DuelmonTurnDeclarations', () => {
 				.getLeft()
 				.some(
 					error =>
-						error.message === 'Phase 1 group "player" requires exactly one active combatant, received 0'
+						error.message ===
+						'A Duelmon turn group "player" requires exactly one active combatant, received 0'
 				)
 		).toBe(true);
 	});

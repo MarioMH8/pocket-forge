@@ -1,6 +1,6 @@
 import { Combat } from '@pocket-forge/combat/domain';
 import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
-import { DuelmonCombatStart, Phase1MoveConstraints } from '@pocket-forge/duelmon/domain';
+import { DuelmonCombatStart, Phase2MoveConstraints } from '@pocket-forge/duelmon/domain';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
@@ -90,7 +90,6 @@ describe('DuelmonCombatStart.fromContent', () => {
 			'oath',
 			'petaldance',
 			'psywave',
-			'quick-jab',
 			'rage',
 			'seismictoss',
 			'self-bash',
@@ -239,7 +238,7 @@ describe('DuelmonCombatStart.fromContent', () => {
 describe('Phase 1 minimum content set', () => {
 	const catalog = DuelmonCombatStartBuilder.catalog();
 	const SPECIES_IDS = ['aquafin', 'emberling', 'sprout'] as const;
-	const MOVE_IDS = ['aqua-burst', 'ember-burst', 'leaf-lash', 'shade', 'tackle'] as const;
+	const MOVE_IDS = ['aqua-burst', 'ember-burst', 'leaf-lash', 'quick-jab', 'shade', 'tackle'] as const;
 	const LOADOUTS = {
 		aquafin: ['aqua-burst', 'tackle'],
 		emberling: ['ember-burst', 'tackle'],
@@ -260,11 +259,12 @@ describe('Phase 1 minimum content set', () => {
 		expect(moves.length).toBeLessThanOrEqual(6);
 
 		for (const move of moves) {
-			expect(Phase1MoveConstraints.unsupportedReason(move)).toBeUndefined();
+			expect(Phase2MoveConstraints.unsupportedReason(move)).toBeUndefined();
 		}
 
 		expect(moves.some(move => move.category === 'Physical')).toBe(true);
 		expect(moves.some(move => move.category === 'Special')).toBe(true);
+		expect(moves.some(move => move.priority > 0)).toBe(true);
 	});
 
 	it('includes an affinity case and loadouts drawn from the minimum set', () => {
