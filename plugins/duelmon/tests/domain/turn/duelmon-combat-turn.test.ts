@@ -235,24 +235,48 @@ describe('DuelmonCombatTurn', () => {
 		expect(result.getRight().resolution.events.map(event => event.sequence)).toEqual([1, 2, 3, 4]);
 	});
 
-	it('breaks equal speeds by the fixed combat order', () => {
+	it('breaks equal priority and speed with the combat random state', () => {
 		const first = new StubResolver();
 		const firstResult = CombatTurnBuilder.turnWith(first).resolve(
-			CombatBuilder.combat({ opponentSpeed: 70 }),
+			CombatBuilder.combat({ opponentSpeed: 70, seed: 42 }),
 			CombatBuilder.declarations()
 		);
 
 		expect(firstResult.isRight()).toBe(true);
 		expect(first.calls.map(call => call.actorId)).toEqual([PLAYER, OPPONENT]);
 
-		const reversed = new StubResolver();
-		const reversedResult = CombatTurnBuilder.turnWith(reversed).resolve(
-			CombatBuilder.combat({ opponentSpeed: 70, playerFirst: false }),
+		const second = new StubResolver();
+		const secondResult = CombatTurnBuilder.turnWith(second).resolve(
+			CombatBuilder.combat({ opponentSpeed: 70, seed: 99 }),
 			CombatBuilder.declarations()
 		);
 
-		expect(reversedResult.isRight()).toBe(true);
-		expect(reversed.calls.map(call => call.actorId)).toEqual([OPPONENT, PLAYER]);
+		expect(secondResult.isRight()).toBe(true);
+		expect(second.calls.map(call => call.actorId)).toEqual([OPPONENT, PLAYER]);
+	});
+
+	it('keeps the random state advanced by a tie in the resolved combat', () => {
+		const tiedCombat = CombatBuilder.combat({ opponentSpeed: 70, seed: 42 });
+		const tied = CombatTurnBuilder.turnWith(new StubResolver()).resolve(tiedCombat, CombatBuilder.declarations());
+		const differentCombat = CombatBuilder.combat({ opponentSpeed: 100, seed: 42 });
+		const different = CombatTurnBuilder.turnWith(new StubResolver()).resolve(
+			differentCombat,
+			CombatBuilder.declarations()
+		);
+
+		expect(tied.isRight()).toBe(true);
+		expect(different.isRight()).toBe(true);
+
+		if (tied.isLeft() || different.isLeft()) {
+			return;
+		}
+
+		expect(tied.getRight().resolution.combat.randomPocket.toPrimitives()).not.toEqual(
+			tiedCombat.randomPocket.toPrimitives()
+		);
+		expect(different.getRight().resolution.combat.randomPocket.toPrimitives()).toEqual(
+			differentCombat.randomPocket.toPrimitives()
+		);
 	});
 
 	it('exposes the Speed read from the ordered state and whether a tie was broken', () => {

@@ -66,25 +66,28 @@ describe('Phase 1 turn resolution', () => {
 		}
 	});
 
-	it('applies the fixed tie order when both combatants have the same Speed', () => {
-		const inCombatOrder = CombatBuilder.turn().resolve(
-			CombatBuilder.combat({ opponentSpeed: 70 }),
+	it('resolves an equal priority and Speed tie with the combat random state', () => {
+		const playerFirst = CombatBuilder.turn().resolve(
+			CombatBuilder.combat({ opponentSpeed: 70, seed: 42 }),
+			CombatBuilder.declarations()
+		);
+		const opponentFirst = CombatBuilder.turn().resolve(
+			CombatBuilder.combat({ opponentSpeed: 70, seed: 99 }),
 			CombatBuilder.declarations()
 		);
 
-		expect(inCombatOrder.isRight()).toBe(true);
-		expect(CombatAccessors.moveUsedPairs(inCombatOrder.getRight().resolution.events)).toEqual([
+		expect(playerFirst.isRight()).toBe(true);
+		expect(opponentFirst.isRight()).toBe(true);
+
+		if (playerFirst.isLeft() || opponentFirst.isLeft()) {
+			return;
+		}
+
+		expect(CombatAccessors.moveUsedPairs(playerFirst.getRight().resolution.events)).toEqual([
 			`${PLAYER}:${PLAYER_MOVE}`,
 			`${OPPONENT}:${OPPONENT_MOVE}`,
 		]);
-
-		const reversedGroups = CombatBuilder.turn().resolve(
-			CombatBuilder.combat({ opponentSpeed: 70, playerFirst: false }),
-			CombatBuilder.declarations()
-		);
-
-		expect(reversedGroups.isRight()).toBe(true);
-		expect(CombatAccessors.moveUsedPairs(reversedGroups.getRight().resolution.events)).toEqual([
+		expect(CombatAccessors.moveUsedPairs(opponentFirst.getRight().resolution.events)).toEqual([
 			`${OPPONENT}:${OPPONENT_MOVE}`,
 			`${PLAYER}:${PLAYER_MOVE}`,
 		]);

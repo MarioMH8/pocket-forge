@@ -23,6 +23,7 @@ interface CombatOptions {
 	readonly opponentMoves?: readonly string[];
 	readonly player?: CombatantOptions;
 	readonly playerMoves?: readonly string[];
+	readonly seed?: number;
 }
 
 function catalogMoves(ids: readonly string[]): CombatantPrimitives['creature']['moves'] {
@@ -40,7 +41,9 @@ function catalogMoves(ids: readonly string[]): CombatantPrimitives['creature']['
 }
 
 function combatWith(options: CombatOptions = {}): Combat {
-	const primitives = CombatBuilder.combat().toPrimitives();
+	const primitives = CombatBuilder.combat({
+		...(options.seed !== undefined && { seed: options.seed }),
+	}).toPrimitives();
 	const player = primitives.groups.find(group => group.id === 'player')?.combatants[0];
 	const opponent = primitives.groups.find(group => group.id === 'opponent')?.combatants[0];
 
@@ -154,18 +157,47 @@ describe('DuelmonTurnOrder', () => {
 		expect(orderIds(combat)).toEqual([PLAYER, OPPONENT]);
 	});
 
-	it('keeps the position fallback for an exact tie until the random tie lands', () => {
-		const combat = combatWith({ opponent: { speed: 70 }, player: { speed: 70 } });
-		const order = orderOf(combat);
+	it('resolves an exact priority and Speed tie with the combat random state', () => {
+		const first = combatWith({ opponent: { speed: 70 }, player: { speed: 70 }, seed: 42 });
+		const second = combatWith({ opponent: { speed: 70 }, player: { speed: 70 }, seed: 99 });
 
-		expect(order.ordered().map(entry => entry.declaration.actor.id)).toEqual([PLAYER, OPPONENT]);
+		expect(orderIds(first)).toEqual([PLAYER, OPPONENT]);
+		expect(orderIds(second)).toEqual([OPPONENT, PLAYER]);
+	});
+
+	it('marks both combatants of an exact tie as a random tie-break', () => {
+		const order = orderOf(combatWith({ opponent: { speed: 70 }, player: { speed: 70 } }));
+
 		expect(order.ordered().map(entry => entry.tieBreak)).toEqual([true, true]);
+	});
+
+	it('advances the random state only when there is an exact tie', () => {
+		const noTie = combatWith({ opponent: { speed: 100 }, player: { speed: 70 } });
+		const tied = combatWith({ opponent: { speed: 70 }, player: { speed: 70 } });
+		const noTieOrder = orderOf(noTie);
+		const tiedOrder = orderOf(tied);
+
+		expect(noTieOrder.randomPocket.toPrimitives()).toEqual(noTie.randomPocket.toPrimitives());
+		expect(tiedOrder.randomPocket.toPrimitives()).not.toEqual(tied.randomPocket.toPrimitives());
 	});
 
 	it('does not consume randomness when there is no exact tie', () => {
 		const combat = combatWith({ opponent: { speed: 100 }, player: { speed: 70 } });
 		const order = orderOf(combat);
 
+		expect(order.randomPocket.toPrimitives()).toEqual(combat.randomPocket.toPrimitives());
+	});
+
+	it('does not consume randomness when priority breaks a Speed tie', () => {
+		const combat = combatWith({
+			opponent: { speed: 70 },
+			player: { speed: 70 },
+			playerMoves: [QUICK_JAB],
+		});
+		const order = orderOf(combat, QUICK_JAB);
+
+		expect(order.ordered().map(entry => entry.tieBreak)).toEqual([false, false]);
+		expect(order.ordered().map(entry => entry.declaration.actor.id)).toEqual([PLAYER, OPPONENT]);
 		expect(order.randomPocket.toPrimitives()).toEqual(combat.randomPocket.toPrimitives());
 	});
 

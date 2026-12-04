@@ -134,8 +134,8 @@ describe('Phase 1 turn order product scenarios', () => {
 		]);
 	});
 
-	it('keeps the equal-Speed order across different random seeds', () => {
-		const orders = [7, 99].map(seed => {
+	it('uses the combat random state to resolve an equal-Speed tie', () => {
+		const orders = [42, 99].map(seed => {
 			const result = CombatBuilder.turn().resolve(
 				CombatBuilder.combat({ opponentSpeed: 70, seed }),
 				CombatBuilder.declarations()
@@ -148,7 +148,7 @@ describe('Phase 1 turn order product scenarios', () => {
 
 		expect(orders).toEqual([
 			[PLAYER, OPPONENT],
-			[PLAYER, OPPONENT],
+			[OPPONENT, PLAYER],
 		]);
 	});
 
@@ -525,7 +525,7 @@ describe('Phase 1 turn order product scenarios', () => {
 
 		expect(first?.action).toEqual({
 			actorId: PLAYER,
-			damage: 15,
+			damage: 14,
 			effectiveness: 0.5,
 			moveId: PLAYER_MOVE,
 			speed: 70,
