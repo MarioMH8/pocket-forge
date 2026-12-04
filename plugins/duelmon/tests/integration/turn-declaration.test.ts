@@ -1,99 +1,13 @@
-import type { Combat } from '@pocket-forge/combat/domain';
-import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
-import type { CombatResolutionErrorReason } from '@pocket-forge/combat-engine/domain';
-import { DuelmonCombatStart } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import EitherAssertions from '../support/assertions/either.assertions';
+import { TurnDeclarationFixture } from '../support/fixtures/turn-declaration.fixtures';
 
-const PLUGIN = DuelmonCombatMother.plugin();
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
 const PLAYER_MOVE = 'ember-burst';
 const OPPONENT_MOVE = 'aqua-burst';
 const RESERVE_PLAYER = 'player-reserve';
 const RESERVE_OPPONENT = 'opponent-reserve';
-
-type DeclarationResult = ReturnType<typeof PLUGIN.resolve>;
-
-class TurnDeclarationFixture {
-	static bindings(moveIds: readonly string[] = [PLAYER_MOVE, OPPONENT_MOVE]) {
-		return DuelmonCombatMother.useMoveBindings(moveIds);
-	}
-
-	static declaration(actorId: string, moveId: string, targetId: string) {
-		return {
-			actorId,
-			moveId,
-			target: { id: targetId, scope: 'combatant' as const },
-		};
-	}
-
-	static declare(combat: Combat, input: unknown, actionBindings = this.bindings()): DeclarationResult {
-		return PLUGIN.resolve({ actionBindings, combat, input });
-	}
-
-	static expectRejected(
-		result: DeclarationResult,
-		expected: { path: string; reason: CombatResolutionErrorReason }
-	): void {
-		EitherAssertions.expectRejected(result, expected);
-	}
-
-	/**
-	 * Derives a resolver fixture from the started combat with one reserve
-	 * combatant per group.
-	 *
-	 * The start contract and `OneVersusOneCombatRule` both require exactly one
-	 * combatant per group, so this snapshot is not a product-reachable 1v1 combat.
-	 * It exists only to exercise the resolver's activity guard, which Phase 1
-	 * cannot reach through a product-valid combat.
-	 */
-	static resolverCombatWithReserves(): Combat {
-		const primitives = this.startCombat().toPrimitives();
-		const [playerGroup, opponentGroup] = primitives.groups;
-
-		if (!playerGroup || !opponentGroup) {
-			throw new Error('Started combat is missing a group');
-		}
-
-		const player = playerGroup.combatants[0];
-		const opponent = opponentGroup.combatants[0];
-
-		if (!player || !opponent) {
-			throw new Error('Started combat is missing a combatant');
-		}
-
-		const playerReserve = structuredClone(player);
-		const opponentReserve = structuredClone(opponent);
-
-		playerGroup.combatants.push({
-			...playerReserve,
-			creature: { ...playerReserve.creature, id: `${RESERVE_PLAYER}-creature` },
-			id: RESERVE_PLAYER,
-		});
-		opponentGroup.combatants.push({
-			...opponentReserve,
-			creature: { ...opponentReserve.creature, id: `${RESERVE_OPPONENT}-creature` },
-			id: RESERVE_OPPONENT,
-		});
-
-		return CombatEntity.fromPrimitives(primitives);
-	}
-
-	static startCombat(): Combat {
-		const result = DuelmonCombatStart.fromContent(
-			DuelmonCombatStartMother.request(),
-			DuelmonCombatStartMother.catalog(),
-			DuelmonCombatStartMother.DEFINITIONS
-		);
-
-		expect(result.isRight()).toBe(true);
-
-		return result.getRight();
-	}
-}
 
 describe('Phase 1 turn declaration product scenarios', () => {
 	it('accepts a declaration from the active combatant against the active opponent', () => {
