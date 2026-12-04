@@ -157,6 +157,20 @@ describe('DuelmonCombatStart.create', () => {
 		});
 	});
 
+	it('rejects duplicated creature ids', () => {
+		const primitives = CombatStartFixture.valid();
+
+		CombatStartFixture.combatant(primitives, 1).creature.id = CombatStartFixture.combatant(
+			primitives,
+			0
+		).creature.id;
+
+		CombatStartFixture.expectError(CombatStartFixture.errorsOf(primitives), {
+			path: 'groups.1.combatants.0.creature.id',
+			reason: 'duplicate-id',
+		});
+	});
+
 	it('rejects a combatant that belongs to another group', () => {
 		const primitives = CombatStartFixture.valid();
 

@@ -185,6 +185,19 @@ describe('DuelmonCombatStart.fromContent', () => {
 		}
 	});
 
+	it('rejects duplicated creature ids without creating a partial combat', () => {
+		const request = CombatStartContentFixture.valid();
+		const first = CombatStartContentFixture.combatant(request, 0);
+		const second = CombatStartContentFixture.combatant(request, 1);
+
+		second.creatureId = first.creatureId;
+
+		CombatStartContentFixture.expectError(CombatStartContentFixture.errorsOf(request), {
+			path: 'groups.1.combatants.0.creature.id',
+			reason: 'duplicate-id',
+		});
+	});
+
 	it('rejects moves with flags outside the Phase 1 slice', () => {
 		const charge = {
 			accuracy: true as const,
