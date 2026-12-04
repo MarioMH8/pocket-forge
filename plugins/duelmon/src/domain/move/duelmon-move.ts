@@ -349,7 +349,7 @@ class DuelmonMove {
 			category: this.readCategory(),
 			power: DuelmonAttributeReader.number(this.values, 'power', `DuelmonMove "${this.id}"`),
 			pp: DuelmonAttributeReader.number(this.values, 'pp', `DuelmonMove "${this.id}"`),
-			priority: DuelmonAttributeReader.number(this.values, 'priority', `DuelmonMove "${this.id}"`),
+			priority: DuelmonAttributeReader.optionalNumber(this.values, 'priority') ?? 0,
 			target: this.readTarget(),
 			type: this.readType(),
 			...(boosts !== undefined && { boosts }),

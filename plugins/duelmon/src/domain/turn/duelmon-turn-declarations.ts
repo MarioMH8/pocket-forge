@@ -6,12 +6,12 @@ import type { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 
 import { DuelmonCombat } from '../combat/duelmon-combat';
 import type { DuelmonCombatantGroup } from '../combat/duelmon-combatant-group';
-import { Phase1MoveConstraints } from '../start/phase-1-move.constraints';
+import { Phase2MoveConstraints } from '../start/phase-2-move.constraints';
 import { DuelmonCombatInput } from '../support/duelmon-combat.input';
 import { DuelmonTurnDeclaration } from './duelmon-turn-declaration';
 
 /**
- * The two declarations of one Phase 1 turn, validated together.
+ * The two declarations of one Duelmon turn, validated together.
  *
  * The set receives one unparsed declaration per combat group, parses and
  * validates each one through the single-declaration contract, and only exists
@@ -34,11 +34,11 @@ class DuelmonTurnDeclarations {
 	}
 
 	/**
-	 * Receives and validates the declarations of one Phase 1 turn.
+	 * Receives and validates the declarations of one Duelmon turn.
 	 *
 	 * Every declaration is parsed with `DuelmonCombatInput.parse` and validated
 	 * with `DuelmonTurnDeclaration.validate`. The turn boundary also applies the
-	 * Phase 1 move-support policy, so a Move the combat start would reject cannot
+	 * Phase 2 move-support policy, so a Move the combat start would reject cannot
 	 * enter a turn either. The set-level rules require a strict one-versus-one
 	 * combat and exactly one declaration per group, so a missing, extra, or
 	 * duplicated declaration is rejected before anything is resolved. Every
@@ -46,7 +46,7 @@ class DuelmonTurnDeclarations {
 	 * `declarations.<index>`.
 	 *
 	 * The policy lives here and not in `DuelmonTurnDeclaration.validate` or the
-	 * plugin: the generic engine keeps resolving any bound action, while a Phase 1
+	 * plugin: the generic engine keeps resolving any bound action, while a Duelmon
 	 * turn only accepts supported content.
 	 *
 	 * @param catalog - Duelmon catalog.
@@ -77,7 +77,7 @@ class DuelmonTurnDeclarations {
 			return Either.left([
 				new CombatResolutionErrorEntity(
 					'invalid-input',
-					'A Phase 1 turn requires one declaration per group',
+					'A Duelmon turn requires one declaration per group',
 					'declarations'
 				),
 			]);
@@ -90,7 +90,7 @@ class DuelmonTurnDeclarations {
 			errors.push(
 				new CombatResolutionErrorEntity(
 					'invalid-input',
-					`A Phase 1 turn requires exactly one declaration per group, received ${String(inputs.length)}`,
+					`A Duelmon turn requires exactly one declaration per group, received ${String(inputs.length)}`,
 					'declarations'
 				)
 			);
@@ -151,7 +151,7 @@ class DuelmonTurnDeclarations {
 				continue;
 			}
 
-			const unsupportedReason = Phase1MoveConstraints.unsupportedReason(declaration.move);
+			const unsupportedReason = Phase2MoveConstraints.unsupportedReason(declaration.move);
 
 			if (unsupportedReason !== undefined) {
 				errors.push(new CombatResolutionErrorEntity('rejected', unsupportedReason, `${path}.input.moveId`));
@@ -194,7 +194,7 @@ class DuelmonTurnDeclarations {
 	}
 
 	/**
-	 * Collects the strict one-versus-one shape required by Phase 1.
+	 * Collects the strict one-versus-one shape required by the Duelmon contract.
 	 *
 	 * @param groups - Groups of the combat in combat order.
 	 * @returns Every combat-shape failure.
@@ -206,7 +206,7 @@ class DuelmonTurnDeclarations {
 			errors.push(
 				new CombatResolutionErrorEntity(
 					'incompatible-contract',
-					`Phase 1 requires exactly two groups, received ${String(groups.length)}`,
+					`A Duelmon turn requires exactly two groups, received ${String(groups.length)}`,
 					'combat.groups'
 				)
 			);
@@ -219,7 +219,7 @@ class DuelmonTurnDeclarations {
 				errors.push(
 					new CombatResolutionErrorEntity(
 						'incompatible-contract',
-						`Phase 1 group "${group.id}" requires exactly one active combatant, received ${String(activeCombatantIds.length)}`,
+						`A Duelmon turn group "${group.id}" requires exactly one active combatant, received ${String(activeCombatantIds.length)}`,
 						`combat.groups.${String(index)}.attributes.activeCombatantIds`
 					)
 				);

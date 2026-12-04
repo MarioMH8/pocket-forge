@@ -81,10 +81,10 @@ not change the `Combat`, and `Combat` has no pending or confirmed action state.
 Actor activity, Move ownership, and target validity are not checked by the
 parser; they belong to declaration validation against the combat before the
 turn resolves. `DuelmonTurnDeclaration.validate` owns those rules and the
-plugin applies them to `useMove` declarations before dispatch. Phase 1 move
+plugin applies them to `useMove` declarations before dispatch. Phase 2 move
 support is a different boundary: `DuelmonTurnDeclarations.receive` applies
-`Phase1MoveConstraints`, while the parser, the declaration, and the plugin stay
-generic. Phase 1 move declarations bind every content Move to `useMove`; generic
+`Phase2MoveConstraints`, while the parser, the declaration, and the plugin stay
+generic. Phase 2 move declarations bind every content Move to `useMove`; generic
 actions such as `modifyAttribute` stay outside the turn-declaration contract.
 
 ## Receiving the turn declarations
@@ -100,8 +100,8 @@ const declarations = DuelmonTurnDeclarations.receive(catalog, combat, [
 ```
 
 It parses each entry with `DuelmonCombatInput.parse` and validates it with
-`DuelmonTurnDeclaration.validate`, applies the Phase 1 move-support policy
-(`Phase1MoveConstraints`) at the turn boundary, and then requires exactly one
+`DuelmonTurnDeclaration.validate`, applies the Phase 2 move-support policy
+(`Phase2MoveConstraints`) at the turn boundary, and then requires exactly one
 declaration per group in a strict one-versus-one combat. Missing, duplicated,
 unsupported, or out-of-Phase-1 declarations are rejected with aggregated
 failures; nothing is resolved, no events are emitted, and the `Combat` stays
@@ -116,46 +116,45 @@ service (#125). See
 
 ## Ordering declared actions
 
-`DuelmonSpeedOrder` defines the Phase 1 order of the combatants that declare an
-action. It reads `speed` from the battle state and sorts the combatants through
-the semantic views:
+`DuelmonTurnOrder` defines the Phase 2 order of the combatants that declare an
+action. It reads the priority of the declared Move and `speed` from the battle
+state, then sorts the validated declarations through the semantic views:
 
 ```ts
-const order = DuelmonSpeedOrder.fromCombat(combat);
-const [first, second] = order.sort([opponent, player]);
+const order = DuelmonTurnOrder.fromDeclarations(combat, declarations);
+const [first, second] = order.ordered();
 ```
 
-Higher Speed goes first. Equal Speed falls back to the combatant position in the
-`Combat` (group order, then combatant order), so the result is deterministic and
-independent of the input order. Priority, stat stages, paralysis, and randomness
-are not applied. `compare` and `sort` throw when a combatant does not belong to
-the combat that defines the order. See
-[Phase 1 speed order](../../docs/content/123-speed-order.md).
+The higher Move priority goes first. Equal priority compares battle Speed, higher
+first, and an exact tie keeps the combatant position as a temporary fallback
+until the random tie lands. Priority always comes from the validated declaration,
+never from a loose number. Stat stages and paralysis are not applied. See
+[Phase 2 turn order](../../docs/content/177-phase-2-order.md).
 
 ## Resolving the turn
 
-`DuelmonCombatTurn` receives the two declarations, orders them by Speed, and
-resolves each declared action through the Combat Engine:
+`DuelmonCombatTurn` receives the two declarations, orders them by priority and
+Speed, and resolves each declared action through the Combat Engine:
 
 ```ts
 const turn = new DuelmonCombatTurn(catalog, engine);
 const result = turn.resolve(combat, [
-  { actorId: 'player-emberling', moveId: 'ember-burst', target: { id: 'opponent-aquafin', scope: 'combatant' } },
+  { actorId: 'player-emberling', moveId: 'quick-jab', target: { id: 'opponent-aquafin', scope: 'combatant' } },
   { actorId: 'opponent-aquafin', moveId: 'aqua-burst', target: { id: 'player-emberling', scope: 'combatant' } },
 ]);
 const { actions, resolution } = result.getRight();
 ```
 
-The fastest combatant acts first and the slower one acts afterwards when it is
+The ordered combatant acts first and the other one acts afterwards when it is
 still standing (`hp > 0`). Each action runs against the successor `Combat` of
 the previous one, so the battle state is updated after every action. The service
 returns a `DuelmonCombatTurnResult`: one `CombatResolution` with the final
 combat, the events of every action merged in turn order and renumbered from one,
 and the engine outcome when an action completes the combat; plus `actions`, the
-resolved actor, Move, target, Speed, tie-break flag, and successor snapshot of
-each action, in the order they actually ran. `speed` is read from the state used
-to order the turn, and `tieBreak` is `true` when the fixed combat order decided
-an equal-Speed tie. Only the declared Move of each side is resolved.
+resolved actor, Move, target, priority, Speed, tie-break flag, and successor
+snapshot of each action, in the order they actually ran. `priority` and `speed`
+are read from the state used to order the turn. Only the declared Move of each
+side is resolved.
 
 The turn stops at the action that completes the battle. The service keeps the
 engine outcome and `winnerGroupId`, returns the completed successor, and never
@@ -396,15 +395,16 @@ another:
    numeric `hp` attribute definition.
 
 Status moves are rejected by category. Physical and Special moves are accepted
-even when their power is 0 by the generic action; a Phase 1 combat only starts
-and resolves the five moves in the Phase 1 content set, with a single opponent
+even when their power is 0 by the generic action; a Phase 2 combat only starts
+and resolves the six moves in the Phase 2 content set, with a single opponent
 target.
 
-Phase 1 move support is an explicit allowlist: Tackle, Ember Burst, Aqua Burst,
-Leaf Lash, and Shade. A Move outside that set is rejected with
+Phase 2 move support is an explicit allowlist: Tackle, Ember Burst, Aqua Burst,
+Leaf Lash, Shade, and Quick Jab. A Move outside that set is rejected with
 `unsupported-move` at the start and at the turn boundary, so fixed damage,
 locked turns, unique effects, multi-target selectors, and uncaptured behavior
-are never simulated as an ordinary single-target hit.
+are never simulated as an ordinary single-target hit. Quick Jab is the
+positive-priority Move in the set; the other five use priority `0`.
 
 ## Generation seam
 
@@ -439,15 +439,15 @@ The per-type truncation matters: Ice against Water/Flying starts from a base of
 
 This slice covers a single damaging hit per action. It does not implement:
 
-- PP tracking, priority, random tie-breaks, and switching.
+- PP tracking, random tie-breaks, and switching.
 - Status conditions, volatile statuses, or stat stages.
 - Critical hits and their ratio.
 - Secondary effects, drain, recoil, or multi-hit moves.
-- Only the five Phase 1 content moves are accepted. Moves outside that set,
+- Only the six Phase 2 content moves are accepted. Moves outside that set,
   including fixed-damage, OHKO, locked-turn, unique-effect, multi-target, and
   unsupported-target Moves, are rejected with `unsupported-move` at the start
   and at the turn boundary; they are never approximated with the normal formula.
-- Accuracy modifiers, turn order priority, and switching.
+- Accuracy modifiers and switching.
 
 ## Dataset
 

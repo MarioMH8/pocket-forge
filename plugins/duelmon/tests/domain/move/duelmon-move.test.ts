@@ -44,6 +44,23 @@ describe('DuelmonMove', () => {
 		expect(MoveBuilder.catalogMove('quick-jab').priority).toBe(1);
 	});
 
+	it('treats an absent priority declaration as priority 0', () => {
+		const move = DuelmonMove.fromPrimitives({
+			attributes: {
+				accuracy: 100,
+				alwaysHits: true,
+				category: 'Physical',
+				power: 35,
+				pp: 35,
+				target: 'singleOpponent',
+				type: 'Normal',
+			},
+			id: 'no-priority',
+		});
+
+		expect(move.priority).toBe(0);
+	});
+
 	it('exposes accuracy below 100', () => {
 		expect(MoveBuilder.catalogMove('ember-spark').accuracy).toBe(90);
 		expect(MoveBuilder.catalogMove('ember-spark').alwaysHits).toBe(false);
