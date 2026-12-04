@@ -220,6 +220,58 @@ The end-to-end product scenarios for different Speed, equal Speed, a knockout in
 the first action, invalid declarations, and the recorded order live in
 [Turn order product tests](../../docs/content/128-turn-order-product-tests.md).
 
+## Extended history entries
+
+The basic history entry format also defines `faint` and `result` entries and
+adds optional `damage` and `effectiveness` to an action entry:
+
+```ts
+type DuelmonCombatHistoryEntryKind = 'action' | 'faint' | 'result' | 'start';
+
+interface DuelmonCombatHistoryFaintPrimitives {
+  readonly combatantId: string;
+}
+
+type DuelmonCombatHistoryResultPrimitives =
+  { readonly status: 'draw' } | { readonly status: 'victory'; readonly winnerGroupId: string };
+```
+
+An action entry carries `damage` and `effectiveness` together only when the
+action dealt damage; a miss leaves both absent, and action primitives written
+without them stay valid. A faint entry carries the fainted combatant identifier,
+and a result entry carries either the draw status or the winning group.
+
+`DuelmonCombatHistoryEntry.faint(combat, faint)` and
+`DuelmonCombatHistoryEntry.result(combat, result)` build the new entries and
+expose detached copies through the `faint` and `result` getters. Their text is
+player-readable English followed by the same `DuelmonCombatReport` of the
+recorded snapshot:
+
+```text
+opponent-aquafin fainted.
+
+Combat "combat-1"
+...
+
+Group "player" wins.
+
+Combat "combat-1"
+...
+```
+
+```text
+The combat ended in a draw.
+
+Combat "combat-1"
+...
+```
+
+The payload fields are present exactly when their `kind` matches, and hydration
+rejects a mismatch with `InvalidArgumentError`. Recording turns still appends only
+action entries; wiring faint and result entries to the real resolution is a later
+slice. See
+[Basic combat history entry format](../../docs/content/147-history-entry-format.md).
+
 ## Use Move action
 
 `useMove` resolves a single-target damaging move for one combatant against

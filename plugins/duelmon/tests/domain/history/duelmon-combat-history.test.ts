@@ -3,6 +3,7 @@ import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { CombatResolution } from '@pocket-forge/combat-engine/domain';
 import {
 	DuelmonCombatHistory,
+	DuelmonCombatHistoryEntry,
 	DuelmonCombatStart,
 	DuelmonCombatTurnAction,
 	DuelmonCombatTurnResult,
@@ -169,5 +170,48 @@ describe('DuelmonCombatHistory', () => {
 		expect(HistoryFixture.history().recordTurn(HistoryFixture.turnResult()).toPrimitives()).toEqual(
 			HistoryFixture.history().recordTurn(HistoryFixture.turnResult()).toPrimitives()
 		);
+	});
+
+	it('hydrates faint and result entries in record order', () => {
+		const previous = HistoryFixture.history();
+		const start = previous.entries()[0];
+
+		if (!start) {
+			throw new Error('Missing start entry');
+		}
+
+		const faint = DuelmonCombatHistoryEntry.faint(HistoryFixture.combatWithHp(99, 0), {
+			combatantId: OPPONENT,
+		});
+		const victory = DuelmonCombatHistoryEntry.result(HistoryFixture.combatWithHp(0, 84), {
+			status: 'victory',
+			winnerGroupId: PLAYER,
+		});
+		const primitives = { entries: [start.toPrimitives(), faint.toPrimitives(), victory.toPrimitives()] };
+		const hydrated = DuelmonCombatHistory.fromPrimitives(primitives);
+
+		expect(hydrated.entries().map(entry => entry.kind)).toEqual(['start', 'faint', 'result']);
+		expect(hydrated.entries().map(entry => entry.faint?.combatantId)).toEqual([undefined, OPPONENT, undefined]);
+		expect(hydrated.entries().map(entry => entry.result)).toEqual([
+			undefined,
+			undefined,
+			{ status: 'victory', winnerGroupId: PLAYER },
+		]);
+		expect(DuelmonCombatHistory.fromPrimitives(hydrated.toPrimitives()).toPrimitives()).toEqual(primitives);
+	});
+
+	it('round-trips action entries with damage and effectiveness', () => {
+		const action = DuelmonCombatHistoryEntry.action(HistoryFixture.combatWithHp(99, 84), {
+			actorId: PLAYER,
+			damage: 20,
+			effectiveness: 2,
+			moveId: 'ember-burst',
+			speed: 70,
+			targetId: OPPONENT,
+			tieBreak: false,
+		});
+		const primitives = { entries: [action.toPrimitives()] };
+
+		expect(DuelmonCombatHistory.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 });

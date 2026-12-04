@@ -7,10 +7,11 @@ import { DuelmonCombatReport } from '../report/duelmon-combat-report';
 /**
  * Event recorded by a Duelmon Combat History Entry.
  *
- * `start` records the initial combat and `action` records one action the turn
- * actually resolved.
+ * `start` records the initial combat, `action` records one action the turn
+ * actually resolved, `faint` records a combatant that fainted, and `result`
+ * records the final outcome of the combat.
  */
-type DuelmonCombatHistoryEntryKind = 'action' | 'start';
+type DuelmonCombatHistoryEntryKind = 'action' | 'faint' | 'result' | 'start';
 
 /**
  * Actor, Move, target, and order information of a recorded action.
@@ -20,6 +21,20 @@ interface DuelmonCombatHistoryActionPrimitives {
 	 * Acting combatant identifier.
 	 */
 	readonly actorId: string;
+	/**
+	 * Damage dealt by the action.
+	 *
+	 * Present together with {@link effectiveness} only when the action dealt
+	 * damage; a miss leaves both absent.
+	 */
+	readonly damage?: number;
+	/**
+	 * Type effectiveness multiplier of the action.
+	 *
+	 * Present together with {@link damage} only when the action dealt damage; a
+	 * miss leaves both absent.
+	 */
+	readonly effectiveness?: number;
 	/**
 	 * Resolved Move identifier.
 	 */
@@ -39,11 +54,31 @@ interface DuelmonCombatHistoryActionPrimitives {
 }
 
 /**
+ * Combatant that fainted during the recorded combat.
+ */
+interface DuelmonCombatHistoryFaintPrimitives {
+	/**
+	 * Identifier of the combatant that fainted.
+	 */
+	readonly combatantId: string;
+}
+
+/**
+ * Final outcome of the recorded combat.
+ *
+ * A draw carries only its status; a victory also carries the identifier of the
+ * winning Combatant Group.
+ */
+type DuelmonCombatHistoryResultPrimitives =
+	{ readonly status: 'draw' } | { readonly status: 'victory'; readonly winnerGroupId: string };
+
+/**
  * Serializable form of a Duelmon Combat History Entry.
  *
- * The `action` identifiers are present exactly when `kind` is `action`:
- * `kind === 'action'` if and only if `action` is present. A start entry keeps
- * them absent, so existing primitives stay compatible.
+ * The payload field of each kind is present exactly when `kind` matches it:
+ * `action` if and only if `kind === 'action'`, `faint` if and only if
+ * `kind === 'faint'`, and `result` if and only if `kind === 'result'`. A start
+ * entry keeps all of them absent, so existing primitives stay compatible.
  */
 interface DuelmonCombatHistoryEntryPrimitives {
 	/**
@@ -55,9 +90,17 @@ interface DuelmonCombatHistoryEntryPrimitives {
 	 */
 	readonly combat: CombatPrimitives;
 	/**
+	 * Combatant that fainted, for `faint` entries.
+	 */
+	readonly faint?: DuelmonCombatHistoryFaintPrimitives;
+	/**
 	 * Event the entry records.
 	 */
 	readonly kind: DuelmonCombatHistoryEntryKind;
+	/**
+	 * Final outcome of the recorded combat, for `result` entries.
+	 */
+	readonly result?: DuelmonCombatHistoryResultPrimitives;
 	/**
 	 * Readable text of the recorded moment.
 	 */
@@ -70,7 +113,9 @@ interface DuelmonCombatHistoryEntryPrimitives {
  * The entry keeps the canonical `Combat.toPrimitives()` snapshot and the
  * readable report text, both built from the same `Combat` used by battle
  * resolution. It never keeps a manual copy of the state. An action entry also
- * keeps the actor, Move, and target identifiers of the action it records.
+ * keeps the actor, Move, target, and order information of the action it
+ * records, a faint entry keeps the fainted combatant, and a result entry keeps
+ * the final outcome.
  */
 class DuelmonCombatHistoryEntry {
 	/**
@@ -82,13 +127,17 @@ class DuelmonCombatHistoryEntry {
 	 */
 	readonly text: string;
 	private readonly actionIdentity: DuelmonCombatHistoryActionPrimitives | undefined;
+	private readonly faintIdentity: DuelmonCombatHistoryFaintPrimitives | undefined;
+	private readonly resultIdentity: DuelmonCombatHistoryResultPrimitives | undefined;
 	private readonly snapshot: CombatPrimitives;
 
 	private constructor(primitives: DuelmonCombatHistoryEntryPrimitives) {
-		DuelmonCombatHistoryEntry.assertActionInvariant(primitives);
+		DuelmonCombatHistoryEntry.assertInvariants(primitives);
 		this.kind = primitives.kind;
 		this.text = primitives.text;
 		this.actionIdentity = primitives.action ? structuredClone(primitives.action) : undefined;
+		this.faintIdentity = primitives.faint ? structuredClone(primitives.faint) : undefined;
+		this.resultIdentity = primitives.result ? structuredClone(primitives.result) : undefined;
 		this.snapshot = structuredClone(primitives.combat);
 	}
 
@@ -112,6 +161,26 @@ class DuelmonCombatHistoryEntry {
 	}
 
 	/**
+	 * Combatant that fainted in the recorded moment.
+	 *
+	 * @returns A detached copy of the faint payload, or `undefined` for another
+	 * entry kind.
+	 */
+	get faint(): DuelmonCombatHistoryFaintPrimitives | undefined {
+		return this.faintIdentity ? structuredClone(this.faintIdentity) : undefined;
+	}
+
+	/**
+	 * Final outcome of the recorded combat.
+	 *
+	 * @returns A detached copy of the result payload, or `undefined` for another
+	 * entry kind.
+	 */
+	get result(): DuelmonCombatHistoryResultPrimitives | undefined {
+		return this.resultIdentity ? structuredClone(this.resultIdentity) : undefined;
+	}
+
+	/**
 	 * Records one action the turn actually resolved.
 	 *
 	 * @param combat - Successor combat snapshot produced by the action.
@@ -128,15 +197,47 @@ class DuelmonCombatHistoryEntry {
 	}
 
 	/**
+	 * Records a combatant that fainted.
+	 *
+	 * @param combat - Combat snapshot at the moment of the faint.
+	 * @param faint - Identifier of the combatant that fainted.
+	 * @returns The faint entry.
+	 */
+	static faint(combat: Combat, faint: DuelmonCombatHistoryFaintPrimitives): DuelmonCombatHistoryEntry {
+		return new DuelmonCombatHistoryEntry({
+			combat: combat.toPrimitives(),
+			faint,
+			kind: 'faint',
+			text: [`${faint.combatantId} fainted.`, '', DuelmonCombatReport.fromCombat(combat).toString()].join('\n'),
+		});
+	}
+
+	/**
 	 * Hydrates an entry from persisted primitives.
 	 *
 	 * @param primitives - Entry primitives already validated at write time.
 	 * @returns The hydrated entry.
-	 * @throws {InvalidArgumentError} When the action identifiers do not match the
-	 * entry kind.
+	 * @throws {InvalidArgumentError} When the payload of an entry kind is missing,
+	 * unexpected, or the action damage/effectiveness pair is incomplete.
 	 */
 	static fromPrimitives(primitives: DuelmonCombatHistoryEntryPrimitives): DuelmonCombatHistoryEntry {
 		return new DuelmonCombatHistoryEntry(primitives);
+	}
+
+	/**
+	 * Records the final outcome of a combat.
+	 *
+	 * @param combat - Completed combat snapshot that reached the outcome.
+	 * @param result - Final outcome, with the winning group for a victory.
+	 * @returns The result entry.
+	 */
+	static result(combat: Combat, result: DuelmonCombatHistoryResultPrimitives): DuelmonCombatHistoryEntry {
+		return new DuelmonCombatHistoryEntry({
+			combat: combat.toPrimitives(),
+			kind: 'result',
+			result,
+			text: [this.resultLine(result), '', DuelmonCombatReport.fromCombat(combat).toString()].join('\n'),
+		});
 	}
 
 	/**
@@ -190,19 +291,57 @@ class DuelmonCombatHistoryEntry {
 	}
 
 	/**
-	 * Enforces the `kind === 'action'` if and only if `action` is present rule.
+	 * Enforces the payload of each entry kind.
+	 *
+	 * The action, faint, and result payloads are present exactly when the entry
+	 * kind matches them, and a start entry keeps all of them absent. Damage and
+	 * effectiveness are present together only when the action dealt damage.
 	 *
 	 * @param primitives - Entry primitives to check.
-	 * @throws {InvalidArgumentError} When the action identifiers do not match the
-	 * entry kind.
+	 * @throws {InvalidArgumentError} When a payload does not match the entry kind
+	 * or the action damage/effectiveness pair is incomplete.
 	 */
-	private static assertActionInvariant(primitives: DuelmonCombatHistoryEntryPrimitives): void {
+	private static assertInvariants(primitives: DuelmonCombatHistoryEntryPrimitives): void {
 		if ((primitives.kind === 'action') !== (primitives.action !== undefined)) {
 			throw new InvalidArgumentError(
 				'Action identifiers are required exactly when the entry kind is "action"',
 				'DuelmonCombatHistoryEntry'
 			);
 		}
+
+		if ((primitives.kind === 'faint') !== (primitives.faint !== undefined)) {
+			throw new InvalidArgumentError(
+				'Faint identifiers are required exactly when the entry kind is "faint"',
+				'DuelmonCombatHistoryEntry'
+			);
+		}
+
+		if ((primitives.kind === 'result') !== (primitives.result !== undefined)) {
+			throw new InvalidArgumentError(
+				'Result identifiers are required exactly when the entry kind is "result"',
+				'DuelmonCombatHistoryEntry'
+			);
+		}
+
+		if (
+			primitives.action !== undefined &&
+			(primitives.action.damage === undefined) !== (primitives.action.effectiveness === undefined)
+		) {
+			throw new InvalidArgumentError(
+				'Action damage and effectiveness are present together only when the action dealt damage',
+				'DuelmonCombatHistoryEntry'
+			);
+		}
+	}
+
+	/**
+	 * Builds the readable line of the final outcome.
+	 *
+	 * @param result - Final outcome of the combat.
+	 * @returns The result line that precedes the report.
+	 */
+	private static resultLine(result: DuelmonCombatHistoryResultPrimitives): string {
+		return result.status === 'victory' ? `Group "${result.winnerGroupId}" wins.` : 'The combat ended in a draw.';
 	}
 
 	/**
@@ -212,11 +351,15 @@ class DuelmonCombatHistoryEntry {
 	 */
 	toPrimitives(): DuelmonCombatHistoryEntryPrimitives {
 		const action = this.action;
+		const faint = this.faint;
+		const result = this.result;
 
 		return {
 			...(action && { action }),
 			combat: this.combat,
+			...(faint && { faint }),
 			kind: this.kind,
+			...(result && { result }),
 			text: this.text,
 		};
 	}
@@ -226,6 +369,8 @@ export type {
 	DuelmonCombatHistoryActionPrimitives,
 	DuelmonCombatHistoryEntryKind,
 	DuelmonCombatHistoryEntryPrimitives,
+	DuelmonCombatHistoryFaintPrimitives,
+	DuelmonCombatHistoryResultPrimitives,
 };
 export { DuelmonCombatHistoryEntry };
 

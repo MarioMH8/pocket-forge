@@ -41,6 +41,8 @@ export type {
 	DuelmonCombatHistoryActionPrimitives,
 	DuelmonCombatHistoryEntryKind,
 	DuelmonCombatHistoryEntryPrimitives,
+	DuelmonCombatHistoryFaintPrimitives,
+	DuelmonCombatHistoryResultPrimitives,
 } from './history/duelmon-combat-history-entry';
 export { DuelmonCombatHistoryEntry } from './history/duelmon-combat-history-entry';
 export type {
