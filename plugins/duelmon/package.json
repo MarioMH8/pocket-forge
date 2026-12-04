@@ -37,9 +37,6 @@
 			"development": "./src/catalog/index.ts",
 			"types": "./dist/catalog/index.d.mts",
 			"default": "./dist/catalog/index.mjs"
-		},
-		"./mother/domain": {
-			"development": "./mother/domain/index.ts"
 		}
 	},
 	"scripts": {

@@ -1,11 +1,11 @@
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { CombatantFixture } from '../../support/fixtures/view.fixtures';
+import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
+import { CombatantBuilder } from '../../support/builders/view.builders';
 
 describe('DuelmonCombatant', () => {
 	it('exposes the battle attributes as typed getters', () => {
-		const combatant = CombatantFixture.view();
+		const combatant = CombatantBuilder.view();
 
 		expect(combatant.id).toBe('player-emberling');
 		expect(combatant.groupId).toBe('player');
@@ -20,25 +20,25 @@ describe('DuelmonCombatant', () => {
 	});
 
 	it('exposes the embedded species and loadout moves', () => {
-		const combatant = CombatantFixture.view();
+		const combatant = CombatantBuilder.view();
 
 		expect(combatant.species().types).toEqual(['Fire']);
 		expect(combatant.moves().map(move => move.id)).toEqual(['ember-burst', 'tackle']);
 	});
 
 	it('reports a fainted combatant', () => {
-		const primitives = DuelmonCombatStartMother.primitives();
-		const attributes = { ...CombatantFixture.firstCombatant(primitives).attributes, hp: 0 };
+		const primitives = DuelmonCombatStartBuilder.primitives();
+		const attributes = { ...CombatantBuilder.firstCombatant(primitives).attributes, hp: 0 };
 
-		expect(CombatantFixture.view(CombatantFixture.withAttributes(attributes)).isFainted).toBe(true);
+		expect(CombatantBuilder.view(CombatantBuilder.withAttributes(attributes)).isFainted).toBe(true);
 	});
 
 	it('throws when a battle attribute is missing', () => {
-		const primitives = DuelmonCombatStartMother.primitives();
-		const attributes = { ...CombatantFixture.firstCombatant(primitives).attributes };
+		const primitives = DuelmonCombatStartBuilder.primitives();
+		const attributes = { ...CombatantBuilder.firstCombatant(primitives).attributes };
 
 		delete attributes['attack'];
 
-		expect(() => CombatantFixture.view(CombatantFixture.withAttributes(attributes)).attack).toThrow();
+		expect(() => CombatantBuilder.view(CombatantBuilder.withAttributes(attributes)).attack).toThrow();
 	});
 });

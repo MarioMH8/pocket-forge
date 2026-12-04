@@ -17,8 +17,8 @@ import {
 	CombatTransition as CombatTransitionEntity,
 } from '@pocket-forge/combat-engine/domain';
 import { DuelmonCombatInput, DuelmonFailure } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 
+import DuelmonCombatBuilder from '../builders/duelmon-combat.builders';
 import CombatAccessors from '../helpers/combat.accessors';
 
 const PLAYER_MOVE = 'ember-burst';
@@ -53,7 +53,7 @@ interface StubOptions {
  * prove that an omitted declaration never pays its cost.
  */
 class StubResolver implements CombatActionResolver {
-	readonly actions = DuelmonCombatMother.plugin().actions;
+	readonly actions = DuelmonCombatBuilder.plugin().actions;
 	readonly calls: StubCall[] = [];
 	private readonly damage: Readonly<Record<string, number>>;
 	private readonly missedMoveIds: ReadonlySet<string>;
@@ -186,8 +186,8 @@ class InconsistentEngine extends CombatEngineEntity {
 	constructor(successor: Combat, outcome?: CombatOutcome) {
 		super(
 			CombatSetup.create({
-				actionBindings: DuelmonCombatMother.useMoveBindings([PLAYER_MOVE, OPPONENT_MOVE]),
-				actions: DuelmonCombatMother.plugin(),
+				actionBindings: DuelmonCombatBuilder.useMoveBindings([PLAYER_MOVE, OPPONENT_MOVE]),
+				actions: DuelmonCombatBuilder.plugin(),
 				rules: [],
 			})
 		);

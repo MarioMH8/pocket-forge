@@ -2,9 +2,9 @@ import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonCombat, DuelmonCombatHistory } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
-import CombatInputFixture from '../support/fixtures/combat-input.fixtures';
-import { CombatStartFixture } from '../support/fixtures/combat-start.fixtures';
-import { CombatScenarioFixture, TurnOrderProductFixture } from '../support/fixtures/turn.fixtures';
+import CombatInputBuilder from '../support/builders/combat-input.builders';
+import { CombatStartBuilder } from '../support/builders/combat-start.builders';
+import { CombatBuilder, TurnOrderProductBuilder } from '../support/builders/turn.builders';
 import CombatAccessors from '../support/helpers/combat.accessors';
 
 /*
@@ -28,8 +28,8 @@ const TACKLE = 'tackle';
 
 describe('Phase 1 turn order product scenarios', () => {
 	it('resolves the faster player first and reflects the state after each action', () => {
-		const combatState = CombatStartFixture.started();
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatStartBuilder.started();
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -69,8 +69,8 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('resolves the faster opponent first when the opponent has the higher Speed', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentSpeed: 100 });
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatBuilder.combat({ opponentSpeed: 100 });
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -99,23 +99,20 @@ describe('Phase 1 turn order product scenarios', () => {
 			54, 90,
 		]);
 		expect(
-			TurnOrderProductFixture.recorded(combatState, result)
+			TurnOrderProductBuilder.recorded(combatState, result)
 				.entries()
 				.map(entry => entry.action?.actorId ?? entry.kind)
 		).toEqual(['start', OPPONENT, PLAYER]);
 	});
 
 	it('breaks equal Speed by the documented combat order regardless of the declaration order', () => {
-		const inCombatOrder = CombatScenarioFixture.turn().resolve(
-			CombatScenarioFixture.combat({ opponentSpeed: 70 }),
-			[
-				CombatInputFixture.input(OPPONENT, OPPONENT_MOVE, PLAYER),
-				CombatInputFixture.input(PLAYER, PLAYER_MOVE, OPPONENT),
-			]
-		);
-		const reversedGroups = CombatScenarioFixture.turn().resolve(
-			CombatScenarioFixture.combat({ opponentFirst: true, opponentSpeed: 70 }),
-			CombatScenarioFixture.declarations()
+		const inCombatOrder = CombatBuilder.turn().resolve(CombatBuilder.combat({ opponentSpeed: 70 }), [
+			CombatInputBuilder.input(OPPONENT, OPPONENT_MOVE, PLAYER),
+			CombatInputBuilder.input(PLAYER, PLAYER_MOVE, OPPONENT),
+		]);
+		const reversedGroups = CombatBuilder.turn().resolve(
+			CombatBuilder.combat({ opponentFirst: true, opponentSpeed: 70 }),
+			CombatBuilder.declarations()
 		);
 
 		expect(inCombatOrder.isRight()).toBe(true);
@@ -139,9 +136,9 @@ describe('Phase 1 turn order product scenarios', () => {
 
 	it('keeps the equal-Speed order across different random seeds', () => {
 		const orders = [7, 99].map(seed => {
-			const result = CombatScenarioFixture.turn().resolve(
-				CombatScenarioFixture.combat({ opponentSpeed: 70, seed }),
-				CombatScenarioFixture.declarations()
+			const result = CombatBuilder.turn().resolve(
+				CombatBuilder.combat({ opponentSpeed: 70, seed }),
+				CombatBuilder.declarations()
 			);
 
 			expect(result.isRight()).toBe(true);
@@ -156,10 +153,10 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('is reproducible from the same starting point without mutating the combat', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentSpeed: 70 });
+		const combatState = CombatBuilder.combat({ opponentSpeed: 70 });
 		const before = combatState.toPrimitives();
-		const first = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
-		const second = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const first = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
+		const second = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(first.isRight()).toBe(true);
 		expect(second.isRight()).toBe(true);
@@ -172,17 +169,17 @@ describe('Phase 1 turn order product scenarios', () => {
 			second.getRight().resolution.combat.toPrimitives()
 		);
 		expect(first.getRight().resolution.events).toEqual(second.getRight().resolution.events);
-		expect(TurnOrderProductFixture.recorded(combatState, first).toPrimitives()).toEqual(
-			TurnOrderProductFixture.recorded(combatState, second).toPrimitives()
+		expect(TurnOrderProductBuilder.recorded(combatState, first).toPrimitives()).toEqual(
+			TurnOrderProductBuilder.recorded(combatState, second).toPrimitives()
 		);
 		expect(combatState.toPrimitives()).toEqual(before);
 	});
 
 	it('stops after the faster player knocks the opponent out in the first action', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentHp: 15 });
-		const result = CombatScenarioFixture.turn(TurnOrderProductFixture.knockoutRules()).resolve(
+		const combatState = CombatBuilder.combat({ opponentHp: 15 });
+		const result = CombatBuilder.turn(TurnOrderProductBuilder.knockoutRules()).resolve(
 			combatState,
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -193,7 +190,7 @@ describe('Phase 1 turn order product scenarios', () => {
 
 		const { actions, resolution } = result.getRight();
 		const [first] = actions;
-		const history = TurnOrderProductFixture.recorded(combatState, result);
+		const history = TurnOrderProductBuilder.recorded(combatState, result);
 
 		expect(actions).toHaveLength(1);
 		expect(actions.map(action => action.actorId)).toEqual([PLAYER]);
@@ -236,14 +233,14 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('does not resolve or draw randomness for the omitted action after the knockout', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentHp: 15 });
-		const result = CombatScenarioFixture.turn(TurnOrderProductFixture.knockoutRules()).resolve(
+		const combatState = CombatBuilder.combat({ opponentHp: 15 });
+		const result = CombatBuilder.turn(TurnOrderProductBuilder.knockoutRules()).resolve(
 			combatState,
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
-		const control = CombatScenarioFixture.turn(TurnOrderProductFixture.knockoutRules()).resolve(
-			CombatScenarioFixture.combat({ opponentHp: 16 }),
-			CombatScenarioFixture.declarations()
+		const control = CombatBuilder.turn(TurnOrderProductBuilder.knockoutRules()).resolve(
+			CombatBuilder.combat({ opponentHp: 16 }),
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -281,7 +278,7 @@ describe('Phase 1 turn order product scenarios', () => {
 		 * so no attribute of the skipped actor changes.
 		 */
 		expect(result.getRight().actions).toHaveLength(1);
-		expect(TurnOrderProductFixture.recorded(combatState, result).entries()).toHaveLength(4);
+		expect(TurnOrderProductBuilder.recorded(combatState, result).entries()).toHaveLength(4);
 		expect(
 			CombatEntity.fromPrimitives(resolution.combat.toPrimitives())
 				.toPrimitives()
@@ -294,10 +291,10 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('stops after the faster opponent knocks the player out in the first action', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentSpeed: 100, playerHp: 42 });
-		const result = CombatScenarioFixture.turn(TurnOrderProductFixture.knockoutRules()).resolve(
+		const combatState = CombatBuilder.combat({ opponentSpeed: 100, playerHp: 42 });
+		const result = CombatBuilder.turn(TurnOrderProductBuilder.knockoutRules()).resolve(
 			combatState,
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -316,7 +313,7 @@ describe('Phase 1 turn order product scenarios', () => {
 			CombatAccessors.hpOf(resolution.combat, PLAYER),
 			CombatAccessors.hpOf(resolution.combat, OPPONENT),
 		]).toEqual([0, 104]);
-		const history = TurnOrderProductFixture.recorded(combatState, result);
+		const history = TurnOrderProductBuilder.recorded(combatState, result);
 
 		expect(history.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint', 'result']);
 		expect(history.entries()[2]?.faint).toEqual({ combatantId: PLAYER });
@@ -324,8 +321,8 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('skips the second action when the first leaves the other at zero HP without a completion rule', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentHp: 15 });
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatBuilder.combat({ opponentHp: 15 });
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -334,7 +331,7 @@ describe('Phase 1 turn order product scenarios', () => {
 		}
 
 		const { actions, resolution } = result.getRight();
-		const history = TurnOrderProductFixture.recorded(combatState, result);
+		const history = TurnOrderProductBuilder.recorded(combatState, result);
 
 		expect(actions).toHaveLength(1);
 		expect(actions.map(action => action.actorId)).toEqual([PLAYER]);
@@ -358,9 +355,9 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('rejects an absent declaration list without resolving or changing the combat', () => {
-		const combatState = CombatStartFixture.started();
+		const combatState = CombatStartBuilder.started();
 		const before = combatState.toPrimitives();
-		const result = CombatScenarioFixture.turn().resolve(combatState, []);
+		const result = CombatBuilder.turn().resolve(combatState, []);
 
 		expect(result.isLeft()).toBe(true);
 
@@ -378,10 +375,10 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('rejects a missing declaration without resolving or changing the combat', () => {
-		const combatState = CombatStartFixture.started();
+		const combatState = CombatStartBuilder.started();
 		const before = combatState.toPrimitives();
-		const result = CombatScenarioFixture.turn().resolve(combatState, [
-			CombatInputFixture.input(PLAYER, PLAYER_MOVE, OPPONENT),
+		const result = CombatBuilder.turn().resolve(combatState, [
+			CombatInputBuilder.input(PLAYER, PLAYER_MOVE, OPPONENT),
 		]);
 
 		expect(result.isLeft()).toBe(true);
@@ -399,11 +396,11 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('rejects a duplicated declaration without resolving or changing the combat', () => {
-		const combatState = CombatStartFixture.started();
+		const combatState = CombatStartBuilder.started();
 		const before = combatState.toPrimitives();
-		const result = CombatScenarioFixture.turn().resolve(combatState, [
-			CombatInputFixture.input(PLAYER, PLAYER_MOVE, OPPONENT),
-			CombatInputFixture.input(PLAYER, TACKLE, OPPONENT),
+		const result = CombatBuilder.turn().resolve(combatState, [
+			CombatInputBuilder.input(PLAYER, PLAYER_MOVE, OPPONENT),
+			CombatInputBuilder.input(PLAYER, TACKLE, OPPONENT),
 		]);
 
 		expect(result.isLeft()).toBe(true);
@@ -437,12 +434,9 @@ describe('Phase 1 turn order product scenarios', () => {
 				],
 			],
 		] as const) {
-			const combatState = CombatStartFixture.started();
+			const combatState = CombatStartBuilder.started();
 			const before = combatState.toPrimitives();
-			const result = CombatScenarioFixture.turn().resolve(
-				combatState,
-				CombatScenarioFixture.declarations(moveId)
-			);
+			const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations(moveId));
 
 			expect(result.isLeft()).toBe(true);
 
@@ -457,11 +451,11 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('rejects an invalid target without resolving or changing the combat', () => {
-		const combatState = CombatStartFixture.started();
+		const combatState = CombatStartBuilder.started();
 		const before = combatState.toPrimitives();
-		const result = CombatScenarioFixture.turn().resolve(combatState, [
-			CombatInputFixture.input(PLAYER, PLAYER_MOVE, PLAYER),
-			CombatInputFixture.input(OPPONENT, OPPONENT_MOVE, PLAYER),
+		const result = CombatBuilder.turn().resolve(combatState, [
+			CombatInputBuilder.input(PLAYER, PLAYER_MOVE, PLAYER),
+			CombatInputBuilder.input(OPPONENT, OPPONENT_MOVE, PLAYER),
 		]);
 
 		expect(result.isLeft()).toBe(true);
@@ -479,8 +473,8 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('lets a reader explain the order from the history alone', () => {
-		const combatState = CombatStartFixture.started();
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatStartBuilder.started();
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -488,7 +482,7 @@ describe('Phase 1 turn order product scenarios', () => {
 			return;
 		}
 
-		const [, first, second] = TurnOrderProductFixture.recorded(combatState, result).entries();
+		const [, first, second] = TurnOrderProductBuilder.recorded(combatState, result).entries();
 
 		expect(first?.action).toEqual({
 			actorId: PLAYER,
@@ -518,8 +512,8 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('explains an equal-Speed tie from the history alone', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentSpeed: 70 });
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatBuilder.combat({ opponentSpeed: 70 });
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -527,7 +521,7 @@ describe('Phase 1 turn order product scenarios', () => {
 			return;
 		}
 
-		const [, first, second] = TurnOrderProductFixture.recorded(combatState, result).entries();
+		const [, first, second] = TurnOrderProductBuilder.recorded(combatState, result).entries();
 
 		expect(first?.action).toEqual({
 			actorId: PLAYER,
@@ -552,8 +546,8 @@ describe('Phase 1 turn order product scenarios', () => {
 	});
 
 	it('records the real order, identity, and successor snapshot of every action', () => {
-		const combatState = CombatStartFixture.started();
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatStartBuilder.started();
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -627,11 +621,11 @@ describe('Phase 1 turn order product scenarios', () => {
 
 	it('does not depend on the declared Move or on speed stages', () => {
 		const orders = [
-			CombatScenarioFixture.declarations(),
-			CombatScenarioFixture.declarations(TACKLE, OPPONENT_MOVE),
-			CombatScenarioFixture.declarations(TACKLE, TACKLE),
+			CombatBuilder.declarations(),
+			CombatBuilder.declarations(TACKLE, OPPONENT_MOVE),
+			CombatBuilder.declarations(TACKLE, TACKLE),
 		].map(list => {
-			const result = CombatScenarioFixture.turn().resolve(CombatStartFixture.started(), list);
+			const result = CombatBuilder.turn().resolve(CombatStartBuilder.started(), list);
 
 			expect(result.isRight()).toBe(true);
 
@@ -644,12 +638,12 @@ describe('Phase 1 turn order product scenarios', () => {
 			[PLAYER, OPPONENT],
 		]);
 
-		const staged = CombatScenarioFixture.turn().resolve(
-			CombatScenarioFixture.combat({
+		const staged = CombatBuilder.turn().resolve(
+			CombatBuilder.combat({
 				opponentAttributes: { speedStage: 6 },
 				playerAttributes: { speedStage: -6 },
 			}),
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
 
 		expect(staged.isRight()).toBe(true);
@@ -658,11 +652,11 @@ describe('Phase 1 turn order product scenarios', () => {
 			OPPONENT,
 		]);
 
-		const playerMoves = DuelmonCombat.fromCombat(CombatStartFixture.started())
+		const playerMoves = DuelmonCombat.fromCombat(CombatStartBuilder.started())
 			.group('player')
 			?.activeCombatants()[0]
 			?.moves();
-		const opponentMoves = DuelmonCombat.fromCombat(CombatStartFixture.started())
+		const opponentMoves = DuelmonCombat.fromCombat(CombatStartBuilder.started())
 			.group('opponent')
 			?.activeCombatants()[0]
 			?.moves();

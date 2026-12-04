@@ -2,8 +2,8 @@ import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonCombatHistory, DuelmonCombatReport } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { CombatStartFixture } from '../support/fixtures/combat-start.fixtures';
-import { CombatScenarioFixture, TurnHistoryFixture } from '../support/fixtures/turn.fixtures';
+import { CombatStartBuilder } from '../support/builders/combat-start.builders';
+import { CombatBuilder, TurnHistoryBuilder } from '../support/builders/turn.builders';
 import CombatAccessors from '../support/helpers/combat.accessors';
 
 const PLAYER = 'player-emberling';
@@ -13,9 +13,9 @@ const OPPONENT_MOVE = 'aqua-burst';
 
 describe('Turn history', () => {
 	it('records the real action order after the start', () => {
-		const combatState = CombatStartFixture.started();
+		const combatState = CombatStartBuilder.started();
 		const history = DuelmonCombatHistory.start(combatState);
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -50,8 +50,8 @@ describe('Turn history', () => {
 	});
 
 	it('records the successor snapshot of each action', () => {
-		const combatState = CombatStartFixture.started();
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatStartBuilder.started();
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -72,8 +72,8 @@ describe('Turn history', () => {
 	});
 
 	it('records one readable entry per action with the report of its snapshot', () => {
-		const combatState = CombatStartFixture.started();
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatStartBuilder.started();
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -96,8 +96,8 @@ describe('Turn history', () => {
 	});
 
 	it('records the damage and effectiveness of the real resolution in the action entries', () => {
-		const combatState = CombatStartFixture.started();
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatStartBuilder.started();
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -131,10 +131,10 @@ describe('Turn history', () => {
 	});
 
 	it('records exactly the completing action when the first action ends the battle', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentHp: 1 });
-		const result = CombatScenarioFixture.turn(TurnHistoryFixture.knockoutRules()).resolve(
+		const combatState = CombatBuilder.combat({ opponentHp: 1 });
+		const result = CombatBuilder.turn(TurnHistoryBuilder.knockoutRules()).resolve(
 			combatState,
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -159,8 +159,8 @@ describe('Turn history', () => {
 	});
 
 	it('records a faint without a result while the combat continues', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentHp: 1 });
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatBuilder.combat({ opponentHp: 1 });
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -181,10 +181,10 @@ describe('Turn history', () => {
 	});
 
 	it('records a draw result without inventing a winner', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentHp: 40, playerHp: 40 });
-		const result = CombatScenarioFixture.turn(TurnHistoryFixture.drawRules()).resolve(
+		const combatState = CombatBuilder.combat({ opponentHp: 40, playerHp: 40 });
+		const result = CombatBuilder.turn(TurnHistoryBuilder.drawRules()).resolve(
 			combatState,
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -208,8 +208,8 @@ describe('Turn history', () => {
 	});
 
 	it('does not duplicate an action', () => {
-		const combatState = CombatStartFixture.started();
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatStartBuilder.started();
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -229,8 +229,8 @@ describe('Turn history', () => {
 	});
 
 	it('appends a second turn without duplicating or losing the previous entries', () => {
-		const combatState = CombatStartFixture.started();
-		const firstTurn = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const combatState = CombatStartBuilder.started();
+		const firstTurn = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(firstTurn.isRight()).toBe(true);
 
@@ -239,9 +239,9 @@ describe('Turn history', () => {
 		}
 
 		const firstHistory = DuelmonCombatHistory.start(combatState).recordTurn(firstTurn.getRight());
-		const secondTurn = CombatScenarioFixture.turn().resolve(
+		const secondTurn = CombatBuilder.turn().resolve(
 			firstTurn.getRight().resolution.combat,
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
 
 		expect(secondTurn.isRight()).toBe(true);
@@ -265,10 +265,10 @@ describe('Turn history', () => {
 	});
 
 	it('does not mutate the previous history and round-trips the recorded one', () => {
-		const combatState = CombatStartFixture.started();
+		const combatState = CombatStartBuilder.started();
 		const previous = DuelmonCombatHistory.start(combatState);
 		const before = previous.toPrimitives();
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -286,10 +286,10 @@ describe('Turn history', () => {
 	});
 
 	it('shows the complete battle in chronological order through the real plugin', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentHp: 1 });
-		const result = CombatScenarioFixture.turn(TurnHistoryFixture.knockoutRules()).resolve(
+		const combatState = CombatBuilder.combat({ opponentHp: 1 });
+		const result = CombatBuilder.turn(TurnHistoryBuilder.knockoutRules()).resolve(
 			combatState,
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -315,14 +315,8 @@ describe('Turn history', () => {
 	});
 
 	it('is reproducible from the same starting point', () => {
-		const first = CombatScenarioFixture.turn().resolve(
-			CombatStartFixture.started(),
-			CombatScenarioFixture.declarations()
-		);
-		const second = CombatScenarioFixture.turn().resolve(
-			CombatStartFixture.started(),
-			CombatScenarioFixture.declarations()
-		);
+		const first = CombatBuilder.turn().resolve(CombatStartBuilder.started(), CombatBuilder.declarations());
+		const second = CombatBuilder.turn().resolve(CombatStartBuilder.started(), CombatBuilder.declarations());
 
 		expect(first.isRight()).toBe(true);
 		expect(second.isRight()).toBe(true);
@@ -332,9 +326,9 @@ describe('Turn history', () => {
 		}
 
 		expect(
-			DuelmonCombatHistory.start(CombatStartFixture.started()).recordTurn(first.getRight()).toPrimitives()
+			DuelmonCombatHistory.start(CombatStartBuilder.started()).recordTurn(first.getRight()).toPrimitives()
 		).toEqual(
-			DuelmonCombatHistory.start(CombatStartFixture.started()).recordTurn(second.getRight()).toPrimitives()
+			DuelmonCombatHistory.start(CombatStartBuilder.started()).recordTurn(second.getRight()).toPrimitives()
 		);
 	});
 });

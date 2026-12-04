@@ -8,9 +8,9 @@ import { Move } from '@pocket-forge/move/domain';
 /**
  * Scenario builder over the neutral Duelmon catalog.
  */
-class CatalogFixture {
+class CatalogBuilder {
 	/**
-	 * Builds the catalog from the Mother dataset.
+	 * Builds the catalog from the dataset.
 	 *
 	 * @returns The neutral catalog.
 	 */
@@ -19,9 +19,9 @@ class CatalogFixture {
 	}
 
 	/**
-	 * Builds the catalog from the Mother dataset with the given moves.
+	 * Builds the catalog from the dataset with the given moves.
 	 *
-	 * @param moves - Dataset Moves that replace the Mother moves.
+	 * @param moves - Dataset Moves that replace the dataset moves.
 	 * @returns The neutral catalog.
 	 */
 	static catalogWith(moves: readonly DuelmonMoveDataset[]): DuelmonCatalog {
@@ -53,7 +53,7 @@ class CatalogFixture {
 /**
  * Scenario builder over the catalog Moves.
  */
-class MoveFixture {
+class MoveBuilder {
 	/**
 	 * Reads one catalog Move and wraps it in the semantic view.
 	 *
@@ -61,10 +61,10 @@ class MoveFixture {
 	 * @returns The Move view.
 	 */
 	static catalogMove(id: string): DuelmonMove {
-		const found = CatalogFixture.catalog().findMove(id);
+		const found = CatalogBuilder.catalog().findMove(id);
 
 		if (!found) {
-			throw new Error(`Missing fixture move "${id}"`);
+			throw new Error(`Missing catalog move "${id}"`);
 		}
 
 		return DuelmonMove.fromMove(found);
@@ -115,7 +115,7 @@ class MoveFixture {
 /**
  * Scenario builder over the catalog Species.
  */
-class SpeciesFixture {
+class SpeciesBuilder {
 	/**
 	 * Reads one catalog Species and wraps it in the semantic view.
 	 *
@@ -123,14 +123,14 @@ class SpeciesFixture {
 	 * @returns The species view.
 	 */
 	static catalogSpecies(id: string): DuelmonSpecies {
-		const found = CatalogFixture.catalog().findSpecies(id);
+		const found = CatalogBuilder.catalog().findSpecies(id);
 
 		if (!found) {
-			throw new Error(`Missing fixture species "${id}"`);
+			throw new Error(`Missing catalog species "${id}"`);
 		}
 
 		return DuelmonSpecies.fromSpecies(found);
 	}
 }
 
-export { CatalogFixture, MoveFixture, SpeciesFixture };
+export { CatalogBuilder, MoveBuilder, SpeciesBuilder };

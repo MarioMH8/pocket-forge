@@ -1,8 +1,7 @@
 import { DuelmonCombat, DuelmonCombatReport, DuelmonCombatStart } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { ReportFixture } from '../../support/fixtures/view.fixtures';
+import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 
 const EXPECTED_LINES = [
 	'Combat "combat-1"',
@@ -20,21 +19,23 @@ const EXPECTED_LINES = [
 
 describe('DuelmonCombatReport', () => {
 	it('renders the initial HP, active combatant, types, and moves', () => {
-		expect(ReportFixture.report().lines()).toEqual(EXPECTED_LINES);
+		expect(DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).lines()).toEqual(EXPECTED_LINES);
 	});
 
 	it('joins the lines into a readable text', () => {
-		expect(ReportFixture.report().toString()).toBe(EXPECTED_LINES.join('\n'));
+		expect(DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).toString()).toBe(
+			EXPECTED_LINES.join('\n')
+		);
 	});
 
 	it('builds from an existing Duelmon Combat view', () => {
-		const combat = DuelmonCombat.fromCombat(DuelmonCombatStartMother.combat());
+		const combat = DuelmonCombat.fromCombat(DuelmonCombatStartBuilder.combat());
 
 		expect(DuelmonCombatReport.fromDuelmonCombat(combat).lines()).toEqual(EXPECTED_LINES);
 	});
 
 	it('does not render information outside Phase 1', () => {
-		const text = ReportFixture.report().toString();
+		const text = DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).toString();
 
 		for (const excluded of [
 			'PP',
@@ -56,14 +57,16 @@ describe('DuelmonCombatReport', () => {
 	});
 
 	it('is deterministic for the same combat state', () => {
-		expect(ReportFixture.report().lines()).toEqual(ReportFixture.report().lines());
+		expect(DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).lines()).toEqual(
+			DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).lines()
+		);
 	});
 
 	it('reads the same combat state that the start returns', () => {
 		const started = DuelmonCombatStart.fromContent(
-			DuelmonCombatStartMother.request(),
-			DuelmonCombatStartMother.catalog(),
-			DuelmonCombatStartMother.DEFINITIONS
+			DuelmonCombatStartBuilder.request(),
+			DuelmonCombatStartBuilder.catalog(),
+			DuelmonCombatStartBuilder.DEFINITIONS
 		).getRight();
 
 		expect(DuelmonCombatReport.fromCombat(started).lines()).toEqual(EXPECTED_LINES);

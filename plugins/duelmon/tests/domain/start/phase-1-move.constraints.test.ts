@@ -1,78 +1,78 @@
 import { Phase1MoveConstraints } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { MoveFixture } from '../../support/fixtures/catalog.fixtures';
+import { MoveBuilder } from '../../support/builders/catalog.builders';
 
 describe('Phase1MoveConstraints', () => {
 	it('supports damaging moves that always hit with zero priority and no effects', () => {
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move())).toBeUndefined();
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove('tackle'))).toBeUndefined();
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove('ember-burst'))).toBeUndefined();
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move())).toBeUndefined();
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('tackle'))).toBeUndefined();
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('ember-burst'))).toBeUndefined();
 	});
 
 	it('rejects Status moves', () => {
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ category: 'Status', power: 0 }))).toContain(
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ category: 'Status', power: 0 }))).toContain(
 			'Status move'
 		);
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove('oath'))).toContain('Status move');
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('oath'))).toContain('Status move');
 	});
 
 	it('rejects moves without base power', () => {
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ power: 0 }))).toContain('base power');
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ power: 0 }))).toContain('base power');
 	});
 
 	it('rejects moves that can miss', () => {
 		expect(
-			Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ accuracy: 90, alwaysHits: false }))
+			Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ accuracy: 90, alwaysHits: false }))
 		).toContain('can miss');
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove('ember-spark'))).toContain('can miss');
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove('gamble'))).toContain('can miss');
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('ember-spark'))).toContain('can miss');
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('gamble'))).toContain('can miss');
 	});
 
 	it('rejects moves with non-zero priority', () => {
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ priority: 1 }))).toContain('priority');
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove('quick-jab'))).toContain('priority');
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ priority: 1 }))).toContain('priority');
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('quick-jab'))).toContain('priority');
 	});
 
 	it('rejects primary and volatile status effects', () => {
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ status: 'brn' }))).toContain(
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ status: 'brn' }))).toContain(
 			'primary status'
 		);
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ volatileStatus: 'confusion' }))).toContain(
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ volatileStatus: 'confusion' }))).toContain(
 			'volatile status'
 		);
 	});
 
 	it('rejects secondary effects', () => {
 		expect(
-			Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ secondary: { chance: 10, status: 'brn' } }))
+			Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ secondary: { chance: 10, status: 'brn' } }))
 		).toContain('secondary effect');
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove('flare'))).toContain('secondary effect');
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('flare'))).toContain('secondary effect');
 	});
 
 	it('rejects stat-stage changes', () => {
 		expect(
-			Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ boosts: [{ stages: 1, stat: 'atk' }] }))
+			Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ boosts: [{ stages: 1, stat: 'atk' }] }))
 		).toContain('stat stages');
 	});
 
 	it('rejects drain and recoil', () => {
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ drain: [1, 2] }))).toContain('drains');
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ recoil: [33, 100] }))).toContain('recoils');
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ drain: [1, 2] }))).toContain('drains');
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ recoil: [33, 100] }))).toContain('recoils');
 	});
 
 	it('rejects multi-hit moves and high critical-hit ratios', () => {
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ multihit: [2, 5] }))).toContain(
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ multihit: [2, 5] }))).toContain(
 			'multiple times'
 		);
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ critRatio: 2 }))).toContain('critical-hit');
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ critRatio: 1 }))).toBeUndefined();
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ critRatio: 2 }))).toContain('critical-hit');
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ critRatio: 1 }))).toBeUndefined();
 	});
 
 	it('rejects moves with turn or self-KO flags', () => {
 		for (const flag of ['charge', 'mustrecharge', 'noreturn', 'recharge'] as const) {
 			expect(
-				Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ flags: [{ name: flag, value: 1 }] }))
+				Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ flags: [{ name: flag, value: 1 }] }))
 			).toContain(flag);
 		}
 	});
@@ -87,15 +87,15 @@ describe('Phase1MoveConstraints', () => {
 			'seismictoss',
 			'thrash',
 		] as const) {
-			expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove(moveId))).toBeDefined();
+			expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.catalogMove(moveId))).toBeDefined();
 		}
 	});
 
 	it('rejects moves that do not target a single opponent', () => {
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ target: 'self' }))).toContain(
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.move({ target: 'self' }))).toContain(
 			'targets "self"'
 		);
-		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove('self-bash'))).toContain(
+		expect(Phase1MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('self-bash'))).toContain(
 			'targets "self"'
 		);
 	});
@@ -103,7 +103,7 @@ describe('Phase1MoveConstraints', () => {
 	it('allows moves with benign flags', () => {
 		expect(
 			Phase1MoveConstraints.unsupportedReason(
-				MoveFixture.move({
+				MoveBuilder.move({
 					flags: [
 						{ name: 'contact', value: 1 },
 						{ name: 'protect', value: 1 },

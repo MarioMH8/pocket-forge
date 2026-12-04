@@ -10,19 +10,20 @@ import {
 } from '@pocket-forge/combat-engine/rules';
 import type { DuelmonCombatant } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombat, DuelmonCombatHistory, DuelmonCombatTurn, Gen1BattleStats } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 
-import CombatInputFixture from './combat-input.fixtures';
+import CombatInputBuilder from './combat-input.builders';
+import DuelmonCombatBuilder from './duelmon-combat.builders';
+import DuelmonCombatStartBuilder from './duelmon-combat-start.builders';
 
-const CATALOG = DuelmonCombatStartMother.catalog();
-const PLUGIN = DuelmonCombatMother.plugin();
+const CATALOG = DuelmonCombatStartBuilder.catalog();
+const PLUGIN = DuelmonCombatBuilder.plugin();
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
 const PLAYER_MOVE = 'ember-burst';
 const OPPONENT_MOVE = 'aqua-burst';
 const TACKLE = 'tackle';
 const MOVES = [PLAYER_MOVE, OPPONENT_MOVE, TACKLE] as const;
-const RULES: readonly CombatRule[] = [DuelmonCombatMother.compositionRule()];
+const RULES: readonly CombatRule[] = [DuelmonCombatBuilder.compositionRule()];
 const DRAW_RULE: CombatRule = ThresholdCombatCompletionRule.create(
 	{
 		attributes: {
@@ -51,7 +52,7 @@ interface CombatOverrides {
 /**
  * Scenario builder shared by the turn, resolution and history product tests.
  */
-class CombatScenarioFixture {
+class CombatBuilder {
 	/**
 	 * Builds the starting combat with HP, Speed, seed and order overrides.
 	 *
@@ -60,7 +61,7 @@ class CombatScenarioFixture {
 	 */
 	static combat(overrides: CombatOverrides = {}): Combat {
 		const primitives: CombatPrimitives = {
-			...DuelmonCombatStartMother.primitives(),
+			...DuelmonCombatStartBuilder.primitives(),
 			...(overrides.seed !== undefined && { randomPocket: { seed: overrides.seed, state: overrides.seed } }),
 		};
 		const player = primitives.groups.find(group => group.id === 'player')?.combatants[0];
@@ -104,12 +105,12 @@ class CombatScenarioFixture {
 	 * @returns The combat snapshot.
 	 */
 	static combatWithKnownMoves(combatantId: string, moveIds: readonly string[]): Combat {
-		const primitives: CombatPrimitives = DuelmonCombatStartMother.primitives();
+		const primitives: CombatPrimitives = DuelmonCombatStartBuilder.primitives();
 		const moves = moveIds.map(moveId => {
 			const move = CATALOG.findMove(moveId);
 
 			if (!move) {
-				throw new Error(`Fixture is missing the move "${moveId}"`);
+				throw new Error(`Start content is missing the move "${moveId}"`);
 			}
 
 			return move.toPrimitives();
@@ -141,15 +142,15 @@ class CombatScenarioFixture {
 	static declarations(
 		playerMove = PLAYER_MOVE,
 		opponentMove = OPPONENT_MOVE
-	): ReturnType<typeof CombatInputFixture.input>[] {
+	): ReturnType<typeof CombatInputBuilder.input>[] {
 		return [
-			CombatInputFixture.input(PLAYER, playerMove, OPPONENT),
-			CombatInputFixture.input(OPPONENT, opponentMove, PLAYER),
+			CombatInputBuilder.input(PLAYER, playerMove, OPPONENT),
+			CombatInputBuilder.input(OPPONENT, opponentMove, PLAYER),
 		];
 	}
 
 	/**
-	 * Builds a combat engine over the fixture content.
+	 * Builds a combat engine over the builder content.
 	 *
 	 * @param rules - Rules composed into the engine.
 	 * @param resolver - Action resolver used by the engine.
@@ -161,7 +162,7 @@ class CombatScenarioFixture {
 		resolver: CombatActionResolver = PLUGIN,
 		moveIds: readonly string[] = MOVES
 	): CombatEngine {
-		const actionBindings = DuelmonCombatMother.useMoveBindings(moveIds);
+		const actionBindings = DuelmonCombatBuilder.useMoveBindings(moveIds);
 
 		return new CombatEngineEntity(
 			CombatSetup.create({
@@ -173,7 +174,7 @@ class CombatScenarioFixture {
 	}
 
 	/**
-	 * Builds a turn service over the fixture content.
+	 * Builds a turn service over the builder content.
 	 *
 	 * @param rules - Rules composed into the engine.
 	 * @param resolver - Action resolver used by the engine.
@@ -192,7 +193,7 @@ class CombatScenarioFixture {
 /**
  * Product-specific helpers for the turn service domain tests.
  */
-class CombatTurnFixture {
+class CombatTurnBuilder {
 	/**
 	 * Finds one combatant in the semantic combat view.
 	 *
@@ -236,7 +237,7 @@ class CombatTurnFixture {
 		moveIds: readonly string[] = [PLAYER_MOVE, OPPONENT_MOVE],
 		rules: readonly CombatRule[] = []
 	): CombatEngine {
-		return CombatScenarioFixture.engine(rules, resolver, moveIds);
+		return CombatBuilder.engine(rules, resolver, moveIds);
 	}
 
 	/**
@@ -252,7 +253,7 @@ class CombatTurnFixture {
 		moveIds: readonly string[] = [PLAYER_MOVE, OPPONENT_MOVE],
 		rules: readonly CombatRule[] = []
 	): DuelmonCombatTurn {
-		return CombatScenarioFixture.turn(rules, resolver, moveIds);
+		return CombatBuilder.turn(rules, resolver, moveIds);
 	}
 
 	/**
@@ -289,14 +290,14 @@ class CombatTurnFixture {
 /**
  * Product-specific rules for the turn resolution tests.
  */
-class TurnResolutionFixture {
+class TurnResolutionBuilder {
 	/**
 	 * Builds the draw completion rule.
 	 *
 	 * @returns The composed rules.
 	 */
 	static drawRules(): readonly CombatRule[] {
-		return [DuelmonCombatMother.compositionRule(), DRAW_RULE];
+		return [DuelmonCombatBuilder.compositionRule(), DRAW_RULE];
 	}
 
 	/**
@@ -305,21 +306,21 @@ class TurnResolutionFixture {
 	 * @returns The composed rules.
 	 */
 	static knockoutRules(): readonly CombatRule[] {
-		return [DuelmonCombatMother.compositionRule(), DuelmonCombatMother.hpCompletionRule()];
+		return [DuelmonCombatBuilder.compositionRule(), DuelmonCombatBuilder.hpCompletionRule()];
 	}
 }
 
 /**
  * Product-specific helpers for the turn order product tests.
  */
-class TurnOrderProductFixture {
+class TurnOrderProductBuilder {
 	/**
 	 * Builds the knockout completion rules.
 	 *
 	 * @returns The composed rules.
 	 */
 	static knockoutRules(): readonly CombatRule[] {
-		return [DuelmonCombatMother.compositionRule(), DuelmonCombatMother.hpCompletionRule()];
+		return [DuelmonCombatBuilder.compositionRule(), DuelmonCombatBuilder.hpCompletionRule()];
 	}
 
 	/**
@@ -341,14 +342,14 @@ class TurnOrderProductFixture {
 /**
  * Product-specific rules for the turn history product tests.
  */
-class TurnHistoryFixture {
+class TurnHistoryBuilder {
 	/**
 	 * Builds the draw completion rule.
 	 *
 	 * @returns The composed rules.
 	 */
 	static drawRules(): readonly CombatRule[] {
-		return [DuelmonCombatMother.compositionRule(), DRAW_RULE];
+		return [DuelmonCombatBuilder.compositionRule(), DRAW_RULE];
 	}
 
 	/**
@@ -357,8 +358,8 @@ class TurnHistoryFixture {
 	 * @returns The composed rules.
 	 */
 	static knockoutRules(): readonly CombatRule[] {
-		return [DuelmonCombatMother.compositionRule(), DuelmonCombatMother.hpCompletionRule()];
+		return [DuelmonCombatBuilder.compositionRule(), DuelmonCombatBuilder.hpCompletionRule()];
 	}
 }
 
-export { CombatScenarioFixture, CombatTurnFixture, TurnHistoryFixture, TurnOrderProductFixture, TurnResolutionFixture };
+export { CombatBuilder, CombatTurnBuilder, TurnHistoryBuilder, TurnOrderProductBuilder, TurnResolutionBuilder };

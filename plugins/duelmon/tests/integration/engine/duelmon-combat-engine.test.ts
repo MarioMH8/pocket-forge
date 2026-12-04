@@ -2,9 +2,9 @@ import type { CombatRule } from '@pocket-forge/combat-engine/domain';
 import { CombatActionBindingSet, CombatEngine, CombatSetup } from '@pocket-forge/combat-engine/domain';
 import { CombatRuleMother } from '@pocket-forge/combat-engine/mother/domain';
 import { OneVersusOneCombatRule } from '@pocket-forge/combat-engine/rules';
-import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders';
 import CombatAccessors from '../../support/helpers/combat.accessors';
 
 describe('Duelmon combat through CombatEngine', () => {
@@ -13,16 +13,16 @@ describe('Duelmon combat through CombatEngine', () => {
 			CombatRuleMother.primitives({
 				groupConstraints: { ...OneVersusOneCombatRule.CONSTRAINTS },
 			}),
-			[...DuelmonCombatMother.ATTRIBUTE_DEFINITIONS]
+			[...DuelmonCombatBuilder.ATTRIBUTE_DEFINITIONS]
 		).getRight();
-		const plugin = DuelmonCombatMother.plugin();
+		const plugin = DuelmonCombatBuilder.plugin();
 		const actionBindings = CombatActionBindingSet.create(
-			{ bindings: DuelmonCombatMother.bindings() },
+			{ bindings: DuelmonCombatBuilder.bindings() },
 			plugin.actions
 		).getRight();
 		const rules: readonly CombatRule[] = [composition];
 		const engine = new CombatEngine(CombatSetup.create({ actionBindings, actions: plugin, rules }));
-		const combat = DuelmonCombatMother.create();
+		const combat = DuelmonCombatBuilder.create();
 		const before = combat.toPrimitives();
 
 		expect(engine.validateComposition(combat).isRight()).toBe(true);

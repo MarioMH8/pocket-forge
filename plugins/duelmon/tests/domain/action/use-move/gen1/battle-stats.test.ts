@@ -1,7 +1,8 @@
 import { Combat } from '@pocket-forge/combat/domain';
 import { Gen1BattleStats } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
+
+import DuelmonCombatStartBuilder from '../../../../support/builders/duelmon-combat-start.builders';
 
 const EMBERLING = {
 	baseAtk: 52,
@@ -84,11 +85,11 @@ describe('Gen1BattleStats definitions', () => {
 
 describe('Gen1BattleStats.fromCombatant', () => {
 	it('reads the battle stats through the combatant view', () => {
-		const combat = Combat.fromPrimitives(DuelmonCombatStartMother.primitives());
+		const combat = Combat.fromPrimitives(DuelmonCombatStartBuilder.primitives());
 		const combatant = combat.groups[0]?.combatants[0];
 
 		if (!combatant) {
-			throw new Error('Missing fixture combatant');
+			throw new Error('Missing start combatant');
 		}
 
 		expect(Gen1BattleStats.fromCombatant(combatant)).toMatchObject({

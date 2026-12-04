@@ -1,22 +1,22 @@
 import { CombatActionBindingSet as CombatActionBindingSetEntity } from '@pocket-forge/combat-engine/domain';
 import { ModifyAttributeAction, ModifyAttributeConfig } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { PluginFixture } from '../support/fixtures/action.fixtures';
-import CombatInputFixture from '../support/fixtures/combat-input.fixtures';
+import { PluginBuilder } from '../support/builders/action.builders';
+import CombatInputBuilder from '../support/builders/combat-input.builders';
+import DuelmonCombatBuilder from '../support/builders/duelmon-combat.builders';
 import CombatAccessors from '../support/helpers/combat.accessors';
 
-const PLUGIN = DuelmonCombatMother.plugin();
+const PLUGIN = DuelmonCombatBuilder.plugin();
 const ACTOR_ID = 'combatant-a';
 const MOVE_ID = 'move-1';
 
 describe('DuelmonCombatPlugin', () => {
 	describe('modifyAttribute set', () => {
 		it('sets a combat attribute and emits a serializable success event', () => {
-			const combat = DuelmonCombatMother.create();
+			const combat = DuelmonCombatBuilder.create();
 			const before = combat.toPrimitives();
-			const set = PluginFixture.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 75 });
+			const set = PluginBuilder.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 75 });
 
 			const result = PLUGIN.resolve({
 				actionBindings: set,
@@ -49,8 +49,8 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('sets a group attribute', () => {
-			const combat = DuelmonCombatMother.create();
-			const set = PluginFixture.actionBindings({
+			const combat = DuelmonCombatBuilder.create();
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 55,
 				[ModifyAttributeConfig.KEYS.scope]: 'group',
 			});
@@ -70,8 +70,8 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('sets a combatant attribute', () => {
-			const combat = DuelmonCombatMother.create();
-			const set = PluginFixture.actionBindings({
+			const combat = DuelmonCombatBuilder.create();
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 15,
 				[ModifyAttributeConfig.KEYS.scope]: 'combatant',
 			});
@@ -79,7 +79,7 @@ describe('DuelmonCombatPlugin', () => {
 			const result = PLUGIN.resolve({
 				actionBindings: set,
 				combat,
-				input: CombatInputFixture.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
+				input: CombatInputBuilder.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
 			});
 
 			expect(result.isRight()).toBe(true);
@@ -87,9 +87,9 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('rejects a set value outside the definition constraints', () => {
-			const combat = DuelmonCombatMother.create();
+			const combat = DuelmonCombatBuilder.create();
 			const before = combat.toPrimitives();
-			const set = PluginFixture.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 200 });
+			const set = PluginBuilder.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 200 });
 
 			const result = PLUGIN.resolve({
 				actionBindings: set,
@@ -106,8 +106,8 @@ describe('DuelmonCombatPlugin', () => {
 
 	describe('modifyAttribute add and subtract', () => {
 		it('adds to a group attribute', () => {
-			const combat = DuelmonCombatMother.create();
-			const set = PluginFixture.actionBindings({
+			const combat = DuelmonCombatBuilder.create();
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 15,
 				[ModifyAttributeConfig.KEYS.operation]: 'add',
 				[ModifyAttributeConfig.KEYS.scope]: 'group',
@@ -125,8 +125,8 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('subtracts from a combatant attribute', () => {
-			const combat = DuelmonCombatMother.create();
-			const set = PluginFixture.actionBindings({
+			const combat = DuelmonCombatBuilder.create();
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 12,
 				[ModifyAttributeConfig.KEYS.operation]: 'subtract',
 				[ModifyAttributeConfig.KEYS.scope]: 'combatant',
@@ -135,7 +135,7 @@ describe('DuelmonCombatPlugin', () => {
 			const result = PLUGIN.resolve({
 				actionBindings: set,
 				combat,
-				input: CombatInputFixture.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
+				input: CombatInputBuilder.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
 			});
 
 			expect(result.isRight()).toBe(true);
@@ -143,8 +143,8 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('saturates an add at the definition maximum', () => {
-			const combat = DuelmonCombatMother.create(undefined, { group: 95 });
-			const set = PluginFixture.actionBindings({
+			const combat = DuelmonCombatBuilder.create(undefined, { group: 95 });
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 20,
 				[ModifyAttributeConfig.KEYS.operation]: 'add',
 				[ModifyAttributeConfig.KEYS.scope]: 'group',
@@ -161,8 +161,8 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('saturates a subtract at the definition minimum', () => {
-			const combat = DuelmonCombatMother.create(undefined, { combatant: 5 });
-			const set = PluginFixture.actionBindings({
+			const combat = DuelmonCombatBuilder.create(undefined, { combatant: 5 });
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 20,
 				[ModifyAttributeConfig.KEYS.operation]: 'subtract',
 				[ModifyAttributeConfig.KEYS.scope]: 'combatant',
@@ -171,7 +171,7 @@ describe('DuelmonCombatPlugin', () => {
 			const result = PLUGIN.resolve({
 				actionBindings: set,
 				combat,
-				input: CombatInputFixture.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
+				input: CombatInputBuilder.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
 			});
 
 			expect(result.isRight()).toBe(true);
@@ -179,10 +179,10 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('rejects add and subtract on a non-numeric attribute', () => {
-			const combat = DuelmonCombatMother.create();
+			const combat = DuelmonCombatBuilder.create();
 
 			for (const operation of ['add', 'subtract'] as const) {
-				const set = PluginFixture.actionBindings({
+				const set = PluginBuilder.actionBindings({
 					[ModifyAttributeConfig.KEYS.amount]: 1,
 					[ModifyAttributeConfig.KEYS.attributeKey]: 'banner',
 					[ModifyAttributeConfig.KEYS.operation]: operation,
@@ -192,7 +192,7 @@ describe('DuelmonCombatPlugin', () => {
 				const result = PLUGIN.resolve({
 					actionBindings: set,
 					combat,
-					input: CombatInputFixture.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
+					input: CombatInputBuilder.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
 				});
 
 				expect(result.isLeft()).toBe(true);
@@ -203,11 +203,11 @@ describe('DuelmonCombatPlugin', () => {
 
 	describe('targeting and binding validation', () => {
 		it('rejects an unknown action binding', () => {
-			const set = PluginFixture.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 1 });
+			const set = PluginBuilder.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 1 });
 
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: 'missing-move', target: { scope: 'combat' } },
 			});
 
@@ -223,7 +223,7 @@ describe('DuelmonCombatPlugin', () => {
 
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { scope: 'combat' } },
 			});
 
@@ -234,8 +234,8 @@ describe('DuelmonCombatPlugin', () => {
 
 		it('rejects an unknown actor', () => {
 			const result = PLUGIN.resolve({
-				actionBindings: PluginFixture.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 1 }),
-				combat: DuelmonCombatMother.create(),
+				actionBindings: PluginBuilder.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 1 }),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: 'missing-actor', moveId: MOVE_ID, target: { scope: 'combat' } },
 			});
 
@@ -245,14 +245,14 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('rejects a target scope that does not match the binding', () => {
-			const set = PluginFixture.actionBindings({
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 1,
 				[ModifyAttributeConfig.KEYS.scope]: 'group',
 			});
 
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { scope: 'combat' } },
 			});
 
@@ -262,14 +262,14 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('rejects a missing group target id', () => {
-			const set = PluginFixture.actionBindings({
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 1,
 				[ModifyAttributeConfig.KEYS.scope]: 'group',
 			});
 
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { scope: 'group' } },
 			});
 
@@ -279,14 +279,14 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('rejects an unknown group target id', () => {
-			const set = PluginFixture.actionBindings({
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 1,
 				[ModifyAttributeConfig.KEYS.scope]: 'group',
 			});
 
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { id: 'missing-group', scope: 'group' } },
 			});
 
@@ -294,14 +294,14 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('rejects a missing combatant target id', () => {
-			const set = PluginFixture.actionBindings({
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 1,
 				[ModifyAttributeConfig.KEYS.scope]: 'combatant',
 			});
 
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { scope: 'combatant' } },
 			});
 
@@ -309,14 +309,14 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('rejects an unknown combatant target id', () => {
-			const set = PluginFixture.actionBindings({
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 1,
 				[ModifyAttributeConfig.KEYS.scope]: 'combatant',
 			});
 
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { id: 'missing-combatant', scope: 'combatant' } },
 			});
 
@@ -325,8 +325,8 @@ describe('DuelmonCombatPlugin', () => {
 
 		it('ignores a combat target id', () => {
 			const result = PLUGIN.resolve({
-				actionBindings: PluginFixture.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 60 }),
-				combat: DuelmonCombatMother.create(),
+				actionBindings: PluginBuilder.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 60 }),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { id: 'ignored', scope: 'combat' } },
 			});
 
@@ -335,14 +335,14 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('rejects an unknown attribute key', () => {
-			const set = PluginFixture.actionBindings({
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 1,
 				[ModifyAttributeConfig.KEYS.attributeKey]: 'missing',
 			});
 
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { scope: 'combat' } },
 			});
 
@@ -353,10 +353,14 @@ describe('DuelmonCombatPlugin', () => {
 	});
 
 	describe('input validation', () => {
-		const set = PluginFixture.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 1 });
+		const set = PluginBuilder.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 1 });
 
 		it('rejects a non-object input', () => {
-			const result = PLUGIN.resolve({ actionBindings: set, combat: DuelmonCombatMother.create(), input: 'nope' });
+			const result = PLUGIN.resolve({
+				actionBindings: set,
+				combat: DuelmonCombatBuilder.create(),
+				input: 'nope',
+			});
 
 			expect(result.getLeft()[0]?.reason).toBe('invalid-input');
 			expect(result.getLeft()[0]?.path).toBe('input');
@@ -365,7 +369,7 @@ describe('DuelmonCombatPlugin', () => {
 		it('rejects a missing actor id', () => {
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { moveId: MOVE_ID, target: { scope: 'combat' } },
 			});
 
@@ -376,7 +380,7 @@ describe('DuelmonCombatPlugin', () => {
 		it('rejects a missing move id', () => {
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, target: { scope: 'combat' } },
 			});
 
@@ -387,7 +391,7 @@ describe('DuelmonCombatPlugin', () => {
 		it('rejects a target without an object shape', () => {
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: 'combat' },
 			});
 
@@ -398,7 +402,7 @@ describe('DuelmonCombatPlugin', () => {
 		it('rejects an unknown target scope', () => {
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { scope: 'team' } },
 			});
 
@@ -409,7 +413,7 @@ describe('DuelmonCombatPlugin', () => {
 		it('rejects an empty target id', () => {
 			const result = PLUGIN.resolve({
 				actionBindings: set,
-				combat: DuelmonCombatMother.create(),
+				combat: DuelmonCombatBuilder.create(),
 				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { id: ' ', scope: 'group' } },
 			});
 
@@ -420,9 +424,9 @@ describe('DuelmonCombatPlugin', () => {
 
 	describe('probability', () => {
 		it('applies the change and advances the RandomPocket exactly once on success', () => {
-			const combat = DuelmonCombatMother.create();
+			const combat = DuelmonCombatBuilder.create();
 			const [draw, expectedRandomPocket] = combat.randomPocket.chance(1);
-			const set = PluginFixture.actionBindings({
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 75,
 				[ModifyAttributeConfig.KEYS.probability]: 1,
 			});
@@ -444,10 +448,10 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('keeps attributes but advances the RandomPocket on failure', () => {
-			const combat = DuelmonCombatMother.create();
+			const combat = DuelmonCombatBuilder.create();
 			const before = combat.toPrimitives();
 			const [, expectedRandomPocket] = combat.randomPocket.chance(0);
-			const set = PluginFixture.actionBindings({
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 75,
 				[ModifyAttributeConfig.KEYS.probability]: 0,
 			});
@@ -478,8 +482,8 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('does not draw when probability is absent', () => {
-			const combat = DuelmonCombatMother.create();
-			const set = PluginFixture.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 75 });
+			const combat = DuelmonCombatBuilder.create();
+			const set = PluginBuilder.actionBindings({ [ModifyAttributeConfig.KEYS.amount]: 75 });
 
 			const result = PLUGIN.resolve({
 				actionBindings: set,
@@ -493,8 +497,8 @@ describe('DuelmonCombatPlugin', () => {
 		});
 
 		it('replays deterministically from the same Combat and RandomPocket state', () => {
-			const combat = DuelmonCombatMother.create();
-			const set = PluginFixture.actionBindings({
+			const combat = DuelmonCombatBuilder.create();
+			const set = PluginBuilder.actionBindings({
 				[ModifyAttributeConfig.KEYS.amount]: 10,
 				[ModifyAttributeConfig.KEYS.operation]: 'add',
 				[ModifyAttributeConfig.KEYS.probability]: 0.5,

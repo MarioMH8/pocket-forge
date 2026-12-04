@@ -7,14 +7,15 @@ import {
 	DuelmonTurnDeclaration,
 	DuelmonTurnDeclarations,
 } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 
 import EitherAssertions from '../assertions/either.assertions';
-import CombatInputFixture from './combat-input.fixtures';
-import { CombatStartFixture } from './combat-start.fixtures';
-import { CombatScenarioFixture } from './turn.fixtures';
+import CombatInputBuilder from './combat-input.builders';
+import { CombatStartBuilder } from './combat-start.builders';
+import DuelmonCombatBuilder from './duelmon-combat.builders';
+import DuelmonCombatStartBuilder from './duelmon-combat-start.builders';
+import { CombatBuilder } from './turn.builders';
 
-const PLUGIN = DuelmonCombatMother.plugin();
+const PLUGIN = DuelmonCombatBuilder.plugin();
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
 const PLAYER_MOVE = 'ember-burst';
@@ -33,7 +34,7 @@ type ReceiveResult = ReturnType<typeof DuelmonTurnDeclarations.receive>;
 /**
  * Scenario builder over the plugin declaration boundary.
  */
-class TurnDeclarationFixture {
+class TurnDeclarationBuilder {
 	/**
 	 * Builds the default phase 1 Move bindings.
 	 *
@@ -42,8 +43,8 @@ class TurnDeclarationFixture {
 	 */
 	static bindings(
 		moveIds: readonly string[] = [PLAYER_MOVE, OPPONENT_MOVE]
-	): ReturnType<typeof DuelmonCombatMother.useMoveBindings> {
-		return DuelmonCombatMother.useMoveBindings(moveIds);
+	): ReturnType<typeof DuelmonCombatBuilder.useMoveBindings> {
+		return DuelmonCombatBuilder.useMoveBindings(moveIds);
 	}
 
 	/**
@@ -52,7 +53,7 @@ class TurnDeclarationFixture {
 	 * @returns The combat snapshot.
 	 */
 	static combatWithThirdGroup(): Combat {
-		const primitives: CombatPrimitives = structuredClone(DuelmonCombatMother.useMoveCombat().toPrimitives());
+		const primitives: CombatPrimitives = structuredClone(DuelmonCombatBuilder.useMoveCombat().toPrimitives());
 		const [firstGroup] = primitives.groups;
 
 		if (!firstGroup) {
@@ -81,8 +82,8 @@ class TurnDeclarationFixture {
 	 * @param targetId - Target combatant identifier.
 	 * @returns The declaration.
 	 */
-	static declaration(actorId: string, moveId: string, targetId: string): ReturnType<typeof CombatInputFixture.input> {
-		return CombatInputFixture.input(actorId, moveId, targetId);
+	static declaration(actorId: string, moveId: string, targetId: string): ReturnType<typeof CombatInputBuilder.input> {
+		return CombatInputBuilder.input(actorId, moveId, targetId);
 	}
 
 	/**
@@ -96,7 +97,7 @@ class TurnDeclarationFixture {
 	static declare(
 		combat: Combat,
 		input: unknown,
-		actionBindings: ReturnType<typeof DuelmonCombatMother.useMoveBindings> = this.bindings()
+		actionBindings: ReturnType<typeof DuelmonCombatBuilder.useMoveBindings> = this.bindings()
 	): DeclarationResult {
 		return PLUGIN.resolve({ actionBindings, combat, input });
 	}
@@ -115,7 +116,7 @@ class TurnDeclarationFixture {
 	}
 
 	/**
-	 * Derives a resolver fixture from the started combat with one reserve
+	 * Derives a resolver combat from the started combat with one reserve
 	 * combatant per group.
 	 *
 	 * The start contract and `OneVersusOneCombatRule` both require exactly one
@@ -158,16 +159,16 @@ class TurnDeclarationFixture {
 	}
 
 	/**
-	 * Starts the fixture content and returns the started combat.
+	 * Starts the builder content and returns the started combat.
 	 *
 	 * @returns The started combat.
 	 */
 	static startCombat(): Combat {
-		return CombatStartFixture.started();
+		return CombatStartBuilder.started();
 	}
 
 	/**
-	 * Validates one declaration against the fixture catalog.
+	 * Validates one declaration against the dataset catalog.
 	 *
 	 * @param combat - Combat snapshot.
 	 * @param actorId - Acting combatant identifier.
@@ -182,7 +183,7 @@ class TurnDeclarationFixture {
 		targetId = TARGET_ID
 	): ReturnType<typeof DuelmonTurnDeclaration.validate> {
 		return DuelmonTurnDeclaration.validate(
-			DuelmonCombatMother.catalog(),
+			DuelmonCombatBuilder.catalog(),
 			combat,
 			DuelmonCombatInput.create(actorId, moveId, DuelmonTarget.create('combatant', targetId))
 		);
@@ -192,23 +193,23 @@ class TurnDeclarationFixture {
 /**
  * Scenario builder over the turn declaration set boundary.
  */
-class TurnDeclarationsFixture {
+class TurnDeclarationsBuilder {
 	/**
-	 * Returns a deep mutable copy of the Mother start primitives.
+	 * Returns a deep mutable copy of the start primitives.
 	 *
 	 * @returns The combat primitives.
 	 */
 	static basePrimitives(): CombatPrimitives {
-		return structuredClone(DuelmonCombatStartMother.combat().toPrimitives());
+		return structuredClone(DuelmonCombatStartBuilder.combat().toPrimitives());
 	}
 
 	/**
-	 * Returns the Mother combat.
+	 * Returns the start combat.
 	 *
 	 * @returns The combat snapshot.
 	 */
 	static combat(): Combat {
-		return DuelmonCombatStartMother.combat();
+		return DuelmonCombatStartBuilder.combat();
 	}
 
 	/**
@@ -219,7 +220,7 @@ class TurnDeclarationsFixture {
 	 * @returns The combat snapshot.
 	 */
 	static combatWithKnownMoves(combatantId: string, moveIds: readonly string[]): Combat {
-		return CombatScenarioFixture.combatWithKnownMoves(combatantId, moveIds);
+		return CombatBuilder.combatWithKnownMoves(combatantId, moveIds);
 	}
 
 	/**
@@ -232,7 +233,7 @@ class TurnDeclarationsFixture {
 		const playerGroup = primitives.groups[0];
 
 		if (!playerGroup) {
-			throw new Error('Fixture is missing the player group');
+			throw new Error('Start content is missing the player group');
 		}
 
 		primitives.groups[0] = {
@@ -254,7 +255,7 @@ class TurnDeclarationsFixture {
 		const player = playerGroup?.combatants[0];
 
 		if (!playerGroup || !player) {
-			throw new Error('Fixture is missing the player combatant');
+			throw new Error('Start content is missing the player combatant');
 		}
 
 		primitives.groups[0] = {
@@ -266,7 +267,7 @@ class TurnDeclarationsFixture {
 	}
 
 	/**
-	 * Reverses the group order of the Mother combat.
+	 * Reverses the group order of the start combat.
 	 *
 	 * @returns The combat snapshot.
 	 */
@@ -288,7 +289,7 @@ class TurnDeclarationsFixture {
 		const [playerGroup] = primitives.groups;
 
 		if (!playerGroup) {
-			throw new Error('Fixture is missing the player group');
+			throw new Error('Start content is missing the player group');
 		}
 
 		return CombatEntity.fromPrimitives({ ...primitives, groups: [playerGroup] });
@@ -305,7 +306,7 @@ class TurnDeclarationsFixture {
 		const player = playerGroup?.combatants[0];
 
 		if (!playerGroup || !player) {
-			throw new Error('Fixture is missing the player combatant');
+			throw new Error('Start content is missing the player combatant');
 		}
 
 		primitives.groups.push({
@@ -329,7 +330,7 @@ class TurnDeclarationsFixture {
 		const player = playerGroup?.combatants[0];
 
 		if (!playerGroup || !player) {
-			throw new Error('Fixture is missing the player combatant');
+			throw new Error('Start content is missing the player combatant');
 		}
 
 		primitives.groups[0] = {
@@ -350,7 +351,7 @@ class TurnDeclarationsFixture {
 	 * @returns The declaration.
 	 */
 	static declaration(actorId: string, moveId: string, targetId: string): unknown {
-		return CombatInputFixture.declaration(actorId, moveId, targetId);
+		return CombatInputBuilder.declaration(actorId, moveId, targetId);
 	}
 
 	/**
@@ -378,7 +379,7 @@ class TurnDeclarationsFixture {
 	 * @returns The receive result.
 	 */
 	static receive(combatSnapshot: Combat, declarations: unknown): ReceiveResult {
-		return DuelmonTurnDeclarations.receive(DuelmonCombatStartMother.catalog(), combatSnapshot, declarations);
+		return DuelmonTurnDeclarations.receive(DuelmonCombatStartBuilder.catalog(), combatSnapshot, declarations);
 	}
 
 	/**
@@ -408,4 +409,4 @@ class TurnDeclarationsFixture {
 	}
 }
 
-export { TurnDeclarationFixture, TurnDeclarationsFixture };
+export { TurnDeclarationBuilder, TurnDeclarationsBuilder };

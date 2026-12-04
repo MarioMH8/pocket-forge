@@ -7,7 +7,8 @@ import type {
 } from '@pocket-forge/combat/domain';
 import type { DuelmonCombatant, DuelmonCombatantGroup, DuelmonCombatStartRequest } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombat, DuelmonCombatStart, DuelmonMove, DuelmonSpecies } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
+
+import DuelmonCombatStartBuilder from './duelmon-combat-start.builders';
 
 type DeepMutable<T> = T extends readonly (infer U)[]
 	? DeepMutable<U>[]
@@ -28,7 +29,7 @@ type StartResult = ReturnType<typeof DuelmonCombatStart.fromContent>;
 /**
  * Scenario builder over the content-to-state start contract.
  */
-class CombatStartContentFixture {
+class CombatStartContentBuilder {
 	/**
 	 * Reads one combatant inside the mutable start request.
 	 *
@@ -65,39 +66,39 @@ class CombatStartContentFixture {
 	}
 
 	/**
-	 * Reads one Move from the fixture catalog.
+	 * Reads one Move from the dataset catalog.
 	 *
 	 * @param id - Move identifier.
 	 * @returns The Move view.
 	 */
 	static moveView(id: string): DuelmonMove {
-		const move = DuelmonCombatStartMother.catalog().findMove(id);
+		const move = DuelmonCombatStartBuilder.catalog().findMove(id);
 
 		if (!move) {
-			throw new Error(`Missing fixture move "${id}"`);
+			throw new Error(`Missing catalog move "${id}"`);
 		}
 
 		return DuelmonMove.fromMove(move);
 	}
 
 	/**
-	 * Reads one species from the fixture catalog.
+	 * Reads one species from the dataset catalog.
 	 *
 	 * @param id - Species identifier.
 	 * @returns The species view.
 	 */
 	static speciesView(id: string): DuelmonSpecies {
-		const species = DuelmonCombatStartMother.catalog().findSpecies(id);
+		const species = DuelmonCombatStartBuilder.catalog().findSpecies(id);
 
 		if (!species) {
-			throw new Error(`Missing fixture species "${id}"`);
+			throw new Error(`Missing catalog species "${id}"`);
 		}
 
 		return DuelmonSpecies.fromSpecies(species);
 	}
 
 	/**
-	 * Resolves a start request against the fixture catalog.
+	 * Resolves a start request against the dataset catalog.
 	 *
 	 * @param request - Start request.
 	 * @returns The start result.
@@ -105,29 +106,29 @@ class CombatStartContentFixture {
 	static start(request: DuelmonCombatStartRequest): StartResult {
 		return DuelmonCombatStart.fromContent(
 			request,
-			DuelmonCombatStartMother.catalog(),
-			DuelmonCombatStartMother.DEFINITIONS
+			DuelmonCombatStartBuilder.catalog(),
+			DuelmonCombatStartBuilder.DEFINITIONS
 		);
 	}
 
 	/**
-	 * Returns a deep mutable copy of the Mother start request.
+	 * Returns a deep mutable copy of the start request.
 	 *
 	 * @returns The mutable starting request.
 	 */
 	static valid(): MutableRequest {
-		return structuredClone(DuelmonCombatStartMother.request()) as MutableRequest;
+		return structuredClone(DuelmonCombatStartBuilder.request()) as MutableRequest;
 	}
 }
 
 /**
  * Scenario builder over the combat start contract.
  *
- * The neutral primitives path mutates a deep copy of the Mother primitives;
- * the content path resolves a deep copy of the Mother request against the
- * fixture catalog.
+ * The neutral primitives path mutates a deep copy of the start primitives;
+ * the content path resolves a deep copy of the start request against the
+ * dataset catalog.
  */
-class CombatStartFixture {
+class CombatStartBuilder {
 	/**
 	 * Reads the attributes of one combatant inside the mutable primitives.
 	 *
@@ -162,13 +163,13 @@ class CombatStartFixture {
 	}
 
 	/**
-	 * Resolves a start request against the fixture catalog.
+	 * Resolves a start request against the dataset catalog.
 	 *
 	 * @param request - Start request.
 	 * @returns The start result.
 	 */
-	static fromContent(request: DuelmonCombatStartRequest = DuelmonCombatStartMother.request()): StartResult {
-		return CombatStartContentFixture.start(request);
+	static fromContent(request: DuelmonCombatStartRequest = DuelmonCombatStartBuilder.request()): StartResult {
+		return CombatStartContentBuilder.start(request);
 	}
 
 	/**
@@ -178,7 +179,7 @@ class CombatStartFixture {
 	 * @returns The start result.
 	 */
 	static fromPrimitives(primitives: MutableCombat): ReturnType<typeof DuelmonCombatStart.create> {
-		return DuelmonCombatStart.create(primitives, DuelmonCombatStartMother.DEFINITIONS);
+		return DuelmonCombatStart.create(primitives, DuelmonCombatStartBuilder.DEFINITIONS);
 	}
 
 	/**
@@ -199,21 +200,21 @@ class CombatStartFixture {
 	}
 
 	/**
-	 * Returns the Mother combat primitives.
+	 * Returns the start combat primitives.
 	 *
 	 * @returns The starting primitives.
 	 */
 	static primitives(): CombatPrimitives {
-		return DuelmonCombatStartMother.primitives();
+		return DuelmonCombatStartBuilder.primitives();
 	}
 
 	/**
-	 * Returns the Mother start request.
+	 * Returns the start request.
 	 *
 	 * @returns The starting request.
 	 */
 	static request(): DuelmonCombatStartRequest {
-		return DuelmonCombatStartMother.request();
+		return DuelmonCombatStartBuilder.request();
 	}
 
 	/**
@@ -250,7 +251,7 @@ class CombatStartFixture {
 	}
 
 	/**
-	 * Starts the fixture content and returns the started combat.
+	 * Starts the builder content and returns the started combat.
 	 *
 	 * @returns The started neutral combat.
 	 */
@@ -259,7 +260,7 @@ class CombatStartFixture {
 
 		if (result.isLeft()) {
 			throw new Error(
-				`Fixture content is invalid: ${result
+				`Start content is invalid: ${result
 					.getLeft()
 					.map(error => error.reason)
 					.join(', ')}`
@@ -270,22 +271,22 @@ class CombatStartFixture {
 	}
 
 	/**
-	 * Returns a deep mutable copy of the Mother combat primitives.
+	 * Returns a deep mutable copy of the start combat primitives.
 	 *
 	 * @returns The mutable starting primitives.
 	 */
 	static validPrimitives(): MutableCombat {
-		return structuredClone(DuelmonCombatStartMother.primitives());
+		return structuredClone(DuelmonCombatStartBuilder.primitives());
 	}
 
 	/**
-	 * Returns a deep mutable copy of the Mother start request.
+	 * Returns a deep mutable copy of the start request.
 	 *
 	 * @returns The mutable starting request.
 	 */
 	static validRequest(): MutableRequest {
-		return CombatStartContentFixture.valid();
+		return CombatStartContentBuilder.valid();
 	}
 }
 
-export { CombatStartContentFixture, CombatStartFixture };
+export { CombatStartBuilder, CombatStartContentBuilder };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { TurnDeclarationsFixture } from '../../support/fixtures/turn-declaration.fixtures';
+import { TurnDeclarationsBuilder } from '../../support/builders/turn-declaration.builders';
 
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
@@ -10,13 +10,13 @@ const RESERVE = 'player-reserve';
 
 describe('DuelmonTurnDeclarations', () => {
 	it('accepts one valid declaration per group in both input orders', () => {
-		const forward = TurnDeclarationsFixture.receive(
-			TurnDeclarationsFixture.combat(),
-			TurnDeclarationsFixture.validDeclarations()
+		const forward = TurnDeclarationsBuilder.receive(
+			TurnDeclarationsBuilder.combat(),
+			TurnDeclarationsBuilder.validDeclarations()
 		);
-		const reversed = TurnDeclarationsFixture.receive(
-			TurnDeclarationsFixture.combat(),
-			TurnDeclarationsFixture.validDeclarations().toReversed()
+		const reversed = TurnDeclarationsBuilder.receive(
+			TurnDeclarationsBuilder.combat(),
+			TurnDeclarationsBuilder.validDeclarations().toReversed()
 		);
 
 		expect(forward.isRight()).toBe(true);
@@ -36,9 +36,9 @@ describe('DuelmonTurnDeclarations', () => {
 	});
 
 	it('finds declarations by group and actor', () => {
-		const declarations = TurnDeclarationsFixture.receive(
-			TurnDeclarationsFixture.combat(),
-			TurnDeclarationsFixture.validDeclarations()
+		const declarations = TurnDeclarationsBuilder.receive(
+			TurnDeclarationsBuilder.combat(),
+			TurnDeclarationsBuilder.validDeclarations()
 		).getRight();
 
 		expect(declarations.declarationForGroup('player')?.actor.id).toBe(PLAYER);
@@ -49,34 +49,34 @@ describe('DuelmonTurnDeclarations', () => {
 	});
 
 	it('orders the declarations by the combat, not by the input', () => {
-		const declarations = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), [
-			TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
-			TurnDeclarationsFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
+		const declarations = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+			TurnDeclarationsBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
 		]).getRight();
 
 		expect(declarations.declarations().map(declaration => declaration.actor.id)).toEqual([PLAYER, OPPONENT]);
 	});
 
 	it('follows the group order of the combat', () => {
-		const declarations = TurnDeclarationsFixture.receive(
-			TurnDeclarationsFixture.combatWithReversedGroups(),
-			TurnDeclarationsFixture.validDeclarations()
+		const declarations = TurnDeclarationsBuilder.receive(
+			TurnDeclarationsBuilder.combatWithReversedGroups(),
+			TurnDeclarationsBuilder.validDeclarations()
 		).getRight();
 
 		expect(declarations.declarations().map(declaration => declaration.actor.id)).toEqual([OPPONENT, PLAYER]);
 	});
 
 	it('rejects an absent declaration list', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), undefined);
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), undefined);
 
-		TurnDeclarationsFixture.expectRejected(result, { path: 'declarations', reason: 'invalid-input' });
+		TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations', reason: 'invalid-input' });
 		expect(result.getLeft()).toHaveLength(1);
 	});
 
 	it('rejects an empty declaration list', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), []);
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), []);
 
-		TurnDeclarationsFixture.expectRejected(result, { path: 'declarations', reason: 'invalid-input' });
+		TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations', reason: 'invalid-input' });
 		expect(
 			result
 				.getLeft()
@@ -89,11 +89,11 @@ describe('DuelmonTurnDeclarations', () => {
 	});
 
 	it('rejects a list with a single declaration', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), [
-			TurnDeclarationsFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
+			TurnDeclarationsBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, { path: 'declarations', reason: 'invalid-input' });
+		TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations', reason: 'invalid-input' });
 		expect(
 			result
 				.getLeft()
@@ -105,33 +105,33 @@ describe('DuelmonTurnDeclarations', () => {
 	});
 
 	it('rejects an absent entry in the declaration list', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), [
-			TurnDeclarationsFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
+			TurnDeclarationsBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
 			undefined,
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, { path: 'declarations.1.input', reason: 'invalid-input' });
+		TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations.1.input', reason: 'invalid-input' });
 		expect(result.getLeft().some(error => error.message === 'Missing declaration for group "opponent"')).toBe(true);
 	});
 
 	it('rejects a declaration list that is not an array', () => {
 		for (const input of [{ actorId: PLAYER }, 'declarations']) {
-			const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), input);
+			const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), input);
 
-			TurnDeclarationsFixture.expectRejected(result, { path: 'declarations', reason: 'invalid-input' });
+			TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations', reason: 'invalid-input' });
 			expect(result.getLeft()).toHaveLength(1);
 			expect(result.getLeft()[0]?.message).toBe('A Phase 1 turn requires one declaration per group');
 		}
 	});
 
 	it('rejects a list with three declarations', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), [
-			TurnDeclarationsFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
-			TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
-			TurnDeclarationsFixture.declaration(PLAYER, 'tackle', OPPONENT),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
+			TurnDeclarationsBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+			TurnDeclarationsBuilder.declaration(PLAYER, 'tackle', OPPONENT),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, { path: 'declarations', reason: 'invalid-input' });
+		TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations', reason: 'invalid-input' });
 		expect(
 			result
 				.getLeft()
@@ -139,35 +139,35 @@ describe('DuelmonTurnDeclarations', () => {
 					error => error.message === 'A Phase 1 turn requires exactly one declaration per group, received 3'
 				)
 		).toBe(true);
-		TurnDeclarationsFixture.expectRejected(result, {
+		TurnDeclarationsBuilder.expectRejected(result, {
 			path: 'declarations.2.input.actorId',
 			reason: 'invalid-input',
 		});
 	});
 
 	it('aggregates failures from both declarations in one pass', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), [
-			TurnDeclarationsFixture.declaration(PLAYER, 'missing-move', OPPONENT),
-			TurnDeclarationsFixture.declaration(OPPONENT, 'missing-move', PLAYER),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
+			TurnDeclarationsBuilder.declaration(PLAYER, 'missing-move', OPPONENT),
+			TurnDeclarationsBuilder.declaration(OPPONENT, 'missing-move', PLAYER),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, {
+		TurnDeclarationsBuilder.expectRejected(result, {
 			path: 'declarations.0.input.moveId',
 			reason: 'invalid-input',
 		});
-		TurnDeclarationsFixture.expectRejected(result, {
+		TurnDeclarationsBuilder.expectRejected(result, {
 			path: 'declarations.1.input.moveId',
 			reason: 'invalid-input',
 		});
 	});
 
 	it('rejects a duplicated declaration for the same actor', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), [
-			TurnDeclarationsFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
-			TurnDeclarationsFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
+			TurnDeclarationsBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
+			TurnDeclarationsBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, {
+		TurnDeclarationsBuilder.expectRejected(result, {
 			path: 'declarations.1.input.actorId',
 			reason: 'invalid-input',
 		});
@@ -175,45 +175,45 @@ describe('DuelmonTurnDeclarations', () => {
 	});
 
 	it('rejects an unknown actor', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), [
-			TurnDeclarationsFixture.declaration('missing-actor', PLAYER_MOVE, OPPONENT),
-			TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
+			TurnDeclarationsBuilder.declaration('missing-actor', PLAYER_MOVE, OPPONENT),
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, {
+		TurnDeclarationsBuilder.expectRejected(result, {
 			path: 'declarations.0.input.actorId',
 			reason: 'invalid-input',
 		});
 	});
 
 	it('rejects an inactive actor', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combatWithReserve(), [
-			TurnDeclarationsFixture.declaration(RESERVE, PLAYER_MOVE, OPPONENT),
-			TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combatWithReserve(), [
+			TurnDeclarationsBuilder.declaration(RESERVE, PLAYER_MOVE, OPPONENT),
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, { path: 'declarations.0.input.actorId', reason: 'rejected' });
+		TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations.0.input.actorId', reason: 'rejected' });
 	});
 
 	it('rejects an unknown Move', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), [
-			TurnDeclarationsFixture.declaration(PLAYER, 'missing-move', OPPONENT),
-			TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
+			TurnDeclarationsBuilder.declaration(PLAYER, 'missing-move', OPPONENT),
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, {
+		TurnDeclarationsBuilder.expectRejected(result, {
 			path: 'declarations.0.input.moveId',
 			reason: 'invalid-input',
 		});
 	});
 
 	it('rejects a catalog Move the creature does not know', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), [
-			TurnDeclarationsFixture.declaration(PLAYER, OPPONENT_MOVE, OPPONENT),
-			TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
+			TurnDeclarationsBuilder.declaration(PLAYER, OPPONENT_MOVE, OPPONENT),
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, { path: 'declarations.0.input.moveId', reason: 'rejected' });
+		TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations.0.input.moveId', reason: 'rejected' });
 	});
 
 	it('rejects fixed-damage, locked, and unsupported-target Moves at the turn boundary', () => {
@@ -227,15 +227,15 @@ describe('DuelmonTurnDeclarations', () => {
 			'self-bash',
 			'thrash',
 		] as const) {
-			const result = TurnDeclarationsFixture.receive(
-				TurnDeclarationsFixture.combatWithKnownMoves(PLAYER, [moveId]),
+			const result = TurnDeclarationsBuilder.receive(
+				TurnDeclarationsBuilder.combatWithKnownMoves(PLAYER, [moveId]),
 				[
-					TurnDeclarationsFixture.declaration(PLAYER, moveId, OPPONENT),
-					TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+					TurnDeclarationsBuilder.declaration(PLAYER, moveId, OPPONENT),
+					TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 				]
 			);
 
-			TurnDeclarationsFixture.expectRejected(result, {
+			TurnDeclarationsBuilder.expectRejected(result, {
 				path: 'declarations.0.input.moveId',
 				reason: 'rejected',
 			});
@@ -252,12 +252,12 @@ describe('DuelmonTurnDeclarations', () => {
 	});
 
 	it('rejects a Status Move at the turn boundary with the Phase 1 policy', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combatWithKnownMoves(PLAYER, ['oath']), [
-			TurnDeclarationsFixture.declaration(PLAYER, 'oath', OPPONENT),
-			TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combatWithKnownMoves(PLAYER, ['oath']), [
+			TurnDeclarationsBuilder.declaration(PLAYER, 'oath', OPPONENT),
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, { path: 'declarations.0.input.moveId', reason: 'rejected' });
+		TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations.0.input.moveId', reason: 'rejected' });
 		expect(
 			result.getLeft().some(error => error.message === 'Move "oath" is a Status move, which is outside Phase 1')
 		).toBe(true);
@@ -265,15 +265,15 @@ describe('DuelmonTurnDeclarations', () => {
 	});
 
 	it('rejects a non-zero priority Move at the turn boundary with the Phase 1 policy', () => {
-		const result = TurnDeclarationsFixture.receive(
-			TurnDeclarationsFixture.combatWithKnownMoves(PLAYER, ['quick-jab']),
+		const result = TurnDeclarationsBuilder.receive(
+			TurnDeclarationsBuilder.combatWithKnownMoves(PLAYER, ['quick-jab']),
 			[
-				TurnDeclarationsFixture.declaration(PLAYER, 'quick-jab', OPPONENT),
-				TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+				TurnDeclarationsBuilder.declaration(PLAYER, 'quick-jab', OPPONENT),
+				TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 			]
 		);
 
-		TurnDeclarationsFixture.expectRejected(result, { path: 'declarations.0.input.moveId', reason: 'rejected' });
+		TurnDeclarationsBuilder.expectRejected(result, { path: 'declarations.0.input.moveId', reason: 'rejected' });
 		expect(
 			result
 				.getLeft()
@@ -282,65 +282,65 @@ describe('DuelmonTurnDeclarations', () => {
 	});
 
 	it('still accepts a supported Move added to the creature loadout', () => {
-		const result = TurnDeclarationsFixture.receive(
-			TurnDeclarationsFixture.combatWithKnownMoves(PLAYER, [PLAYER_MOVE]),
-			TurnDeclarationsFixture.validDeclarations()
+		const result = TurnDeclarationsBuilder.receive(
+			TurnDeclarationsBuilder.combatWithKnownMoves(PLAYER, [PLAYER_MOVE]),
+			TurnDeclarationsBuilder.validDeclarations()
 		);
 
 		expect(result.isRight()).toBe(true);
 	});
 
 	it('rejects a target from the actor group', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), [
-			TurnDeclarationsFixture.declaration(PLAYER, PLAYER_MOVE, PLAYER),
-			TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
+			TurnDeclarationsBuilder.declaration(PLAYER, PLAYER_MOVE, PLAYER),
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, {
+		TurnDeclarationsBuilder.expectRejected(result, {
 			path: 'declarations.0.input.target.id',
 			reason: 'invalid-target',
 		});
 	});
 
 	it('rejects a target outside the Phase 1 combatant scope', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combat(), [
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
 			{ actorId: PLAYER, moveId: PLAYER_MOVE, target: { id: 'opponent', scope: 'group' } },
-			TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, {
+		TurnDeclarationsBuilder.expectRejected(result, {
 			path: 'declarations.0.input.target.scope',
 			reason: 'invalid-target',
 		});
 	});
 
 	it('rejects a combat with more than two groups', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combatWithThirdGroup(), [
-			TurnDeclarationsFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
-			TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combatWithThirdGroup(), [
+			TurnDeclarationsBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, { path: 'combat.groups', reason: 'incompatible-contract' });
+		TurnDeclarationsBuilder.expectRejected(result, { path: 'combat.groups', reason: 'incompatible-contract' });
 	});
 
 	it('rejects a combat with a single group', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combatWithSingleGroup(), [
-			TurnDeclarationsFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combatWithSingleGroup(), [
+			TurnDeclarationsBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, { path: 'combat.groups', reason: 'incompatible-contract' });
+		TurnDeclarationsBuilder.expectRejected(result, { path: 'combat.groups', reason: 'incompatible-contract' });
 		expect(
 			result.getLeft().some(error => error.message === 'Phase 1 requires exactly two groups, received 1')
 		).toBe(true);
 	});
 
 	it('rejects a group with no active combatant', () => {
-		const result = TurnDeclarationsFixture.receive(
-			TurnDeclarationsFixture.combatWithNoActiveCombatants(),
-			TurnDeclarationsFixture.validDeclarations()
+		const result = TurnDeclarationsBuilder.receive(
+			TurnDeclarationsBuilder.combatWithNoActiveCombatants(),
+			TurnDeclarationsBuilder.validDeclarations()
 		);
 
-		TurnDeclarationsFixture.expectRejected(result, {
+		TurnDeclarationsBuilder.expectRejected(result, {
 			path: 'combat.groups.0.attributes.activeCombatantIds',
 			reason: 'incompatible-contract',
 		});
@@ -355,31 +355,31 @@ describe('DuelmonTurnDeclarations', () => {
 	});
 
 	it('rejects a combat with two active combatants in a group', () => {
-		const result = TurnDeclarationsFixture.receive(TurnDeclarationsFixture.combatWithTwoActiveCombatants(), [
-			TurnDeclarationsFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
-			TurnDeclarationsFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combatWithTwoActiveCombatants(), [
+			TurnDeclarationsBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 		]);
 
-		TurnDeclarationsFixture.expectRejected(result, {
+		TurnDeclarationsBuilder.expectRejected(result, {
 			path: 'combat.groups.0.attributes.activeCombatantIds',
 			reason: 'incompatible-contract',
 		});
 	});
 
 	it('does not change the combat or resolve anything when both declarations are valid', () => {
-		const combatSnapshot = TurnDeclarationsFixture.combat();
+		const combatSnapshot = TurnDeclarationsBuilder.combat();
 		const before = combatSnapshot.toPrimitives();
-		const result = TurnDeclarationsFixture.receive(combatSnapshot, TurnDeclarationsFixture.validDeclarations());
+		const result = TurnDeclarationsBuilder.receive(combatSnapshot, TurnDeclarationsBuilder.validDeclarations());
 
 		expect(result.isRight()).toBe(true);
 		expect(combatSnapshot.toPrimitives()).toEqual(before);
 	});
 
 	it('does not change the combat when a declaration is rejected', () => {
-		const combatSnapshot = TurnDeclarationsFixture.combat();
+		const combatSnapshot = TurnDeclarationsBuilder.combat();
 		const before = combatSnapshot.toPrimitives();
-		const result = TurnDeclarationsFixture.receive(combatSnapshot, [
-			TurnDeclarationsFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
+		const result = TurnDeclarationsBuilder.receive(combatSnapshot, [
+			TurnDeclarationsBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
 		]);
 
 		expect(result.isLeft()).toBe(true);

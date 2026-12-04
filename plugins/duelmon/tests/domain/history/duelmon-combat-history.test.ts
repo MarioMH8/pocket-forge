@@ -5,34 +5,34 @@ import {
 	DuelmonCombatStart,
 	DuelmonCombatTurnResult,
 } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { HistoryFixture } from '../../support/fixtures/history.fixtures';
+import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
+import { HistoryBuilder } from '../../support/builders/history.builders';
 
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
 
 describe('DuelmonCombatHistory', () => {
 	it('records the start as its first entry', () => {
-		const entries = HistoryFixture.history().entries();
+		const entries = HistoryBuilder.history().entries();
 
 		expect(entries).toHaveLength(1);
 		expect(entries[0]?.kind).toBe('start');
 	});
 
 	it('exposes a frozen entry list', () => {
-		expect(Object.isFrozen(HistoryFixture.history().entries())).toBe(true);
+		expect(Object.isFrozen(HistoryBuilder.history().entries())).toBe(true);
 	});
 
 	it('serializes and hydrates the same entries', () => {
-		const primitives = HistoryFixture.history().toPrimitives();
+		const primitives = HistoryBuilder.history().toPrimitives();
 
 		expect(DuelmonCombatHistory.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 
 	it('keeps every persisted entry in order', () => {
-		const primitives = HistoryFixture.history().toPrimitives();
+		const primitives = HistoryBuilder.history().toPrimitives();
 		const first = primitives.entries[0];
 
 		if (!first) {
@@ -47,14 +47,14 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('is deterministic for the same combat', () => {
-		expect(HistoryFixture.history().toPrimitives()).toEqual(HistoryFixture.history().toPrimitives());
+		expect(HistoryBuilder.history().toPrimitives()).toEqual(HistoryBuilder.history().toPrimitives());
 	});
 
 	it('records the start from the same combat the start contract returns', () => {
 		const combat = DuelmonCombatStart.fromContent(
-			DuelmonCombatStartMother.request(),
-			DuelmonCombatStartMother.catalog(),
-			DuelmonCombatStartMother.DEFINITIONS
+			DuelmonCombatStartBuilder.request(),
+			DuelmonCombatStartBuilder.catalog(),
+			DuelmonCombatStartBuilder.DEFINITIONS
 		).getRight();
 
 		const entry = DuelmonCombatHistory.start(combat).entries()[0];
@@ -64,8 +64,8 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('appends one action entry per resolved action in the turn order', () => {
-		const result = HistoryFixture.turnResult();
-		const recorded = HistoryFixture.history().recordTurn(result);
+		const result = HistoryBuilder.turnResult();
+		const recorded = HistoryBuilder.history().recordTurn(result);
 
 		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'action']);
 		expect(
@@ -107,9 +107,9 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('does not mutate the previous history', () => {
-		const previous = HistoryFixture.history();
+		const previous = HistoryBuilder.history();
 		const before = previous.toPrimitives();
-		const recorded = previous.recordTurn(HistoryFixture.turnResult());
+		const recorded = previous.recordTurn(HistoryBuilder.turnResult());
 
 		expect(recorded).not.toBe(previous);
 		expect(previous.entries()).toHaveLength(1);
@@ -118,9 +118,9 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('adds no entry for a turn without resolved actions', () => {
-		const previous = HistoryFixture.history();
+		const previous = HistoryBuilder.history();
 		const empty = DuelmonCombatTurnResult.create(
-			CombatResolution.create(HistoryFixture.combatWithHp(99, 104), []),
+			CombatResolution.create(HistoryBuilder.combatWithHp(99, 104), []),
 			[]
 		);
 
@@ -128,30 +128,30 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('round-trips recorded action entries through primitives', () => {
-		const primitives = HistoryFixture.history().recordTurn(HistoryFixture.turnResult()).toPrimitives();
+		const primitives = HistoryBuilder.history().recordTurn(HistoryBuilder.turnResult()).toPrimitives();
 
 		expect(primitives.entries.map(entry => entry.kind)).toEqual(['start', 'action', 'action']);
 		expect(DuelmonCombatHistory.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 
 	it('is deterministic for the same start and turn', () => {
-		expect(HistoryFixture.history().recordTurn(HistoryFixture.turnResult()).toPrimitives()).toEqual(
-			HistoryFixture.history().recordTurn(HistoryFixture.turnResult()).toPrimitives()
+		expect(HistoryBuilder.history().recordTurn(HistoryBuilder.turnResult()).toPrimitives()).toEqual(
+			HistoryBuilder.history().recordTurn(HistoryBuilder.turnResult()).toPrimitives()
 		);
 	});
 
 	it('hydrates faint and result entries in record order', () => {
-		const previous = HistoryFixture.history();
+		const previous = HistoryBuilder.history();
 		const start = previous.entries()[0];
 
 		if (!start) {
 			throw new Error('Missing start entry');
 		}
 
-		const faint = DuelmonCombatHistoryEntry.faint(HistoryFixture.combatWithHp(99, 0), {
+		const faint = DuelmonCombatHistoryEntry.faint(HistoryBuilder.combatWithHp(99, 0), {
 			combatantId: OPPONENT,
 		});
-		const victory = DuelmonCombatHistoryEntry.result(HistoryFixture.combatWithHp(0, 84), {
+		const victory = DuelmonCombatHistoryEntry.result(HistoryBuilder.combatWithHp(0, 84), {
 			status: 'victory',
 			winnerGroupId: PLAYER,
 		});
@@ -169,7 +169,7 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('round-trips action entries with damage and effectiveness', () => {
-		const action = DuelmonCombatHistoryEntry.action(HistoryFixture.combatWithHp(99, 84), {
+		const action = DuelmonCombatHistoryEntry.action(HistoryBuilder.combatWithHp(99, 84), {
 			actorId: PLAYER,
 			damage: 20,
 			effectiveness: 2,
@@ -184,8 +184,8 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('appends a faint immediately after the action that knocks its target out', () => {
-		const result = HistoryFixture.knockoutTurn();
-		const recorded = HistoryFixture.history().recordTurn(result);
+		const result = HistoryBuilder.knockoutTurn();
+		const recorded = HistoryBuilder.history().recordTurn(result);
 
 		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint', 'result']);
 		expect(recorded.entries()[2]?.faint).toEqual({ combatantId: OPPONENT });
@@ -194,8 +194,8 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('appends a draw result without inventing a winner', () => {
-		const result = HistoryFixture.drawTurn();
-		const recorded = HistoryFixture.history().recordTurn(result);
+		const result = HistoryBuilder.drawTurn();
+		const recorded = HistoryBuilder.history().recordTurn(result);
 
 		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'result']);
 		expect(recorded.entries().at(-1)?.result).toEqual({ status: 'draw' });
@@ -203,8 +203,8 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('records a faint without a result while the combat continues', () => {
-		const result = HistoryFixture.knockoutWithoutOutcomeTurn();
-		const recorded = HistoryFixture.history().recordTurn(result);
+		const result = HistoryBuilder.knockoutWithoutOutcomeTurn();
+		const recorded = HistoryBuilder.history().recordTurn(result);
 
 		expect(result.resolution.outcome).toBeUndefined();
 		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint']);
@@ -214,11 +214,11 @@ describe('DuelmonCombatHistory', () => {
 
 	it('adds no faint for a miss, an immune hit, or an action that leaves the target standing', () => {
 		for (const result of [
-			HistoryFixture.missedKnockoutTurn(),
-			HistoryFixture.immuneKnockoutTurn(),
-			HistoryFixture.damageWithoutFaintTurn(),
+			HistoryBuilder.missedKnockoutTurn(),
+			HistoryBuilder.immuneKnockoutTurn(),
+			HistoryBuilder.damageWithoutFaintTurn(),
 		]) {
-			const recorded = HistoryFixture.history().recordTurn(result);
+			const recorded = HistoryBuilder.history().recordTurn(result);
 
 			expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action']);
 			expect(recorded.entries().some(entry => entry.kind === 'faint')).toBe(false);
@@ -226,8 +226,8 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('does not duplicate a faint the history already contains', () => {
-		const result = HistoryFixture.knockoutTurn();
-		const [start] = HistoryFixture.history().entries();
+		const result = HistoryBuilder.knockoutTurn();
+		const [start] = HistoryBuilder.history().entries();
 
 		if (!start) {
 			throw new Error('Missing start entry');
@@ -236,7 +236,7 @@ describe('DuelmonCombatHistory', () => {
 		const previous = DuelmonCombatHistory.fromPrimitives({
 			entries: [
 				start.toPrimitives(),
-				DuelmonCombatHistoryEntry.faint(HistoryFixture.combatWithHp(99, 0), {
+				DuelmonCombatHistoryEntry.faint(HistoryBuilder.combatWithHp(99, 0), {
 					combatantId: OPPONENT,
 				}).toPrimitives(),
 			],
@@ -250,8 +250,8 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('round-trips a complete history and keeps its final snapshot coherent', () => {
-		const result = HistoryFixture.knockoutTurn();
-		const recorded = HistoryFixture.history().recordTurn(result);
+		const result = HistoryBuilder.knockoutTurn();
+		const recorded = HistoryBuilder.history().recordTurn(result);
 		const primitives = recorded.toPrimitives();
 		const hydrated = DuelmonCombatHistory.fromPrimitives(primitives);
 
@@ -262,7 +262,7 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('renders a start-only history as its start entry text', () => {
-		const history = HistoryFixture.history();
+		const history = HistoryBuilder.history();
 		const [start] = history.entries();
 
 		if (!start) {
@@ -274,7 +274,7 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('renders the complete history in chronological order', () => {
-		const history = HistoryFixture.history().recordTurn(HistoryFixture.knockoutTurn());
+		const history = HistoryBuilder.history().recordTurn(HistoryBuilder.knockoutTurn());
 		const text = history.toString();
 		const fragments = [
 			'Group "opponent" (active: opponent-aquafin)',
@@ -290,7 +290,7 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('separates every entry with exactly one blank line and freezes the lines', () => {
-		const history = HistoryFixture.history().recordTurn(HistoryFixture.knockoutTurn());
+		const history = HistoryBuilder.history().recordTurn(HistoryBuilder.knockoutTurn());
 		const lines = history.lines();
 		let cursor = 0;
 
@@ -315,13 +315,13 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('joins the lines into a readable text', () => {
-		const history = HistoryFixture.history().recordTurn(HistoryFixture.knockoutTurn());
+		const history = HistoryBuilder.history().recordTurn(HistoryBuilder.knockoutTurn());
 
 		expect(history.toString()).toBe(history.lines().join('\n'));
 	});
 
 	it('does not expose information outside Phase 1', () => {
-		const text = HistoryFixture.history().recordTurn(HistoryFixture.knockoutTurn()).toString();
+		const text = HistoryBuilder.history().recordTurn(HistoryBuilder.knockoutTurn()).toString();
 
 		for (const excluded of [
 			'PP',
@@ -339,7 +339,7 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('is deterministic and keeps the history itself immutable', () => {
-		const history = HistoryFixture.history().recordTurn(HistoryFixture.knockoutTurn());
+		const history = HistoryBuilder.history().recordTurn(HistoryBuilder.knockoutTurn());
 		const before = history.toPrimitives();
 
 		expect(history.lines()).toEqual(history.lines());

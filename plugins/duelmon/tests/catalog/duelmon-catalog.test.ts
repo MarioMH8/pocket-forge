@@ -2,7 +2,7 @@ import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { CatalogFixture } from '../support/fixtures/catalog.fixtures';
+import { CatalogBuilder } from '../support/builders/catalog.builders';
 
 describe('DuelmonCatalog.fromDataset', () => {
 	it('maps dataset species and moves to neutral catalog entities', () => {
@@ -39,14 +39,14 @@ describe('DuelmonCatalog.fromDataset', () => {
 	});
 
 	it('maps numeric accuracy to a hit check', () => {
-		expect(CatalogFixture.catalog().findMove('ember-spark')?.attributes.value).toMatchObject({
+		expect(CatalogBuilder.catalog().findMove('ember-spark')?.attributes.value).toMatchObject({
 			accuracy: 90,
 			alwaysHits: false,
 		});
 	});
 
 	it('returns undefined for unknown identifiers', () => {
-		const current = CatalogFixture.catalog();
+		const current = CatalogBuilder.catalog();
 
 		expect(current.findMove('missing')).toBeUndefined();
 		expect(current.findSpecies('missing')).toBeUndefined();
@@ -54,9 +54,9 @@ describe('DuelmonCatalog.fromDataset', () => {
 
 	describe('move effects', () => {
 		it('maps Showdown flags to typed records', () => {
-			const current = CatalogFixture.catalogWith([
-				CatalogFixture.move({ flags: { charge: 1, contact: 1 }, id: 'flagged-move' }),
-				CatalogFixture.move({ flags: {}, id: 'unflagged-move' }),
+			const current = CatalogBuilder.catalogWith([
+				CatalogBuilder.move({ flags: { charge: 1, contact: 1 }, id: 'flagged-move' }),
+				CatalogBuilder.move({ flags: {}, id: 'unflagged-move' }),
 			]);
 
 			expect(current.findMove('flagged-move')?.attributes.toPrimitives()).toMatchObject({
@@ -69,10 +69,10 @@ describe('DuelmonCatalog.fromDataset', () => {
 		});
 
 		it('maps primary status, volatile status, and stat stages', () => {
-			const current = CatalogFixture.catalogWith([
-				CatalogFixture.move({ id: 'status-move', status: 'brn' }),
-				CatalogFixture.move({ id: 'volatile-move', volatileStatus: 'confusion' }),
-				CatalogFixture.move({ boosts: { atk: 2 }, id: 'boost-move', target: 'self' }),
+			const current = CatalogBuilder.catalogWith([
+				CatalogBuilder.move({ id: 'status-move', status: 'brn' }),
+				CatalogBuilder.move({ id: 'volatile-move', volatileStatus: 'confusion' }),
+				CatalogBuilder.move({ boosts: { atk: 2 }, id: 'boost-move', target: 'self' }),
 			]);
 
 			expect(current.findMove('status-move')?.attributes.toPrimitives()).toMatchObject({ status: 'brn' });
@@ -85,8 +85,8 @@ describe('DuelmonCatalog.fromDataset', () => {
 		});
 
 		it('maps secondary effects with nested boosts', () => {
-			const current = CatalogFixture.catalogWith([
-				CatalogFixture.move({
+			const current = CatalogBuilder.catalogWith([
+				CatalogBuilder.move({
 					id: 'secondary-move',
 					secondary: {
 						boosts: { def: -1 },
@@ -110,12 +110,12 @@ describe('DuelmonCatalog.fromDataset', () => {
 		});
 
 		it('maps drain, recoil, multihit, and critical-hit ratio', () => {
-			const current = CatalogFixture.catalogWith([
-				CatalogFixture.move({ drain: [1, 2], id: 'drain-move' }),
-				CatalogFixture.move({ id: 'recoil-move', recoil: [33, 100] }),
-				CatalogFixture.move({ id: 'range-move', multihit: [2, 5] }),
-				CatalogFixture.move({ id: 'fixed-move', multihit: 3 }),
-				CatalogFixture.move({ critRatio: 2, id: 'crit-move' }),
+			const current = CatalogBuilder.catalogWith([
+				CatalogBuilder.move({ drain: [1, 2], id: 'drain-move' }),
+				CatalogBuilder.move({ id: 'recoil-move', recoil: [33, 100] }),
+				CatalogBuilder.move({ id: 'range-move', multihit: [2, 5] }),
+				CatalogBuilder.move({ id: 'fixed-move', multihit: 3 }),
+				CatalogBuilder.move({ critRatio: 2, id: 'crit-move' }),
 			]);
 
 			expect(current.findMove('drain-move')?.attributes.toPrimitives()).toMatchObject({ drain: [1, 2] });
@@ -128,7 +128,7 @@ describe('DuelmonCatalog.fromDataset', () => {
 		it('rejects moves with invalid effect data', () => {
 			const result = DuelmonCatalog.fromDataset(
 				DuelmonDatasetMother.create({
-					moves: [CatalogFixture.move({ drain: [1] as never, id: 'broken-move' })],
+					moves: [CatalogBuilder.move({ drain: [1] as never, id: 'broken-move' })],
 				})
 			);
 
@@ -138,7 +138,7 @@ describe('DuelmonCatalog.fromDataset', () => {
 	});
 
 	describe('typeMultipliers', () => {
-		const current = CatalogFixture.catalog();
+		const current = CatalogBuilder.catalog();
 
 		it('returns one multiplier per defender type', () => {
 			expect(current.typeMultipliers('Ice', ['Water', 'Flying'])).toEqual([0.5, 2]);
@@ -200,7 +200,7 @@ describe('DuelmonCatalog.fromDataset', () => {
 			const firstMove = dataset.moves[0];
 
 			if (!firstMove) {
-				throw new Error('Fixture dataset requires at least one move');
+				throw new Error('The dataset requires at least one move');
 			}
 
 			const moves = [...dataset.moves, firstMove];

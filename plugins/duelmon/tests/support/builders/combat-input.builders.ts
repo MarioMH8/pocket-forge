@@ -3,7 +3,7 @@ import { DuelmonCombatInput } from '@pocket-forge/duelmon/domain';
 /**
  * Scenario builder for the combat input declaration.
  */
-class CombatInputFixture {
+class CombatInputBuilder {
 	/**
 	 * Builds a declaration aimed at one combatant.
 	 *
@@ -47,4 +47,4 @@ class CombatInputFixture {
 	}
 }
 
-export default CombatInputFixture;
+export default CombatInputBuilder;

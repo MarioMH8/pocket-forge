@@ -107,9 +107,9 @@ interface SpeedOrderCombatOptions {
 const USE_MOVE_ATTACKER_MOVES: readonly string[] = ['ember-burst', 'tackle', 'gamble', 'low-sweep'];
 
 /**
- * Object Mother for Duelmon combats, actions, and the composed plugin.
+ * Scenario builder for Duelmon combats, actions, and the composed plugin.
  */
-export default class DuelmonCombatMother {
+export default class DuelmonCombatBuilder {
 	/**
 	 * Project attribute definitions used by `modifyAttribute` tests.
 	 */
@@ -153,7 +153,7 @@ export default class DuelmonCombatMother {
 	}
 
 	/**
-	 * Returns the catalog built from the dataset fixture.
+	 * Returns the catalog built from the dataset.
 	 *
 	 * @returns The validated Duelmon catalog.
 	 */
@@ -168,9 +168,9 @@ export default class DuelmonCombatMother {
 	 *
 	 * @param id - Combatant identifier.
 	 * @param groupId - Owning group identifier.
-	 * @param speciesId - Species identifier from the dataset fixture.
+	 * @param speciesId - Species identifier from the dataset.
 	 * @param attributes - Battle attributes.
-	 * @param moveIds - Loadout move identifiers from the dataset fixture.
+	 * @param moveIds - Loadout move identifiers from the dataset.
 	 * @returns Combatant primitives.
 	 */
 	static combatant(
@@ -230,8 +230,8 @@ export default class DuelmonCombatMother {
 	/**
 	 * Builds the creature snapshot referenced by a combatant.
 	 *
-	 * @param speciesId - Species identifier from the dataset fixture.
-	 * @param moveIds - Loadout move identifiers from the dataset fixture.
+	 * @param speciesId - Species identifier from the dataset.
+	 * @param moveIds - Loadout move identifiers from the dataset.
 	 * @returns Creature primitives.
 	 */
 	static creature(speciesId: string, moveIds: readonly string[] = []): CombatantPrimitives['creature'] {
@@ -245,7 +245,7 @@ export default class DuelmonCombatMother {
 				const move = catalog.findMove(moveId);
 
 				if (!move) {
-					throw new Error(`Missing fixture move "${moveId}"`);
+					throw new Error(`Missing catalog move "${moveId}"`);
 				}
 
 				return move.toPrimitives();

@@ -2,13 +2,13 @@ import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonCombatReport } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { HistoryReconstructionFixture } from '../support/fixtures/history.fixtures';
+import { HistoryReconstructionBuilder } from '../support/builders/history.builders';
 import CombatAccessors from '../support/helpers/combat.accessors';
 
 /*
  * Product tests for the basic combat history reconstruction (#151).
  *
- * Every scenario goes through the real product path: the fixture catalog and
+ * Every scenario goes through the real product path: the dataset catalog and
  * content, `DuelmonCombatStart`, the composed `DuelmonCombatPlugin`, the real
  * action bindings, the real composition and knockout rules, and the real
  * `Gen1UseMoveMechanics`. Nothing in this file replaces the engine, the plugin,
@@ -28,7 +28,7 @@ const TACKLE = 'tackle';
 
 describe('Basic combat history reconstruction product scenarios', () => {
 	it('reconstructs a complete battle from the history alone', () => {
-		const battle = HistoryReconstructionFixture.play();
+		const battle = HistoryReconstructionBuilder.play();
 		const entries = battle.history.entries();
 		const actions = entries.flatMap(entry => (entry.action ? [entry.action] : []));
 		const resolvedActions = battle.turns.flatMap(turn => turn.actions);
@@ -126,7 +126,7 @@ describe('Basic combat history reconstruction product scenarios', () => {
 	});
 
 	it('shows the complete battle in readable chronological order', () => {
-		const text = HistoryReconstructionFixture.play().history.toString();
+		const text = HistoryReconstructionBuilder.play().history.toString();
 		const fragments = [
 			`${OPPONENT} (aquafin) [Water] HP 104/104`,
 			`${PLAYER} acted first with ${PLAYER_MOVE} on ${OPPONENT} (Speed 70 > 48)\nIt dealt 15 damage. It was not very effective.`,
@@ -140,7 +140,7 @@ describe('Basic combat history reconstruction product scenarios', () => {
 		expect(positions.every(position => position >= 0)).toBe(true);
 		expect(positions).toEqual(positions.toSorted((first, second) => first - second));
 
-		const history = HistoryReconstructionFixture.play().history;
+		const history = HistoryReconstructionBuilder.play().history;
 
 		for (const entry of history.entries()) {
 			expect(entry.text).toContain(
@@ -169,8 +169,8 @@ describe('Basic combat history reconstruction product scenarios', () => {
 	});
 
 	it('replays the same start and decisions with the same history and text', () => {
-		const first = HistoryReconstructionFixture.play();
-		const second = HistoryReconstructionFixture.play();
+		const first = HistoryReconstructionBuilder.play();
+		const second = HistoryReconstructionBuilder.play();
 
 		expect(first.history.toPrimitives()).toEqual(second.history.toPrimitives());
 		expect(first.history.toString()).toBe(second.history.toString());
@@ -178,8 +178,8 @@ describe('Basic combat history reconstruction product scenarios', () => {
 	});
 
 	it('records exactly the first action when it completes the battle', () => {
-		const battle = HistoryReconstructionFixture.play({
-			combat: HistoryReconstructionFixture.combat({ opponentHp: 15 }),
+		const battle = HistoryReconstructionBuilder.play({
+			combat: HistoryReconstructionBuilder.combat({ opponentHp: 15 }),
 		});
 		const entries = battle.history.entries();
 
@@ -201,9 +201,9 @@ describe('Basic combat history reconstruction product scenarios', () => {
 	});
 
 	it('records a draw result without inventing a winner or a faint', () => {
-		const battle = HistoryReconstructionFixture.play({
-			combat: HistoryReconstructionFixture.combat({ opponentHp: 40, playerHp: 40 }),
-			rules: HistoryReconstructionFixture.drawRules(),
+		const battle = HistoryReconstructionBuilder.play({
+			combat: HistoryReconstructionBuilder.combat({ opponentHp: 40, playerHp: 40 }),
+			rules: HistoryReconstructionBuilder.drawRules(),
 		});
 		const entries = battle.history.entries();
 
@@ -218,7 +218,7 @@ describe('Basic combat history reconstruction product scenarios', () => {
 	});
 
 	it('records no result while the battle is still active', () => {
-		const resolved = HistoryReconstructionFixture.resolveTurn();
+		const resolved = HistoryReconstructionBuilder.resolveTurn();
 
 		expect(resolved.outcome).toBeUndefined();
 		expect(resolved.combat.status).toBe('active');
@@ -228,8 +228,8 @@ describe('Basic combat history reconstruction product scenarios', () => {
 	});
 
 	it('records an immune zero-damage action without a faint', () => {
-		const resolved = HistoryReconstructionFixture.resolveTurn({
-			combat: HistoryReconstructionFixture.combat({
+		const resolved = HistoryReconstructionBuilder.resolveTurn({
+			combat: HistoryReconstructionBuilder.combat({
 				opponentMoveIds: [TACKLE],
 				opponentSpeciesId: 'wisp',
 				playerMoveIds: [TACKLE],

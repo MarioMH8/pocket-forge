@@ -9,11 +9,11 @@ import {
 	DuelmonCombatTurnAction,
 	DuelmonCombatTurnResult,
 } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 
 import CombatAccessors from '../helpers/combat.accessors';
-import { CombatStartFixture } from './combat-start.fixtures';
-import { CombatScenarioFixture, TurnHistoryFixture } from './turn.fixtures';
+import { CombatStartBuilder } from './combat-start.builders';
+import DuelmonCombatStartBuilder from './duelmon-combat-start.builders';
+import { CombatBuilder, TurnHistoryBuilder } from './turn.builders';
 
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
@@ -81,21 +81,21 @@ const DRAW = { status: 'draw' } as const;
 /**
  * Scenario builder over the combat history contract.
  */
-class HistoryFixture {
+class HistoryBuilder {
 	/**
-	 * Builds the Mother combat with the given HP values.
+	 * Builds the start combat with the given HP values.
 	 *
 	 * @param playerHp - Player HP.
 	 * @param opponentHp - Opponent HP.
 	 * @returns The combat snapshot.
 	 */
 	static combatWithHp(playerHp: number, opponentHp: number): Combat {
-		const primitives: CombatPrimitives = DuelmonCombatStartMother.primitives();
+		const primitives: CombatPrimitives = DuelmonCombatStartBuilder.primitives();
 		const player = primitives.groups.find(group => group.id === 'player')?.combatants[0];
 		const opponent = primitives.groups.find(group => group.id === 'opponent')?.combatants[0];
 
 		if (!player || !opponent) {
-			throw new Error('Start fixture is missing a combatant');
+			throw new Error('The start combat is missing a combatant');
 		}
 
 		player.attributes['hp'] = playerHp;
@@ -131,12 +131,12 @@ class HistoryFixture {
 	}
 
 	/**
-	 * Starts the history over the Mother combat.
+	 * Starts the history over the start combat.
 	 *
 	 * @returns The combat history.
 	 */
 	static history(): DuelmonCombatHistory {
-		return DuelmonCombatHistory.start(DuelmonCombatStartMother.combat());
+		return DuelmonCombatHistory.start(DuelmonCombatStartBuilder.combat());
 	}
 
 	/**
@@ -210,7 +210,7 @@ class HistoryFixture {
 /**
  * Scenario builder over the combat history entries.
  */
-class HistoryEntryFixture {
+class HistoryEntryBuilder {
 	/**
 	 * Builds an action entry.
 	 *
@@ -235,7 +235,7 @@ class HistoryEntryFixture {
 	 * @returns The combat snapshot.
 	 */
 	static combatAfterFaint(): Combat {
-		return HistoryFixture.combatWithHp(99, 0);
+		return HistoryBuilder.combatWithHp(99, 0);
 	}
 
 	/**
@@ -244,7 +244,7 @@ class HistoryEntryFixture {
 	 * @returns The combat snapshot.
 	 */
 	static combatAfterHit(): Combat {
-		return HistoryFixture.combatWithHp(99, 84);
+		return HistoryBuilder.combatWithHp(99, 84);
 	}
 
 	/**
@@ -257,12 +257,12 @@ class HistoryEntryFixture {
 	}
 
 	/**
-	 * Builds the start entry over the Mother combat.
+	 * Builds the start entry over the start combat.
 	 *
 	 * @returns The history entry.
 	 */
 	static entry(): ReturnType<typeof DuelmonCombatHistoryEntry.start> {
-		return DuelmonCombatHistoryEntry.start(DuelmonCombatStartMother.combat());
+		return DuelmonCombatHistoryEntry.start(DuelmonCombatStartBuilder.combat());
 	}
 
 	/**
@@ -293,7 +293,7 @@ class HistoryEntryFixture {
 /**
  * Scenario builder over the basic combat history reconstruction.
  */
-class HistoryReconstructionFixture {
+class HistoryReconstructionBuilder {
 	/**
 	 * Builds the starting combat with the given content and HP overrides.
 	 *
@@ -341,7 +341,7 @@ class HistoryReconstructionFixture {
 	 * @returns The composed rules.
 	 */
 	static drawRules(): readonly CombatRule[] {
-		return TurnHistoryFixture.drawRules();
+		return TurnHistoryBuilder.drawRules();
 	}
 
 	/**
@@ -350,7 +350,7 @@ class HistoryReconstructionFixture {
 	 * @returns The composed rules.
 	 */
 	static knockoutRules(): readonly CombatRule[] {
-		return TurnHistoryFixture.knockoutRules();
+		return TurnHistoryBuilder.knockoutRules();
 	}
 
 	/**
@@ -361,16 +361,13 @@ class HistoryReconstructionFixture {
 	 */
 	static play(options: PlayOptions = {}): PlayedBattle {
 		const start = options.combat ?? this.combat();
-		const turn = CombatScenarioFixture.turn(options.rules ?? this.knockoutRules());
+		const turn = CombatBuilder.turn(options.rules ?? this.knockoutRules());
 		const turns: DuelmonCombatTurnResult[] = [];
 		let combat = start;
 		let history = DuelmonCombatHistory.start(start);
 
 		for (let index = 0; index < MAX_TURNS; index += 1) {
-			const result = turn.resolve(
-				combat,
-				CombatScenarioFixture.declarations(options.playerMove, options.opponentMove)
-			);
+			const result = turn.resolve(combat, CombatBuilder.declarations(options.playerMove, options.opponentMove));
 
 			if (result.isLeft()) {
 				throw new Error(
@@ -395,16 +392,16 @@ class HistoryReconstructionFixture {
 	/**
 	 * Builds the start request with the given content overrides.
 	 *
-	 * @param overrides - Values that replace the Mother request.
+	 * @param overrides - Values that replace the start request.
 	 * @returns The start request.
 	 */
 	static request(overrides: CombatOverrides = {}): DuelmonCombatStartRequest {
-		const request = structuredClone(DuelmonCombatStartMother.request()) as MutableRequest;
+		const request = structuredClone(DuelmonCombatStartBuilder.request()) as MutableRequest;
 		const player = request.groups[0]?.combatants[0];
 		const opponent = request.groups[1]?.combatants[0];
 
 		if (!player || !opponent) {
-			throw new Error('Start fixture is missing a combatant');
+			throw new Error('The start combat is missing a combatant');
 		}
 
 		if (overrides.playerMoveIds !== undefined) {
@@ -430,9 +427,9 @@ class HistoryReconstructionFixture {
 	 */
 	static resolveTurn(options: PlayOptions = {}): ResolvedTurn {
 		const start = options.combat ?? this.combat();
-		const result = CombatScenarioFixture.turn(options.rules).resolve(
+		const result = CombatBuilder.turn(options.rules).resolve(
 			start,
-			CombatScenarioFixture.declarations(options.playerMove, options.opponentMove)
+			CombatBuilder.declarations(options.playerMove, options.opponentMove)
 		);
 
 		if (result.isLeft()) {
@@ -451,13 +448,13 @@ class HistoryReconstructionFixture {
 	}
 
 	/**
-	 * Starts the fixture content with the given overrides.
+	 * Starts the builder content with the given overrides.
 	 *
-	 * @param overrides - Values that replace the Mother request.
+	 * @param overrides - Values that replace the start request.
 	 * @returns The started combat.
 	 */
 	static start(overrides: CombatOverrides = {}): Combat {
-		const result = CombatStartFixture.fromContent(this.request(overrides));
+		const result = CombatStartBuilder.fromContent(this.request(overrides));
 
 		if (result.isLeft()) {
 			throw new Error('Expected a valid combat start');
@@ -467,4 +464,4 @@ class HistoryReconstructionFixture {
 	}
 }
 
-export { HistoryEntryFixture, HistoryFixture, HistoryReconstructionFixture };
+export { HistoryBuilder, HistoryEntryBuilder, HistoryReconstructionBuilder };
