@@ -29,14 +29,9 @@ interface DuelmonOrderedDeclaration {
 }
 
 /**
- * Declaration paired with the position used while ordering a turn.
- *
- * The ordered output adds `tieBreak`; the input entry only needs the values
- * that select and sort its group.
+ * Declaration paired with the values that select and sort its group.
  */
-type DuelmonTurnOrderEntry = Pick<DuelmonOrderedDeclaration, 'declaration' | 'priority' | 'speed'> & {
-	readonly position: number;
-};
+type DuelmonTurnOrderEntry = Pick<DuelmonOrderedDeclaration, 'declaration' | 'priority' | 'speed'>;
 
 /**
  * Declarations that share one priority and Speed value.
@@ -85,9 +80,9 @@ class DuelmonTurnOrder {
 	/**
 	 * Builds the order from a combat and its validated declarations.
 	 *
-	 * The combatant position keeps the output deterministic when priority and
-	 * Speed tie. It is a temporary fallback inherited from Phase 1; #179 replaces
-	 * it with the combat random state.
+	 * Declarations that share priority and Speed form a tie group. The group is
+	 * shuffled with the combat `RandomPocket`, so only an exact tie consumes
+	 * randomness. A turn without a tie keeps the random state unchanged.
 	 *
 	 * @param combat - Combat that starts the turn.
 	 * @param declarations - Validated declarations, one per group.
@@ -96,16 +91,6 @@ class DuelmonTurnOrder {
 	 * the combat.
 	 */
 	static fromDeclarations(combat: Combat, declarations: readonly DuelmonTurnDeclaration[]): DuelmonTurnOrder {
-		const positions = new Map<string, number>();
-		let position = 0;
-
-		for (const group of DuelmonCombat.fromCombat(combat).groups()) {
-			for (const combatant of group.combatants()) {
-				positions.set(combatant.id, position);
-				position += 1;
-			}
-		}
-
 		const groups = new Map<string, DuelmonTurnOrderGroup>();
 
 		for (const declaration of declarations) {
@@ -115,7 +100,6 @@ class DuelmonTurnOrder {
 			const group = groups.get(key);
 			const entry: DuelmonTurnOrderEntry = {
 				declaration,
-				position: this.positionOf(positions, declaration.actor.id),
 				priority,
 				speed,
 			};
@@ -132,10 +116,15 @@ class DuelmonTurnOrder {
 			.toArray()
 			.toSorted((left, right) => right.priority - left.priority || right.speed - left.speed);
 		const ordered: DuelmonOrderedDeclaration[] = [];
+		let randomPocket = combat.randomPocket;
 
 		for (const group of sortedGroups) {
 			const isTieBreak = group.entries.length > 1;
-			const tiedGroup = group.entries.toSorted((left, right) => left.position - right.position);
+			const [tiedGroup, nextRandomPocket] = isTieBreak
+				? randomPocket.shuffle(group.entries)
+				: ([group.entries, randomPocket] as const);
+
+			randomPocket = nextRandomPocket;
 
 			for (const entry of tiedGroup) {
 				ordered.push({
@@ -147,7 +136,7 @@ class DuelmonTurnOrder {
 			}
 		}
 
-		return new DuelmonTurnOrder(ordered, combat.randomPocket);
+		return new DuelmonTurnOrder(ordered, randomPocket);
 	}
 
 	/**
@@ -167,28 +156,6 @@ class DuelmonTurnOrder {
 		}
 
 		return undefined;
-	}
-
-	/**
-	 * Reads the combatant position in the combat.
-	 *
-	 * @param positions - Combatant positions by identifier.
-	 * @param actorId - Combatant identifier.
-	 * @returns The combatant position.
-	 * @throws {InvalidArgumentError} When the combatant does not belong to the
-	 * combat.
-	 */
-	private static positionOf(positions: ReadonlyMap<string, number>, actorId: string): number {
-		const position = positions.get(actorId);
-
-		if (position === undefined) {
-			throw new InvalidArgumentError(
-				`Combatant "${actorId}" does not belong to the combat of this turn order`,
-				'DuelmonTurnOrder'
-			);
-		}
-
-		return position;
 	}
 
 	/**

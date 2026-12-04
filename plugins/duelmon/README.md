@@ -126,8 +126,9 @@ const [first, second] = order.ordered();
 ```
 
 The higher Move priority goes first. Equal priority compares battle Speed, higher
-first, and an exact tie keeps the combatant position as a temporary fallback
-until the random tie lands. Priority always comes from the validated declaration,
+first, and an exact priority and Speed tie is decided by the combat
+`RandomPocket`. Only the tie consumes randomness, and the advanced state is kept
+in the resolved combat. Priority always comes from the validated declaration,
 never from a loose number. Stat stages and paralysis are not applied. See
 [Phase 2 turn order](../../docs/content/177-phase-2-order.md).
 
@@ -153,8 +154,9 @@ combat, the events of every action merged in turn order and renumbered from one,
 and the engine outcome when an action completes the combat; plus `actions`, the
 resolved actor, Move, target, priority, Speed, tie-break flag, and successor
 snapshot of each action, in the order they actually ran. `priority` and `speed`
-are read from the state used to order the turn. Only the declared Move of each
-side is resolved.
+are read from the state used to order the turn, and `tieBreak` is `true` when the
+combat random state decided an exact priority and Speed tie. Only the declared
+Move of each side is resolved.
 
 The turn stops at the action that completes the battle. The service keeps the
 engine outcome and `winnerGroupId`, returns the completed successor, and never
@@ -166,8 +168,9 @@ validated. See
 
 An invalid declaration or a failed action returns `Either.left` without a
 partial resolution, and the caller keeps the original `Combat` and
-`RandomPocket`. Phase 1 does not apply priority or random tie-breaks; see
-[Phase 1 turn resolution](../../docs/content/125-resolve-order.md).
+`RandomPocket`. The order applies priority and the random tie; stat stages and
+paralysis are not applied. See
+[Phase 2 turn order](../../docs/content/177-phase-2-order.md).
 
 ## Recording the start
 
@@ -439,7 +442,7 @@ The per-type truncation matters: Ice against Water/Flying starts from a base of
 
 This slice covers a single damaging hit per action. It does not implement:
 
-- PP tracking, random tie-breaks, and switching.
+- PP tracking and switching.
 - Status conditions, volatile statuses, or stat stages.
 - Critical hits and their ratio.
 - Secondary effects, drain, recoil, or multi-hit moves.

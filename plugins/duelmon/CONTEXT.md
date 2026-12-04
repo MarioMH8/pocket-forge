@@ -104,7 +104,7 @@ A battle attribute in the -6..+6 range for attack, defense, special, speed, accu
 _Avoid_: Stat modifier, buff
 
 **Duelmon Combat Turn**:
-The ordered resolution of the actions declared for one turn, implemented by the `DuelmonCombatTurn` service. It receives the two validated declarations, orders them by Phase 1 Speed, resolves each declared action through the Combat Engine with the successor Combat of the previous one, skips an actor that no longer has positive hit points, and returns a Duelmon Combat Turn Result with one Combat Resolution whose events are merged and renumbered in turn order. It stops at the action that completes the battle, keeps the engine outcome and winner, and never resolves, emits events for, or consumes PP or randomness for the remaining declaration. A turn over a combat that is already completed is rejected before validating the declarations, so no action is accepted after the end. Phase 1 applies no priority, stat stages, paralysis, or random tie-breaks.
+The ordered resolution of the actions declared for one turn, implemented by the `DuelmonCombatTurn` service. It receives the two validated declarations, orders them by Move priority and battle Speed, resolves each declared action through the Combat Engine with the successor Combat of the previous one, skips an actor that no longer has positive hit points, and returns a Duelmon Combat Turn Result with one Combat Resolution whose events are merged and renumbered in turn order. An exact priority and Speed tie consumes the combat RandomPocket, and the advanced state is carried into the successor Combat. It stops at the action that completes the battle, keeps the engine outcome and winner, and never resolves, emits events for, or consumes PP or randomness for the remaining declaration. A turn over a combat that is already completed is rejected before validating the declarations, so no action is accepted after the end. Stat stages, paralysis, and switching priority are not applied.
 _Avoid_: Game loop, round, battle manager
 
 **Duelmon Combat Turn Result**:
@@ -115,9 +115,9 @@ _Avoid_: Turn report, resolution wrapper
 One action a Duelmon Combat Turn actually resolved, carrying the actor, Move, and target identifiers, the actor Speed read from the state used to order the turn, whether the fixed order decided an equal-Speed tie, the damage and effectiveness read from its real `move-used` event when it dealt damage, and the Combat snapshot produced by that action. The action order is the canonical order the history records.
 _Avoid_: Action log line, event projection
 
-**Phase 1 Speed Order**:
-The deterministic order Phase 1 applies to the combatants that declare an action: higher battle Speed first, and equal Speed broken by the combatant position in the Combat (group order, then combatant order). It reads `speed` from the battle state and never applies priority, stat stages, paralysis, or randomness.
-_Avoid_: Initiative, priority order, random tie-break
+**Duelmon Turn Order**:
+The order the Phase 2 turn applies to the combatants that declare an action: higher Move priority first, then higher battle Speed, and an exact tie of both resolved with the combat RandomPocket. It reads `priority` from the validated declared Move and `speed` from the battle state, consumes randomness only for a tie, and never applies stat stages, paralysis, switching priority, or a fixed position tie-break.
+_Avoid_: Initiative, fixed tie-break, Phase 1 speed order
 
 **Duelmon Turn Declaration**:
 The parsed input of one declared turn action: one actor, one Move, and one target. Phase 1 declarations use the `combatant` target scope; validation restricts it to an active combatant of the only opposing group. Validation lives in `DuelmonTurnDeclaration` and runs at the plugin boundary for `useMove` bindings. A declaration is input, not state; it is never stored in `Combat` and has no pending or confirmed variant.
