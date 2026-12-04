@@ -1,45 +1,7 @@
-import type { AttributeValues } from '@pocket-forge/attribute/domain';
-import { DuelmonAttributeDefinitions, DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
-import { DuelmonMove, Phase1MoveConstraints } from '@pocket-forge/duelmon/domain';
-import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
-import { Move as MoveEntity } from '@pocket-forge/move/domain';
+import { Phase1MoveConstraints } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
-class MoveFixture {
-	static catalog(): DuelmonCatalog {
-		return DuelmonCatalog.fromDataset(DuelmonDatasetMother.create()).getRight();
-	}
-
-	static catalogMove(id: string): DuelmonMove {
-		const found = this.catalog().findMove(id);
-
-		if (!found) {
-			throw new Error(`Missing fixture move "${id}"`);
-		}
-
-		return DuelmonMove.fromMove(found);
-	}
-
-	static move(overrides: AttributeValues = {}): DuelmonMove {
-		return DuelmonMove.fromMove(
-			MoveEntity.create(
-				'tackle',
-				{
-					accuracy: 100,
-					alwaysHits: true,
-					category: 'Physical',
-					power: 40,
-					pp: 35,
-					priority: 0,
-					target: 'singleOpponent',
-					type: 'Normal',
-					...overrides,
-				},
-				[...DuelmonAttributeDefinitions.MOVE]
-			)
-		);
-	}
-}
+import { MoveFixture } from '../../support/fixtures/catalog.fixtures';
 
 describe('Phase1MoveConstraints', () => {
 	it('supports damaging moves that always hit with zero priority and no effects', () => {

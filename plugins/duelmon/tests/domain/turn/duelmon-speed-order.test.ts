@@ -1,45 +1,12 @@
-import type { Combat } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity, Combatant as CombatantEntity } from '@pocket-forge/combat/domain';
-import type { DuelmonCombatant } from '@pocket-forge/duelmon/domain';
-import {
-	DuelmonCombat,
-	DuelmonCombatant as DuelmonCombatantEntity,
-	DuelmonSpeedOrder,
-} from '@pocket-forge/duelmon/domain';
+import { DuelmonCombatant as DuelmonCombatantEntity, DuelmonSpeedOrder } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { SpeedOrderFixture } from '../../support/fixtures/view.fixtures';
+
 const PLAYER_ID = 'player-emberling';
 const OPPONENT_ID = 'opponent-aquafin';
-
-class SpeedOrderFixture {
-	static activeCombatants(combat: Combat): readonly DuelmonCombatant[] {
-		return DuelmonCombat.fromCombat(combat)
-			.groups()
-			.flatMap(group => group.activeCombatants());
-	}
-
-	static combatant(combat: Combat, id: string): DuelmonCombatant {
-		const found = this.activeCombatants(combat).find(candidate => candidate.id === id);
-
-		if (!found) {
-			throw new Error(`Missing active combatant "${id}"`);
-		}
-
-		return found;
-	}
-
-	static ids(combatants: readonly DuelmonCombatant[]): readonly string[] {
-		return combatants.map(candidate => candidate.id);
-	}
-
-	static orderOf(
-		combat: Combat,
-		combatants: readonly DuelmonCombatant[] = this.activeCombatants(combat)
-	): readonly string[] {
-		return this.ids(DuelmonSpeedOrder.fromCombat(combat).sort(combatants));
-	}
-}
 
 describe('DuelmonSpeedOrder', () => {
 	it('reads Speed from the combatant battle attributes', () => {

@@ -1,32 +1,8 @@
 import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
-import type { DuelmonMove } from '@pocket-forge/duelmon-dataset';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-class CatalogFixture {
-	static catalog(): DuelmonCatalog {
-		return DuelmonCatalog.fromDataset(DuelmonDatasetMother.create()).getRight();
-	}
-
-	static catalogWith(moves: readonly DuelmonMove[]): DuelmonCatalog {
-		return DuelmonCatalog.fromDataset(DuelmonDatasetMother.create({ moves })).getRight();
-	}
-
-	static move(overrides: Partial<DuelmonMove> & Pick<DuelmonMove, 'id'>): DuelmonMove {
-		return {
-			accuracy: true,
-			category: 'Physical',
-			flags: {},
-			name: overrides.id,
-			power: 40,
-			pp: 35,
-			priority: 0,
-			target: 'normal',
-			type: 'Normal',
-			...overrides,
-		};
-	}
-}
+import { CatalogFixture } from '../support/fixtures/catalog.fixtures';
 
 describe('DuelmonCatalog.fromDataset', () => {
 	it('maps dataset species and moves to neutral catalog entities', () => {

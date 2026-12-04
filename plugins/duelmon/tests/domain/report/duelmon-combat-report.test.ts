@@ -2,6 +2,8 @@ import { DuelmonCombat, DuelmonCombatReport, DuelmonCombatStart } from '@pocket-
 import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { ReportFixture } from '../../support/fixtures/view.fixtures';
+
 const EXPECTED_LINES = [
 	'Combat "combat-1"',
 	'',
@@ -15,12 +17,6 @@ const EXPECTED_LINES = [
 	'      - aqua-burst (Water / Special / 40 power)',
 	'      - tackle (Normal / Physical / 35 power)',
 ];
-
-class ReportFixture {
-	static report(): DuelmonCombatReport {
-		return DuelmonCombatReport.fromCombat(DuelmonCombatStartMother.combat());
-	}
-}
 
 describe('DuelmonCombatReport', () => {
 	it('renders the initial HP, active combatant, types, and moves', () => {

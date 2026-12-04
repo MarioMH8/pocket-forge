@@ -1,5 +1,6 @@
-import { Gen1Damage } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
+
+import { DamageFixture } from '../../../../support/fixtures/action.fixtures';
 
 const BASE_INPUT = {
 	attack: 100,
@@ -10,12 +11,6 @@ const BASE_INPUT = {
 	stab: false,
 	typeMultipliers: [1],
 } as const;
-
-class DamageFixture {
-	static damage(input: Parameters<typeof Gen1Damage.calculate>[0]): number {
-		return Gen1Damage.calculate(input).amount;
-	}
-}
 
 describe('Gen1Damage.calculate', () => {
 	it('computes the Gen 1 base damage with integer truncation', () => {

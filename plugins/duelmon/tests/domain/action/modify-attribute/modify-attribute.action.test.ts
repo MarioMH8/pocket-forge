@@ -1,4 +1,3 @@
-import type { AttributeValue } from '@pocket-forge/attribute/domain';
 import {
 	DuelmonCombatInput,
 	DuelmonTarget,
@@ -8,35 +7,12 @@ import {
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { ModifyAttributeFixture } from '../../../support/fixtures/action.fixtures';
 import CombatAccessors from '../../../support/helpers/combat.accessors';
 
 const ACTOR_ID = 'combatant-a';
 const MOVE_ID = 'move-1';
 const ACTION = new ModifyAttributeAction(DuelmonCombatMother.ATTRIBUTE_DEFINITIONS);
-
-class ModifyAttributeFixture {
-	static resolve(overrides: Record<string, AttributeValue>, target = DuelmonTarget.create('combatant', ACTOR_ID)) {
-		const combat = DuelmonCombatMother.create();
-		const actionBindings = DuelmonCombatMother.actionBindings({
-			[ModifyAttributeConfig.KEYS.attributeKey]: 'power',
-			[ModifyAttributeConfig.KEYS.operation]: 'add',
-			[ModifyAttributeConfig.KEYS.scope]: 'combatant',
-			...overrides,
-		});
-		const binding = actionBindings.find(MOVE_ID);
-
-		if (!binding) {
-			throw new Error('Missing binding');
-		}
-
-		const input = DuelmonCombatInput.create(ACTOR_ID, MOVE_ID, target);
-
-		return {
-			combat,
-			result: ACTION.resolve({ actionBindings, combat, input }, input, binding),
-		};
-	}
-}
 
 describe('ModifyAttributeAction', () => {
 	it('declares its identifier and configuration descriptor', () => {

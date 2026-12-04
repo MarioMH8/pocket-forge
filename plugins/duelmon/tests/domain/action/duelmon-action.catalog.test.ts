@@ -1,28 +1,7 @@
-import type { CombatActionBindingPrimitives } from '@pocket-forge/combat-engine/domain';
-import { CombatActionBindingSet } from '@pocket-forge/combat-engine/domain';
-import { ModifyAttributeAction, ModifyAttributeConfig } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
+import { ModifyAttributeConfig } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
-class ActionCatalogFixture {
-	static binding(overrides?: Partial<CombatActionBindingPrimitives>): CombatActionBindingPrimitives {
-		return {
-			actionId: ModifyAttributeAction.ID,
-			config: {
-				[ModifyAttributeConfig.KEYS.amount]: 5,
-				[ModifyAttributeConfig.KEYS.attributeKey]: 'power',
-				[ModifyAttributeConfig.KEYS.operation]: 'add',
-				[ModifyAttributeConfig.KEYS.scope]: 'combatant',
-			},
-			moveId: 'move-1',
-			...overrides,
-		};
-	}
-
-	static create(bindings: readonly CombatActionBindingPrimitives[]) {
-		return CombatActionBindingSet.create({ bindings }, DuelmonCombatMother.plugin().actions);
-	}
-}
+import { ActionCatalogFixture } from '../../support/fixtures/action.fixtures';
 
 describe('duelmon combat catalog', () => {
 	it('accepts authored bindings that match the catalog', () => {

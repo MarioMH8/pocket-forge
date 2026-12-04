@@ -1,82 +1,12 @@
-import type {
-	CombatActionBindingPrimitives,
-	CombatRule,
-	CombatRulePrimitives,
-} from '@pocket-forge/combat-engine/domain';
-import { CombatActionBindingSet, CombatEngine, CombatOutcome, CombatSetup } from '@pocket-forge/combat-engine/domain';
-import type { CombatCompositionRulePrimitives } from '@pocket-forge/combat-engine/rules';
+import { CombatActionBindingSet, CombatOutcome } from '@pocket-forge/combat-engine/domain';
 import { OneVersusOneCombatRule, ThresholdCombatCompletionRule } from '@pocket-forge/combat-engine/rules';
 import { ModifyAttributeAction, ModifyAttributeConfig } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { ExtensibleCombatFixture } from '../support/fixtures/action.fixtures';
 import CombatInputFixture from '../support/fixtures/combat-input.fixtures';
 import CombatAccessors from '../support/helpers/combat.accessors';
-
-const COMPOSITION_PRIMITIVES: CombatCompositionRulePrimitives = {
-	attributes: {},
-	groupConstraints: { ...OneVersusOneCombatRule.CONSTRAINTS },
-};
-
-const COMPLETION_PRIMITIVES: CombatRulePrimitives = {
-	attributes: { ...DuelmonCombatMother.DEFAULT_COMPLETION_ATTRIBUTES },
-};
-
-const BINDINGS: readonly CombatActionBindingPrimitives[] = [
-	{
-		actionId: ModifyAttributeAction.ID,
-		config: {
-			[ModifyAttributeConfig.KEYS.amount]: 25,
-			[ModifyAttributeConfig.KEYS.attributeKey]: 'power',
-			[ModifyAttributeConfig.KEYS.operation]: 'subtract',
-			[ModifyAttributeConfig.KEYS.scope]: 'combatant',
-		},
-		moveId: 'move-1',
-	},
-	{
-		actionId: ModifyAttributeAction.ID,
-		config: {
-			[ModifyAttributeConfig.KEYS.amount]: 45,
-			[ModifyAttributeConfig.KEYS.attributeKey]: 'power',
-			[ModifyAttributeConfig.KEYS.operation]: 'set',
-			[ModifyAttributeConfig.KEYS.probability]: 1,
-			[ModifyAttributeConfig.KEYS.scope]: 'group',
-		},
-		moveId: 'move-2',
-	},
-];
-
-class ExtensibleCombatFixture {
-	static compose() {
-		const composition = this.createCompositionRule();
-		const completion = this.createCompletionRule();
-		const plugin = DuelmonCombatMother.plugin();
-		const actionBindings = CombatActionBindingSet.create({ bindings: BINDINGS }, plugin.actions).getRight();
-		const rules: readonly CombatRule[] = [composition, completion];
-
-		return {
-			actionBindings,
-			completion,
-			composition,
-			engine: new CombatEngine(CombatSetup.create({ actionBindings, actions: plugin, rules })),
-			plugin,
-		};
-	}
-
-	static createCompletionRule(): CombatRule {
-		return ThresholdCombatCompletionRule.create(
-			COMPLETION_PRIMITIVES,
-			[...DuelmonCombatMother.COMPLETION_ATTRIBUTE_DEFINITIONS],
-			[...DuelmonCombatMother.ATTRIBUTE_DEFINITIONS]
-		).getRight();
-	}
-
-	static createCompositionRule(): CombatRule {
-		return OneVersusOneCombatRule.create(COMPOSITION_PRIMITIVES, [
-			...DuelmonCombatMother.ATTRIBUTE_DEFINITIONS,
-		]).getRight();
-	}
-}
 
 const MOVE_2_INPUT = {
 	actorId: 'combatant-a',
@@ -94,7 +24,10 @@ describe('Extensible combat scenario', () => {
 		expect(composition).toMatchObject({ groupConstraints: OneVersusOneCombatRule.CONSTRAINTS });
 
 		const plugin = DuelmonCombatMother.plugin();
-		const actionBindingsResult = CombatActionBindingSet.create({ bindings: BINDINGS }, plugin.actions);
+		const actionBindingsResult = CombatActionBindingSet.create(
+			{ bindings: ExtensibleCombatFixture.bindings() },
+			plugin.actions
+		);
 
 		expect(actionBindingsResult.isRight()).toBe(true);
 

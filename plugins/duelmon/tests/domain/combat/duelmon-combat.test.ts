@@ -1,12 +1,6 @@
-import { DuelmonCombat } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-class CombatFixture {
-	static combat(): DuelmonCombat {
-		return DuelmonCombat.fromCombat(DuelmonCombatStartMother.combat());
-	}
-}
+import { CombatFixture } from '../../support/fixtures/view.fixtures';
 
 describe('DuelmonCombat', () => {
 	it('exposes the combat id and its groups in order', () => {

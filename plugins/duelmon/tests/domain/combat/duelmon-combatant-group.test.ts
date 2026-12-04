@@ -3,17 +3,7 @@ import { DuelmonCombatantGroup } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-class CombatantGroupFixture {
-	static group(index = 0): DuelmonCombatantGroup {
-		const entry = DuelmonCombatStartMother.combat().groups[index];
-
-		if (!entry) {
-			throw new Error(`Missing fixture group at index ${String(index)}`);
-		}
-
-		return DuelmonCombatantGroup.fromGroup(entry);
-	}
-}
+import { CombatantGroupFixture } from '../../support/fixtures/view.fixtures';
 
 describe('DuelmonCombatantGroup', () => {
 	it('exposes the group id and its active subset', () => {
