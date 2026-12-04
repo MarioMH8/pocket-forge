@@ -24,16 +24,7 @@ export default class AttributeDefinitionMother {
 	}
 
 	static create(overrides?: Partial<AttributeDefinitionPrimitives>): AttributeDefinition {
-		const constraints = overrides?.constraints;
-		const primitives: AttributeDefinitionPrimitives = {
-			constraints: constraints ?? {},
-			defaultValue: overrides?.defaultValue ?? faker.string.alpha(10),
-			key: overrides?.key ?? faker.string.alpha({ length: { max: 20, min: 3 } }),
-			required: overrides?.required,
-			type: overrides?.type ?? 'string',
-		};
-
-		return AttributeDefinition.create(primitives);
+		return AttributeDefinition.create(this.primitives(overrides));
 	}
 
 	static enum(overrides?: Partial<AttributeDefinitionPrimitives>): AttributeDefinition {
@@ -47,16 +38,7 @@ export default class AttributeDefinitionMother {
 	}
 
 	static fromPrimitives(overrides?: Partial<AttributeDefinitionPrimitives>): AttributeDefinition {
-		const constraints = overrides?.constraints;
-		const primitives: AttributeDefinitionPrimitives = {
-			constraints: constraints ?? {},
-			defaultValue: overrides?.defaultValue ?? faker.string.alpha(10),
-			key: overrides?.key ?? faker.string.alpha({ length: { max: 20, min: 3 } }),
-			required: overrides?.required,
-			type: overrides?.type ?? 'string',
-		};
-
-		return AttributeDefinition.fromPrimitives(primitives);
+		return AttributeDefinition.fromPrimitives(this.primitives(overrides));
 	}
 
 	static number(overrides?: Partial<AttributeDefinitionPrimitives>): AttributeDefinition {
@@ -112,5 +94,15 @@ export default class AttributeDefinitionMother {
 				return this.string();
 			}
 		}
+	}
+
+	private static primitives(overrides?: Partial<AttributeDefinitionPrimitives>): AttributeDefinitionPrimitives {
+		return {
+			constraints: overrides?.constraints ?? {},
+			defaultValue: overrides?.defaultValue ?? faker.string.alpha(10),
+			key: overrides?.key ?? faker.string.alpha({ length: { max: 20, min: 3 } }),
+			required: overrides?.required,
+			type: overrides?.type ?? 'string',
+		};
 	}
 }
