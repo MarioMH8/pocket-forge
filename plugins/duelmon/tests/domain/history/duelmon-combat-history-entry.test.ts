@@ -246,6 +246,85 @@ describe('DuelmonCombatHistoryEntry', () => {
 		expect(entry.text).toContain('(Speed 48 < 70)');
 	});
 
+	it('explains neutral damage in the action text', () => {
+		const combat = HistoryEntryFixture.combatAfterHit();
+		const entry = DuelmonCombatHistoryEntry.action(combat, {
+			...ACTION,
+			damage: 20,
+			effectiveness: 1,
+		});
+
+		expect(entry.text).toBe(
+			`player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 > 48)\nIt dealt 20 damage.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+		);
+	});
+
+	it('explains super effective damage in the action text', () => {
+		const combat = HistoryEntryFixture.combatAfterHit();
+		const entry = DuelmonCombatHistoryEntry.action(combat, ACTION_WITH_DAMAGE);
+
+		expect(entry.text).toBe(
+			`player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 > 48)\nIt dealt 20 damage. It was super effective.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+		);
+	});
+
+	it('explains not very effective damage in the action text', () => {
+		const combat = HistoryEntryFixture.combatAfterHit();
+		const entry = DuelmonCombatHistoryEntry.action(combat, {
+			...ACTION,
+			damage: 20,
+			effectiveness: 0.5,
+		});
+
+		expect(entry.text).toBe(
+			`player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 > 48)\nIt dealt 20 damage. It was not very effective.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+		);
+	});
+
+	it('explains an immune action as having no effect', () => {
+		const combat = HistoryEntryFixture.combatAfterHit();
+		const entry = DuelmonCombatHistoryEntry.action(combat, {
+			...ACTION,
+			damage: 0,
+			effectiveness: 0,
+		});
+
+		expect(entry.text).toBe(
+			`player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 > 48)\nIt had no effect.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+		);
+	});
+
+	it('adds no outcome line when the action has no damage', () => {
+		const combat = HistoryEntryFixture.combatAfterHit();
+		const entry = DuelmonCombatHistoryEntry.action(combat, ACTION);
+
+		expect(entry.text).toBe(
+			`player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 > 48)\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+		);
+	});
+
+	it('does not expose internal formulas in the action text', () => {
+		const combat = HistoryEntryFixture.combatAfterHit();
+		const actions = [
+			ACTION,
+			ACTION_WITH_DAMAGE,
+			{ ...ACTION, damage: 0, effectiveness: 0 },
+			{ ...ACTION, damage: 20, effectiveness: 0.5 },
+		];
+
+		for (const action of actions) {
+			const text = DuelmonCombatHistoryEntry.action(combat, action).text;
+
+			expect(text).not.toContain('effectiveness');
+			expect(text).not.toContain('multiplier');
+			expect(text).not.toContain('attack');
+			expect(text).not.toContain('defense');
+			expect(text).not.toContain('special');
+			expect(text).not.toContain('level');
+			expect(text).not.toContain('formula');
+		}
+	});
+
 	it('round-trips action primitives', () => {
 		const primitives = HistoryEntryFixture.actionEntry().toPrimitives();
 

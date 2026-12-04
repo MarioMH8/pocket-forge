@@ -1,7 +1,10 @@
 import type { Combat } from '@pocket-forge/combat/domain';
 
 import type { DuelmonCombatTurnResult } from '../turn/duelmon-combat-turn-result';
-import type { DuelmonCombatHistoryEntryPrimitives } from './duelmon-combat-history-entry';
+import type {
+	DuelmonCombatHistoryActionPrimitives,
+	DuelmonCombatHistoryEntryPrimitives,
+} from './duelmon-combat-history-entry';
 import { DuelmonCombatHistoryEntry } from './duelmon-combat-history-entry';
 
 /**
@@ -70,15 +73,19 @@ class DuelmonCombatHistory {
 	 * @returns A new history with the action entries appended.
 	 */
 	recordTurn(turn: DuelmonCombatTurnResult): DuelmonCombatHistory {
-		const recorded = turn.actions.map(action =>
-			DuelmonCombatHistoryEntry.action(action.combat, {
+		const recorded = turn.actions.map(action => {
+			const actionPrimitives: DuelmonCombatHistoryActionPrimitives = {
 				actorId: action.actorId,
+				...(action.damage !== undefined && { damage: action.damage }),
+				...(action.effectiveness !== undefined && { effectiveness: action.effectiveness }),
 				moveId: action.moveId,
 				speed: action.speed,
 				targetId: action.targetId,
 				tieBreak: action.tieBreak,
-			})
-		);
+			};
+
+			return DuelmonCombatHistoryEntry.action(action.combat, actionPrimitives);
+		});
 
 		return new DuelmonCombatHistory([...this.list, ...recorded]);
 	}

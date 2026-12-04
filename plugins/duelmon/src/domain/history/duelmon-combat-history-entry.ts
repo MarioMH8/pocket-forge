@@ -188,11 +188,18 @@ class DuelmonCombatHistoryEntry {
 	 * @returns The action entry.
 	 */
 	static action(combat: Combat, action: DuelmonCombatHistoryActionPrimitives): DuelmonCombatHistoryEntry {
+		const outcome = this.actionOutcomeLine(action);
+
 		return new DuelmonCombatHistoryEntry({
 			action,
 			combat: combat.toPrimitives(),
 			kind: 'action',
-			text: [this.actionLine(combat, action), '', DuelmonCombatReport.fromCombat(combat).toString()].join('\n'),
+			text: [
+				this.actionLine(combat, action),
+				...(outcome ? [outcome] : []),
+				'',
+				DuelmonCombatReport.fromCombat(combat).toString(),
+			].join('\n'),
 		});
 	}
 
@@ -288,6 +295,36 @@ class DuelmonCombatHistoryEntry {
 					: `Speed ${String(action.speed)} ${action.speed > otherSpeed ? '>' : '<'} ${String(otherSpeed)}`;
 
 		return `${action.actorId} acted ${order} with ${action.moveId} on ${action.targetId} (${relation})`;
+	}
+
+	/**
+	 * Builds the readable explanation of the damage and effectiveness.
+	 *
+	 * The line uses only the recorded action values: damage is the real result
+	 * of the resolution and effectiveness is its type multiplier. A miss leaves
+	 * both absent, so it adds no outcome line.
+	 *
+	 * @param action - Recorded action with its optional damage and effectiveness.
+	 * @returns The outcome line, or `undefined` when the action dealt no damage.
+	 */
+	private static actionOutcomeLine(action: DuelmonCombatHistoryActionPrimitives): string | undefined {
+		if (action.damage === undefined || action.effectiveness === undefined) {
+			return undefined;
+		}
+
+		if (action.effectiveness === 0) {
+			return 'It had no effect.';
+		}
+
+		if (action.effectiveness > 1) {
+			return `It dealt ${String(action.damage)} damage. It was super effective.`;
+		}
+
+		if (action.effectiveness > 0 && action.effectiveness < 1) {
+			return `It dealt ${String(action.damage)} damage. It was not very effective.`;
+		}
+
+		return `It dealt ${String(action.damage)} damage.`;
 	}
 
 	/**

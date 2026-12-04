@@ -173,6 +173,41 @@ describe('Turn history', () => {
 		);
 	});
 
+	it('records the damage and effectiveness of the real resolution in the action entries', () => {
+		const combatState = TurnHistoryFixture.startCombat();
+		const result = TurnHistoryFixture.turn().resolve(combatState, TurnHistoryFixture.declarations());
+
+		expect(result.isRight()).toBe(true);
+
+		if (result.isLeft()) {
+			return;
+		}
+
+		const turnResult = result.getRight();
+		const recorded = DuelmonCombatHistory.start(combatState).recordTurn(turnResult);
+		const moveUsed = turnResult.resolution.events.filter(event => event.type === 'move-used');
+		const entries = recorded.entries().slice(1);
+
+		expect(turnResult.actions.map(action => [action.damage, action.effectiveness])).toEqual(
+			moveUsed.map(event => [Number(event.payload['damage']), Number(event.payload['effectiveness'])])
+		);
+		expect(entries.map(entry => [entry.action?.damage, entry.action?.effectiveness])).toEqual(
+			turnResult.actions.map(action => [action.damage, action.effectiveness])
+		);
+
+		const [first, second] = turnResult.actions;
+		const [firstEntry, secondEntry] = entries;
+
+		if (!first || !second || !firstEntry || !secondEntry) {
+			throw new Error('Expected two resolved actions');
+		}
+
+		expect(first.effectiveness).toBe(0.5);
+		expect(second.effectiveness).toBe(2);
+		expect(firstEntry.text).toContain(`It dealt ${String(first.damage)} damage. It was not very effective.`);
+		expect(secondEntry.text).toContain(`It dealt ${String(second.damage)} damage. It was super effective.`);
+	});
+
 	it('records exactly the completing action when the first action ends the battle', () => {
 		const combatState = TurnHistoryFixture.combat({ opponentHp: 1 });
 		const result = TurnHistoryFixture.turn(TurnHistoryFixture.knockoutRules()).resolve(

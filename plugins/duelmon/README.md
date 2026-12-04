@@ -200,6 +200,18 @@ opponent-aquafin acted second with aqua-burst on player-emberling (Speed 48 < 70
 player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 = 70, fixed combat order)
 ```
 
+When the action dealt damage, one outcome line follows the order line and
+precedes the report. It explains the real damage and type effectiveness without
+naming internal formulas or multipliers:
+
+```text
+player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 > 48)
+It dealt 15 damage. It was not very effective.
+
+Combat "combat-1"
+...
+```
+
 ```ts
 const recorded = DuelmonCombatHistory.start(combat).recordTurn(result.getRight());
 const [, firstAction, secondAction] = recorded.entries();
@@ -236,10 +248,12 @@ type DuelmonCombatHistoryResultPrimitives =
   { readonly status: 'draw' } | { readonly status: 'victory'; readonly winnerGroupId: string };
 ```
 
-An action entry carries `damage` and `effectiveness` together only when the
-action dealt damage; a miss leaves both absent, and action primitives written
-without them stay valid. A faint entry carries the fainted combatant identifier,
-and a result entry carries either the draw status or the winning group.
+An action entry carries `damage` and `effectiveness` together, read from the real
+`move-used` event of the resolution, only when the action dealt damage; a miss
+leaves both absent, and action primitives written without them stay valid. The
+recording never recomputes damage or effectiveness from the combat snapshots. A
+faint entry carries the fainted combatant identifier, and a result entry carries
+either the draw status or the winning group.
 
 `DuelmonCombatHistoryEntry.faint(combat, faint)` and
 `DuelmonCombatHistoryEntry.result(combat, result)` build the new entries and
@@ -270,7 +284,9 @@ The payload fields are present exactly when their `kind` matches, and hydration
 rejects a mismatch with `InvalidArgumentError`. Recording turns still appends only
 action entries; wiring faint and result entries to the real resolution is a later
 slice. See
-[Basic combat history entry format](../../docs/content/147-history-entry-format.md).
+[Basic combat history entry format](../../docs/content/147-history-entry-format.md)
+and
+[Recording damage and effectiveness in the history](../../docs/content/148-history-damage-effectiveness.md).
 
 ## Use Move action
 

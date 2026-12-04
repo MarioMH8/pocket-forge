@@ -10,6 +10,8 @@ import type { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 
 import { DuelmonCombat } from '../combat/duelmon-combat';
 import { DuelmonCombatant } from '../combat/duelmon-combatant';
+import type { MoveUsedEvent } from '../event';
+import { DUELMON_COMBAT_EVENT_TYPES } from '../event';
 import { DuelmonCombatTurnAction } from './duelmon-combat-turn-action';
 import { DuelmonCombatTurnResult } from './duelmon-combat-turn-result';
 import { DuelmonSpeedOrder } from './duelmon-speed-order';
@@ -84,6 +86,16 @@ class DuelmonCombatTurn {
 	}
 
 	/**
+	 * Narrows a Combat event to the `move-used` event of a Duelmon action.
+	 *
+	 * @param event - Event produced by one action.
+	 * @returns Whether the event is the `move-used` event.
+	 */
+	private static isMoveUsedEvent(event: CombatEvent): event is MoveUsedEvent {
+		return event.type === DUELMON_COMBAT_EVENT_TYPES.moveUsed;
+	}
+
+	/**
 	 * Checks whether an actor can still act in the current combat state.
 	 *
 	 * The actor is looked up in the vigent snapshot instead of the declaration,
@@ -103,6 +115,16 @@ class DuelmonCombatTurn {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Reads the damage outcome of one action from its real `move-used` event.
+	 *
+	 * @param events - Events produced by one action.
+	 * @returns The event payload damage and effectiveness, or none for a miss.
+	 */
+	private static moveUsed(events: readonly CombatEvent[]): MoveUsedEvent | undefined {
+		return events.find(event => this.isMoveUsedEvent(event));
 	}
 
 	/**
@@ -267,6 +289,7 @@ class DuelmonCombatTurn {
 			}
 
 			const resolved = resolution.getRight();
+			const moveUsed = DuelmonCombatTurn.moveUsed(resolved.events);
 
 			current = resolved.combat;
 			actions.push(
@@ -276,7 +299,9 @@ class DuelmonCombatTurn {
 					declaration.target.id,
 					resolved.combat,
 					orderedDeclaration.speed,
-					orderedDeclaration.tieBreak
+					orderedDeclaration.tieBreak,
+					moveUsed?.payload.damage,
+					moveUsed?.payload.effectiveness
 				)
 			);
 			events.push(...DuelmonCombatTurn.renumber(resolved.events, events.length));
