@@ -90,7 +90,7 @@ actions such as `modifyAttribute` stay outside the turn-declaration contract.
 ## Receiving the turn declarations
 
 `DuelmonTurnDeclarations.receive(catalog, combat, declarations)` validates the
-two declarations of a Phase 1 turn together:
+two declarations of a turn together:
 
 ```ts
 const declarations = DuelmonTurnDeclarations.receive(catalog, combat, [
@@ -103,16 +103,16 @@ It parses each entry with `DuelmonCombatInput.parse` and validates it with
 `DuelmonTurnDeclaration.validate`, applies the Phase 2 move-support policy
 (`Phase2MoveConstraints`) at the turn boundary, and then requires exactly one
 declaration per group in a strict one-versus-one combat. Missing, duplicated,
-unsupported, or out-of-Phase-1 declarations are rejected with aggregated
+unsupported, or out-of-scope declarations are rejected with aggregated
 failures; nothing is resolved, no events are emitted, and the `Combat` stays
 unchanged. The policy is a turn-content rule, not a generic action rule:
 `DuelmonTurnDeclaration.validate` and the plugin keep applying their own
-contracts; for callers that do not go through a Phase 1 turn, the engine still
+contracts; for callers that do not go through a turn, the engine still
 resolves bound actions and `useMove` keeps reporting its own category, accuracy,
 or effect failures. The set exposes its declarations in combat order and looks
 them up by group or actor. Speed ordering and resolution belong to the turn
 service (#125). See
-[Phase 1 turn declarations](../../docs/content/124-turn-declarations.md).
+[Turn declarations](../../docs/content/124-turn-declarations.md).
 
 ## Ordering declared actions
 
@@ -319,8 +319,8 @@ Combat "combat-1"
 `toString()` joins `lines()` with newlines. Repeated calls are deterministic; the
 history stays immutable and the actor, Move, target, damage, effectiveness, faint,
 and winner are all read from the recorded resolution, never recomputed. The text
-uses only Phase 1 information and names no PP, accuracy, priority, status
-condition, stat stage, seed, raw battle stat, formula, or internal detail. See
+uses only the recorded resolution and names no PP, accuracy, status condition,
+stat stage, seed, raw battle stat, formula, or internal detail. See
 [Showing the complete combat history](../../docs/content/150-history-display.md).
 
 The end-to-end product scenarios for a complete battle played through the real

@@ -9,7 +9,7 @@ const OPPONENT_MOVE = 'aqua-burst';
 const RESERVE_PLAYER = 'player-reserve';
 const RESERVE_OPPONENT = 'opponent-reserve';
 
-describe('Phase 1 turn declaration product scenarios', () => {
+describe('Turn declaration product scenarios', () => {
 	it('accepts a declaration from the active combatant against the active opponent', () => {
 		const combat = TurnDeclarationBuilder.startCombat();
 		const before = combat.toPrimitives();

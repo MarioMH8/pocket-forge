@@ -251,7 +251,7 @@ describe('DuelmonTurnDeclarations', () => {
 		}
 	});
 
-	it('rejects a Status Move at the turn boundary with the Phase 1 policy', () => {
+	it('rejects a Status Move at the turn boundary with the move-support policy', () => {
 		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combatWithKnownMoves(PLAYER, ['oath']), [
 			TurnDeclarationsBuilder.declaration(PLAYER, 'oath', OPPONENT),
 			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
@@ -297,7 +297,7 @@ describe('DuelmonTurnDeclarations', () => {
 		});
 	});
 
-	it('rejects a target outside the Phase 1 combatant scope', () => {
+	it('rejects a target outside the combatant scope', () => {
 		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
 			{ actorId: PLAYER, moveId: PLAYER_MOVE, target: { id: 'opponent', scope: 'group' } },
 			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),

@@ -200,4 +200,27 @@ class InconsistentEngine extends CombatEngineEntity {
 	}
 }
 
-export { InconsistentEngine, StubResolver };
+/**
+ * Resolver that delegates to the real plugin and records the combat it receives.
+ *
+ * It lets a turn-order test inspect the random state after ordering and before
+ * the first action draws, without replacing the real action resolution.
+ */
+class RecordingResolver implements CombatActionResolver {
+	readonly actions: CombatActionResolver['actions'];
+	readonly received: Combat[] = [];
+	private readonly inner: CombatActionResolver;
+
+	constructor(inner: CombatActionResolver = DuelmonCombatBuilder.plugin()) {
+		this.inner = inner;
+		this.actions = inner.actions;
+	}
+
+	resolve(context: CombatActionContext): Either<CombatResolutionError[], CombatTransition> {
+		this.received.push(context.combat);
+
+		return this.inner.resolve(context);
+	}
+}
+
+export { InconsistentEngine, RecordingResolver, StubResolver };
