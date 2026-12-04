@@ -1,21 +1,21 @@
 import { UseMoveAction } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { UseMoveFixture } from '../../../support/fixtures/action.fixtures';
+import { UseMoveBuilder } from '../../../support/builders/action.builders';
+import DuelmonCombatBuilder from '../../../support/builders/duelmon-combat.builders';
 import CombatAccessors from '../../../support/helpers/combat.accessors';
 
-const PLUGIN = DuelmonCombatMother.plugin();
+const PLUGIN = DuelmonCombatBuilder.plugin();
 const ATTACKER_ID = 'combatant-a';
 const TARGET_ID = 'combatant-b';
 
 describe('UseMoveAction', () => {
 	it('deals damage, emits an event, and advances the RandomPocket', () => {
-		const combat = DuelmonCombatMother.useMoveCombat();
+		const combat = DuelmonCombatBuilder.useMoveCombat();
 		const before = combat.toPrimitives();
 		const [randomFactor, expectedRandomPocket] = combat.randomPocket.nextInt(217, 255);
 		const result = PLUGIN.resolve({
-			actionBindings: DuelmonCombatMother.useMoveBindings(),
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(),
 			combat,
 			input: {
 				actorId: ATTACKER_ID,
@@ -50,10 +50,10 @@ describe('UseMoveAction', () => {
 	});
 
 	it('uses Attack and Defense for a Physical move', () => {
-		const combat = DuelmonCombatMother.useMoveCombat();
+		const combat = DuelmonCombatBuilder.useMoveCombat();
 		const [, expectedRandomPocket] = combat.randomPocket.nextInt(217, 255);
 		const result = PLUGIN.resolve({
-			actionBindings: DuelmonCombatMother.useMoveBindings(['tackle']),
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['tackle']),
 			combat,
 			input: {
 				actorId: ATTACKER_ID,
@@ -72,13 +72,13 @@ describe('UseMoveAction', () => {
 	});
 
 	it('saturates target HP at zero', () => {
-		const combat = UseMoveFixture.combatWith(
-			UseMoveFixture.stats({ level: 100 }),
+		const combat = UseMoveBuilder.combatWith(
+			UseMoveBuilder.stats({ level: 100 }),
 			'sprout',
-			UseMoveFixture.stats({ hp: 10 })
+			UseMoveBuilder.stats({ hp: 10 })
 		);
 		const result = PLUGIN.resolve({
-			actionBindings: DuelmonCombatMother.useMoveBindings(),
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(),
 			combat,
 			input: {
 				actorId: ATTACKER_ID,
@@ -92,11 +92,11 @@ describe('UseMoveAction', () => {
 	});
 
 	it('emits a miss event and leaves HP unchanged when accuracy fails', () => {
-		const combat = DuelmonCombatMother.useMoveCombat();
+		const combat = DuelmonCombatBuilder.useMoveCombat();
 		const before = combat.toPrimitives();
 		const [hit, expectedRandomPocket] = combat.randomPocket.chance(0.01);
 		const result = PLUGIN.resolve({
-			actionBindings: DuelmonCombatMother.useMoveBindings(['gamble']),
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['gamble']),
 			combat,
 			input: {
 				actorId: ATTACKER_ID,
@@ -128,13 +128,13 @@ describe('UseMoveAction', () => {
 	});
 
 	it('deals no damage to an immune target without consuming randomness', () => {
-		const combat = UseMoveFixture.combatWith(
-			UseMoveFixture.stats(),
+		const combat = UseMoveBuilder.combatWith(
+			UseMoveBuilder.stats(),
 			'wisp',
-			UseMoveFixture.stats({ attack: 90, defense: 100, hp: 100, special: 90 })
+			UseMoveBuilder.stats({ attack: 90, defense: 100, hp: 100, special: 90 })
 		);
 		const result = PLUGIN.resolve({
-			actionBindings: DuelmonCombatMother.useMoveBindings(['tackle']),
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['tackle']),
 			combat,
 			input: {
 				actorId: ATTACKER_ID,
@@ -166,9 +166,9 @@ describe('UseMoveAction', () => {
 	});
 
 	it('reports an unknown move id as structured invalid input', () => {
-		const combat = DuelmonCombatMother.useMoveCombat();
+		const combat = DuelmonCombatBuilder.useMoveCombat();
 		const result = PLUGIN.resolve({
-			actionBindings: DuelmonCombatMother.useMoveBindings(['missing-move']),
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['missing-move']),
 			combat,
 			input: {
 				actorId: ATTACKER_ID,
@@ -183,9 +183,9 @@ describe('UseMoveAction', () => {
 	});
 
 	it('accepts a damaging move with zero power', () => {
-		const combat = DuelmonCombatMother.useMoveCombat();
+		const combat = DuelmonCombatBuilder.useMoveCombat();
 		const result = PLUGIN.resolve({
-			actionBindings: DuelmonCombatMother.useMoveBindings(['low-sweep']),
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['low-sweep']),
 			combat,
 			input: {
 				actorId: ATTACKER_ID,
@@ -203,10 +203,10 @@ describe('UseMoveAction', () => {
 	});
 
 	it('rejects a Status move the actor knows', () => {
-		const combat = DuelmonCombatMother.useMoveCombat({}, { attackerMoves: ['oath'] });
+		const combat = DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['oath'] });
 		const before = combat.toPrimitives();
 		const result = PLUGIN.resolve({
-			actionBindings: DuelmonCombatMother.useMoveBindings(['oath']),
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['oath']),
 			combat,
 			input: {
 				actorId: ATTACKER_ID,
@@ -222,9 +222,9 @@ describe('UseMoveAction', () => {
 	});
 
 	it('rejects a group target', () => {
-		const combat = DuelmonCombatMother.useMoveCombat();
+		const combat = DuelmonCombatBuilder.useMoveCombat();
 		const result = PLUGIN.resolve({
-			actionBindings: DuelmonCombatMother.useMoveBindings(),
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(),
 			combat,
 			input: {
 				actorId: ATTACKER_ID,
@@ -240,9 +240,9 @@ describe('UseMoveAction', () => {
 
 	describe('declaration validation', () => {
 		it('accepts a declaration from an active actor that knows the move', () => {
-			const combat = DuelmonCombatMother.useMoveCombat();
+			const combat = DuelmonCombatBuilder.useMoveCombat();
 			const result = PLUGIN.resolve({
-				actionBindings: DuelmonCombatMother.useMoveBindings(),
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(),
 				combat,
 				input: {
 					actorId: ATTACKER_ID,
@@ -255,10 +255,10 @@ describe('UseMoveAction', () => {
 		});
 
 		it('rejects an unknown actor', () => {
-			const combat = DuelmonCombatMother.useMoveCombat();
+			const combat = DuelmonCombatBuilder.useMoveCombat();
 			const before = combat.toPrimitives();
 			const result = PLUGIN.resolve({
-				actionBindings: DuelmonCombatMother.useMoveBindings(),
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(),
 				combat,
 				input: {
 					actorId: 'missing-actor',
@@ -274,10 +274,10 @@ describe('UseMoveAction', () => {
 		});
 
 		it('rejects an actor that is not active in its group', () => {
-			const combat = DuelmonCombatMother.useMoveCombat({}, { attackerActive: false });
+			const combat = DuelmonCombatBuilder.useMoveCombat({}, { attackerActive: false });
 			const before = combat.toPrimitives();
 			const result = PLUGIN.resolve({
-				actionBindings: DuelmonCombatMother.useMoveBindings(),
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(),
 				combat,
 				input: {
 					actorId: ATTACKER_ID,
@@ -293,10 +293,10 @@ describe('UseMoveAction', () => {
 		});
 
 		it('rejects a catalog move that the actor creature does not know', () => {
-			const combat = DuelmonCombatMother.useMoveCombat();
+			const combat = DuelmonCombatBuilder.useMoveCombat();
 			const before = combat.toPrimitives();
 			const result = PLUGIN.resolve({
-				actionBindings: DuelmonCombatMother.useMoveBindings(['aqua-burst']),
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(['aqua-burst']),
 				combat,
 				input: {
 					actorId: ATTACKER_ID,
@@ -312,9 +312,9 @@ describe('UseMoveAction', () => {
 		});
 
 		it('rejects an unknown Status move before the category check', () => {
-			const combat = DuelmonCombatMother.useMoveCombat();
+			const combat = DuelmonCombatBuilder.useMoveCombat();
 			const result = PLUGIN.resolve({
-				actionBindings: DuelmonCombatMother.useMoveBindings(['oath']),
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(['oath']),
 				combat,
 				input: {
 					actorId: ATTACKER_ID,
@@ -330,10 +330,10 @@ describe('UseMoveAction', () => {
 		});
 
 		it('rejects the actor itself as target', () => {
-			const combat = DuelmonCombatMother.useMoveCombat();
+			const combat = DuelmonCombatBuilder.useMoveCombat();
 			const before = combat.toPrimitives();
 			const result = PLUGIN.resolve({
-				actionBindings: DuelmonCombatMother.useMoveBindings(),
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(),
 				combat,
 				input: {
 					actorId: ATTACKER_ID,
@@ -349,10 +349,10 @@ describe('UseMoveAction', () => {
 		});
 
 		it('rejects an inactive target of the opposing group', () => {
-			const combat = DuelmonCombatMother.useMoveCombat({}, { targetActive: false });
+			const combat = DuelmonCombatBuilder.useMoveCombat({}, { targetActive: false });
 			const before = combat.toPrimitives();
 			const result = PLUGIN.resolve({
-				actionBindings: DuelmonCombatMother.useMoveBindings(),
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(),
 				combat,
 				input: {
 					actorId: ATTACKER_ID,
@@ -370,10 +370,10 @@ describe('UseMoveAction', () => {
 
 	describe('rejection guarantees', () => {
 		it('rejects an absent declaration without resolving, consuming randomness, or emitting events', () => {
-			const combat = DuelmonCombatMother.useMoveCombat();
+			const combat = DuelmonCombatBuilder.useMoveCombat();
 			const before = combat.toPrimitives();
 			const randomPocket = combat.randomPocket.toPrimitives();
-			const actionBindings = DuelmonCombatMother.useMoveBindings();
+			const actionBindings = DuelmonCombatBuilder.useMoveBindings();
 
 			// A binding exists for the actor's first Move, so a default fallback would resolve instead of rejecting.
 			expect(actionBindings.find('ember-burst')).toBeDefined();
@@ -397,11 +397,11 @@ describe('UseMoveAction', () => {
 		});
 
 		it('rejects an invalid declaration without resolving, consuming randomness, or emitting events', () => {
-			const combat = DuelmonCombatMother.useMoveCombat();
+			const combat = DuelmonCombatBuilder.useMoveCombat();
 			const before = combat.toPrimitives();
 			const randomPocket = combat.randomPocket.toPrimitives();
 			const result = PLUGIN.resolve({
-				actionBindings: DuelmonCombatMother.useMoveBindings(['missing-move']),
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(['missing-move']),
 				combat,
 				input: {
 					actorId: ATTACKER_ID,

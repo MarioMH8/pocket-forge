@@ -1,11 +1,11 @@
 import { CombatActionBindingSet, CombatOutcome } from '@pocket-forge/combat-engine/domain';
 import { OneVersusOneCombatRule, ThresholdCombatCompletionRule } from '@pocket-forge/combat-engine/rules';
 import { ModifyAttributeAction, ModifyAttributeConfig } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { ExtensibleCombatFixture } from '../support/fixtures/action.fixtures';
-import CombatInputFixture from '../support/fixtures/combat-input.fixtures';
+import { ExtensibleCombatBuilder } from '../support/builders/action.builders';
+import CombatInputBuilder from '../support/builders/combat-input.builders';
+import DuelmonCombatBuilder from '../support/builders/duelmon-combat.builders';
 import CombatAccessors from '../support/helpers/combat.accessors';
 
 const MOVE_2_INPUT = {
@@ -14,18 +14,18 @@ const MOVE_2_INPUT = {
 	target: { id: 'group-a', scope: 'group' },
 } as const;
 
-const MOVE_1_INPUT = CombatInputFixture.input('combatant-a', 'move-1', 'combatant-a');
+const MOVE_1_INPUT = CombatInputBuilder.input('combatant-a', 'move-1', 'combatant-a');
 
 describe('Extensible combat scenario', () => {
 	it('hydrates the authored rules and builds the action bindings and completion rule', () => {
-		const composition = ExtensibleCombatFixture.createCompositionRule();
+		const composition = ExtensibleCombatBuilder.createCompositionRule();
 
 		expect(composition).toBeInstanceOf(OneVersusOneCombatRule);
 		expect(composition).toMatchObject({ groupConstraints: OneVersusOneCombatRule.CONSTRAINTS });
 
-		const plugin = DuelmonCombatMother.plugin();
+		const plugin = DuelmonCombatBuilder.plugin();
 		const actionBindingsResult = CombatActionBindingSet.create(
-			{ bindings: ExtensibleCombatFixture.bindings() },
+			{ bindings: ExtensibleCombatBuilder.bindings() },
 			plugin.actions
 		);
 
@@ -41,14 +41,14 @@ describe('Extensible combat scenario', () => {
 		expect(actionBindings.find('move-2')?.config.toPrimitives()[ModifyAttributeConfig.KEYS.scope]).toBe('group');
 		expect(actionBindings.find('move-2')?.config.toPrimitives()[ModifyAttributeConfig.KEYS.probability]).toBe(1);
 
-		const completion = ExtensibleCombatFixture.createCompletionRule();
+		const completion = ExtensibleCombatBuilder.createCompletionRule();
 
 		expect(completion).toBeInstanceOf(ThresholdCombatCompletionRule);
 	});
 
 	it('rejects an unknown target without mutating the initial combat', () => {
-		const { engine } = ExtensibleCombatFixture.compose();
-		const combat = DuelmonCombatMother.create();
+		const { engine } = ExtensibleCombatBuilder.compose();
+		const combat = DuelmonCombatBuilder.create();
 		const before = combat.toPrimitives();
 
 		const result = engine.resolve(combat, {
@@ -63,8 +63,8 @@ describe('Extensible combat scenario', () => {
 	});
 
 	it('replays a probabilistic modification from the same combat and RandomPocket state', () => {
-		const { engine } = ExtensibleCombatFixture.compose();
-		const combat = DuelmonCombatMother.create();
+		const { engine } = ExtensibleCombatBuilder.compose();
+		const combat = DuelmonCombatBuilder.create();
 		const initialRandomPocket = combat.randomPocket.toPrimitives();
 
 		const first = engine.resolve(combat, MOVE_2_INPUT);
@@ -86,8 +86,8 @@ describe('Extensible combat scenario', () => {
 	});
 
 	it('crosses the completion threshold with attributes at combat, group, and combatant level', () => {
-		const { engine } = ExtensibleCombatFixture.compose();
-		const combat = DuelmonCombatMother.create();
+		const { engine } = ExtensibleCombatBuilder.compose();
+		const combat = DuelmonCombatBuilder.create();
 
 		const moved = engine.resolve(combat, MOVE_2_INPUT);
 
@@ -114,8 +114,8 @@ describe('Extensible combat scenario', () => {
 	});
 
 	it('rejects a resolution after completion without producing a successor', () => {
-		const { engine } = ExtensibleCombatFixture.compose();
-		const moved = engine.resolve(DuelmonCombatMother.create(), MOVE_2_INPUT).getRight();
+		const { engine } = ExtensibleCombatBuilder.compose();
+		const moved = engine.resolve(DuelmonCombatBuilder.create(), MOVE_2_INPUT).getRight();
 		const completed = engine.resolve(moved.combat, MOVE_1_INPUT).getRight();
 		const before = completed.combat.toPrimitives();
 

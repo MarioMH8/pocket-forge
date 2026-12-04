@@ -4,15 +4,15 @@ import {
 	ModifyAttributeAction,
 	ModifyAttributeConfig,
 } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { ModifyAttributeFixture } from '../../../support/fixtures/action.fixtures';
+import { ModifyAttributeBuilder } from '../../../support/builders/action.builders';
+import DuelmonCombatBuilder from '../../../support/builders/duelmon-combat.builders';
 import CombatAccessors from '../../../support/helpers/combat.accessors';
 
 const ACTOR_ID = 'combatant-a';
 const MOVE_ID = 'move-1';
-const ACTION = new ModifyAttributeAction(DuelmonCombatMother.ATTRIBUTE_DEFINITIONS);
+const ACTION = new ModifyAttributeAction(DuelmonCombatBuilder.ATTRIBUTE_DEFINITIONS);
 
 describe('ModifyAttributeAction', () => {
 	it('declares its identifier and configuration descriptor', () => {
@@ -22,7 +22,7 @@ describe('ModifyAttributeAction', () => {
 	});
 
 	it('updates the resolved target and emits a success event', () => {
-		const { combat, result } = ModifyAttributeFixture.resolve({ [ModifyAttributeConfig.KEYS.amount]: 7 });
+		const { combat, result } = ModifyAttributeBuilder.resolve({ [ModifyAttributeConfig.KEYS.amount]: 7 });
 
 		expect(result.isRight()).toBe(true);
 
@@ -45,7 +45,7 @@ describe('ModifyAttributeAction', () => {
 	});
 
 	it('emits a failed event and advances randomness without writing on a failed draw', () => {
-		const { combat, result } = ModifyAttributeFixture.resolve({
+		const { combat, result } = ModifyAttributeBuilder.resolve({
 			[ModifyAttributeConfig.KEYS.amount]: 7,
 			[ModifyAttributeConfig.KEYS.probability]: 0,
 		});
@@ -68,8 +68,8 @@ describe('ModifyAttributeAction', () => {
 	});
 
 	it('rejects an unknown actor before touching the target', () => {
-		const combat = DuelmonCombatMother.create();
-		const actionBindings = DuelmonCombatMother.actionBindings({
+		const combat = DuelmonCombatBuilder.create();
+		const actionBindings = DuelmonCombatBuilder.actionBindings({
 			[ModifyAttributeConfig.KEYS.amount]: 1,
 			[ModifyAttributeConfig.KEYS.attributeKey]: 'power',
 			[ModifyAttributeConfig.KEYS.operation]: 'add',
@@ -90,7 +90,7 @@ describe('ModifyAttributeAction', () => {
 	});
 
 	it('rejects a target scope that the binding does not expect', () => {
-		const { result } = ModifyAttributeFixture.resolve(
+		const { result } = ModifyAttributeBuilder.resolve(
 			{ [ModifyAttributeConfig.KEYS.amount]: 1 },
 			DuelmonTarget.create('group', 'group-a')
 		);

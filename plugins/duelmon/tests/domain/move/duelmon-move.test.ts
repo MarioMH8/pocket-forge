@@ -1,11 +1,11 @@
 import { DuelmonMove } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { MoveFixture } from '../../support/fixtures/catalog.fixtures';
+import { MoveBuilder } from '../../support/builders/catalog.builders';
 
 describe('DuelmonMove', () => {
 	it('exposes the neutral move attributes as typed getters', () => {
-		const move = MoveFixture.catalogMove('tackle');
+		const move = MoveBuilder.catalogMove('tackle');
 
 		expect(move.attributes).toEqual({
 			accuracy: 100,
@@ -31,7 +31,7 @@ describe('DuelmonMove', () => {
 	});
 
 	it('distinguishes Status moves', () => {
-		const move = MoveFixture.catalogMove('oath');
+		const move = MoveBuilder.catalogMove('oath');
 
 		expect(move.isStatus).toBe(true);
 		expect(move.isDamaging).toBe(false);
@@ -39,18 +39,18 @@ describe('DuelmonMove', () => {
 	});
 
 	it('exposes secondary effects and priority', () => {
-		expect(MoveFixture.catalogMove('flare').secondary).toEqual({ chance: 10, status: 'burn' });
-		expect(MoveFixture.catalogMove('flare').hasSecondaryEffect).toBe(true);
-		expect(MoveFixture.catalogMove('quick-jab').priority).toBe(1);
+		expect(MoveBuilder.catalogMove('flare').secondary).toEqual({ chance: 10, status: 'burn' });
+		expect(MoveBuilder.catalogMove('flare').hasSecondaryEffect).toBe(true);
+		expect(MoveBuilder.catalogMove('quick-jab').priority).toBe(1);
 	});
 
 	it('exposes accuracy below 100', () => {
-		expect(MoveFixture.catalogMove('ember-spark').accuracy).toBe(90);
-		expect(MoveFixture.catalogMove('ember-spark').alwaysHits).toBe(false);
+		expect(MoveBuilder.catalogMove('ember-spark').accuracy).toBe(90);
+		expect(MoveBuilder.catalogMove('ember-spark').alwaysHits).toBe(false);
 	});
 
 	it('parses every effect declaration', () => {
-		const move = MoveFixture.syntheticMove({
+		const move = MoveBuilder.syntheticMove({
 			boosts: [{ stages: 1, stat: 'atk' }],
 			critRatio: 2,
 			drain: [1, 2],
@@ -90,11 +90,11 @@ describe('DuelmonMove', () => {
 	});
 
 	it('treats a critical ratio of 1 as normal', () => {
-		expect(MoveFixture.syntheticMove({ critRatio: 1 }).hasHighCritRatio).toBe(false);
+		expect(MoveBuilder.syntheticMove({ critRatio: 1 }).hasHighCritRatio).toBe(false);
 	});
 
 	it('exposes Showdown flags and flag predicates', () => {
-		const move = MoveFixture.syntheticMove({
+		const move = MoveBuilder.syntheticMove({
 			flags: [
 				{ name: 'charge', value: 1 },
 				{ name: 'contact', value: 1 },
@@ -108,11 +108,11 @@ describe('DuelmonMove', () => {
 		expect(move.hasFlag('charge')).toBe(true);
 		expect(move.hasFlag('contact')).toBe(true);
 		expect(move.hasFlag('noreturn')).toBe(false);
-		expect(MoveFixture.syntheticMove().flags).toEqual([]);
+		expect(MoveBuilder.syntheticMove().flags).toEqual([]);
 	});
 
 	it('round-trips the wrapped snapshot', () => {
-		const move = MoveFixture.catalogMove('flare');
+		const move = MoveBuilder.catalogMove('flare');
 
 		expect(DuelmonMove.fromPrimitives(move.toPrimitives()).toPrimitives()).toEqual(move.toPrimitives());
 	});

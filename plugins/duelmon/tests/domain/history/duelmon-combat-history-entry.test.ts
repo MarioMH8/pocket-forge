@@ -1,9 +1,9 @@
 import { Combat } from '@pocket-forge/combat/domain';
 import { DuelmonCombatHistoryEntry, DuelmonCombatReport, DuelmonCombatStart } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { HistoryEntryFixture } from '../../support/fixtures/history.fixtures';
+import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
+import { HistoryEntryBuilder } from '../../support/builders/history.builders';
 
 const EXPECTED_TEXT = [
 	'Combat "combat-1"',
@@ -56,27 +56,27 @@ const DRAW = { status: 'draw' } as const;
 
 describe('DuelmonCombatHistoryEntry', () => {
 	it('records a start entry', () => {
-		expect(HistoryEntryFixture.entry().kind).toBe('start');
+		expect(HistoryEntryBuilder.entry().kind).toBe('start');
 	});
 
 	it('keeps the same combat snapshot the start returns', () => {
-		const combat = DuelmonCombatStartMother.combat();
+		const combat = DuelmonCombatStartBuilder.combat();
 
 		expect(DuelmonCombatHistoryEntry.start(combat).combat).toEqual(combat.toPrimitives());
 	});
 
 	it('renders the same readable text as the combat report', () => {
-		const combat = DuelmonCombatStartMother.combat();
+		const combat = DuelmonCombatStartBuilder.combat();
 
 		expect(DuelmonCombatHistoryEntry.start(combat).text).toBe(DuelmonCombatReport.fromCombat(combat).toString());
 	});
 
 	it('renders the active combatants, HP, types, and moves', () => {
-		expect(HistoryEntryFixture.entry().text).toBe(EXPECTED_TEXT);
+		expect(HistoryEntryBuilder.entry().text).toBe(EXPECTED_TEXT);
 	});
 
 	it('does not expose information outside Phase 1', () => {
-		const text = HistoryEntryFixture.entry().text;
+		const text = HistoryEntryBuilder.entry().text;
 
 		for (const excluded of EXCLUDED_DETAILS) {
 			expect(text).not.toContain(excluded);
@@ -88,19 +88,19 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('keeps the readable text consistent with its serialized snapshot', () => {
-		const entry = DuelmonCombatHistoryEntry.start(DuelmonCombatStartMother.combat());
+		const entry = DuelmonCombatHistoryEntry.start(DuelmonCombatStartBuilder.combat());
 
 		expect(DuelmonCombatReport.fromCombat(Combat.fromPrimitives(entry.combat)).toString()).toBe(entry.text);
 	});
 
 	it('round-trips through primitives', () => {
-		const primitives = HistoryEntryFixture.entry().toPrimitives();
+		const primitives = HistoryEntryBuilder.entry().toPrimitives();
 
 		expect(DuelmonCombatHistoryEntry.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 
 	it('does not share its snapshot with the caller', () => {
-		const entry = DuelmonCombatHistoryEntry.start(DuelmonCombatStartMother.combat());
+		const entry = DuelmonCombatHistoryEntry.start(DuelmonCombatStartBuilder.combat());
 		const returned = entry.combat as { id: string };
 
 		returned.id = 'mutated';
@@ -117,9 +117,9 @@ describe('DuelmonCombatHistoryEntry', () => {
 
 	it('builds from the combat returned by the start contract', () => {
 		const combat = DuelmonCombatStart.fromContent(
-			DuelmonCombatStartMother.request(),
-			DuelmonCombatStartMother.catalog(),
-			DuelmonCombatStartMother.DEFINITIONS
+			DuelmonCombatStartBuilder.request(),
+			DuelmonCombatStartBuilder.catalog(),
+			DuelmonCombatStartBuilder.DEFINITIONS
 		).getRight();
 
 		const entry = DuelmonCombatHistoryEntry.start(combat);
@@ -129,20 +129,20 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('records an action entry with its actor, Move, and target', () => {
-		const entry = HistoryEntryFixture.actionEntry();
+		const entry = HistoryEntryBuilder.actionEntry();
 
 		expect(entry.kind).toBe('action');
 		expect(entry.action).toEqual(ACTION);
 	});
 
 	it('keeps the successor snapshot produced by the action', () => {
-		const combat = HistoryEntryFixture.combatAfterHit();
+		const combat = HistoryEntryBuilder.combatAfterHit();
 
 		expect(DuelmonCombatHistoryEntry.action(combat, ACTION).combat).toEqual(combat.toPrimitives());
 	});
 
 	it('identifies the action and explains its order in the readable text', () => {
-		const combat = HistoryEntryFixture.combatAfterHit();
+		const combat = HistoryEntryBuilder.combatAfterHit();
 		const entry = DuelmonCombatHistoryEntry.action(combat, ACTION);
 
 		expect(entry.text.startsWith('player-emberling acted first with ember-burst on opponent-aquafin')).toBe(true);
@@ -152,7 +152,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('keeps the action text consistent with its serialized snapshot', () => {
-		const entry = HistoryEntryFixture.actionEntry();
+		const entry = HistoryEntryBuilder.actionEntry();
 		const report = DuelmonCombatReport.fromCombat(Combat.fromPrimitives(entry.combat)).toString();
 
 		expect(entry.text).toBe(
@@ -161,11 +161,11 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('explains an equal-Speed tie with the fixed combat order', () => {
-		const primitives = DuelmonCombatStartMother.primitives();
+		const primitives = DuelmonCombatStartBuilder.primitives();
 		const opponent = primitives.groups.find(group => group.id === 'opponent')?.combatants[0];
 
 		if (!opponent) {
-			throw new Error('Start fixture is missing the opponent combatant');
+			throw new Error('The start combat is missing the opponent combatant');
 		}
 
 		opponent.attributes['speed'] = 70;
@@ -180,11 +180,11 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('explains a slower action as acting second', () => {
-		const primitives = DuelmonCombatStartMother.primitives();
+		const primitives = DuelmonCombatStartBuilder.primitives();
 		const opponent = primitives.groups.find(group => group.id === 'opponent')?.combatants[0];
 
 		if (!opponent) {
-			throw new Error('Start fixture is missing the opponent combatant');
+			throw new Error('The start combat is missing the opponent combatant');
 		}
 
 		const entry = DuelmonCombatHistoryEntry.action(Combat.fromPrimitives(primitives), {
@@ -200,7 +200,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('explains neutral damage in the action text', () => {
-		const combat = HistoryEntryFixture.combatAfterHit();
+		const combat = HistoryEntryBuilder.combatAfterHit();
 		const entry = DuelmonCombatHistoryEntry.action(combat, {
 			...ACTION,
 			damage: 20,
@@ -213,7 +213,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('explains super effective damage in the action text', () => {
-		const combat = HistoryEntryFixture.combatAfterHit();
+		const combat = HistoryEntryBuilder.combatAfterHit();
 		const entry = DuelmonCombatHistoryEntry.action(combat, ACTION_WITH_DAMAGE);
 
 		expect(entry.text).toBe(
@@ -222,7 +222,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('explains not very effective damage in the action text', () => {
-		const combat = HistoryEntryFixture.combatAfterHit();
+		const combat = HistoryEntryBuilder.combatAfterHit();
 		const entry = DuelmonCombatHistoryEntry.action(combat, {
 			...ACTION,
 			damage: 20,
@@ -235,7 +235,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('explains an immune action as having no effect', () => {
-		const combat = HistoryEntryFixture.combatAfterHit();
+		const combat = HistoryEntryBuilder.combatAfterHit();
 		const entry = DuelmonCombatHistoryEntry.action(combat, {
 			...ACTION,
 			damage: 0,
@@ -248,7 +248,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('adds no outcome line when the action has no damage', () => {
-		const combat = HistoryEntryFixture.combatAfterHit();
+		const combat = HistoryEntryBuilder.combatAfterHit();
 		const entry = DuelmonCombatHistoryEntry.action(combat, ACTION);
 
 		expect(entry.text).toBe(
@@ -257,7 +257,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('does not expose internal formulas in the action text', () => {
-		const combat = HistoryEntryFixture.combatAfterHit();
+		const combat = HistoryEntryBuilder.combatAfterHit();
 		const actions = [
 			ACTION,
 			ACTION_WITH_DAMAGE,
@@ -279,14 +279,14 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('round-trips action primitives', () => {
-		const primitives = HistoryEntryFixture.actionEntry().toPrimitives();
+		const primitives = HistoryEntryBuilder.actionEntry().toPrimitives();
 
 		expect(primitives.action).toEqual(ACTION);
 		expect(DuelmonCombatHistoryEntry.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 
 	it('does not share its action identifiers or snapshot with the caller', () => {
-		const entry = HistoryEntryFixture.actionEntry();
+		const entry = HistoryEntryBuilder.actionEntry();
 		const returnedAction = entry.action as { actorId: string };
 
 		returnedAction.actorId = 'mutated';
@@ -304,7 +304,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('rejects an action entry without action identifiers', () => {
-		const primitives = HistoryEntryFixture.actionEntry().toPrimitives();
+		const primitives = HistoryEntryBuilder.actionEntry().toPrimitives();
 
 		expect(() =>
 			DuelmonCombatHistoryEntry.fromPrimitives({
@@ -316,26 +316,26 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('rejects a start entry with action identifiers', () => {
-		const primitives = HistoryEntryFixture.entry().toPrimitives();
+		const primitives = HistoryEntryBuilder.entry().toPrimitives();
 
 		expect(() => DuelmonCombatHistoryEntry.fromPrimitives({ ...primitives, action: ACTION })).toThrow();
 	});
 
 	it('records an action entry with damage and effectiveness', () => {
-		const entry = HistoryEntryFixture.actionEntryWithDamage();
+		const entry = HistoryEntryBuilder.actionEntryWithDamage();
 
 		expect(entry.action).toEqual(ACTION_WITH_DAMAGE);
 	});
 
 	it('round-trips action primitives with damage and effectiveness', () => {
-		const primitives = HistoryEntryFixture.actionEntryWithDamage().toPrimitives();
+		const primitives = HistoryEntryBuilder.actionEntryWithDamage().toPrimitives();
 
 		expect(primitives.action).toEqual(ACTION_WITH_DAMAGE);
 		expect(DuelmonCombatHistoryEntry.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 
 	it('records a faint entry with its combatant', () => {
-		const entry = HistoryEntryFixture.faintEntry();
+		const entry = HistoryEntryBuilder.faintEntry();
 
 		expect(entry.kind).toBe('faint');
 		expect(entry.faint).toEqual(FAINT);
@@ -344,7 +344,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('records a victory result entry with its winner', () => {
-		const entry = HistoryEntryFixture.victoryEntry();
+		const entry = HistoryEntryBuilder.victoryEntry();
 
 		expect(entry.kind).toBe('result');
 		expect(entry.result).toEqual(VICTORY);
@@ -353,14 +353,14 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('records a draw result entry', () => {
-		const entry = HistoryEntryFixture.drawEntry();
+		const entry = HistoryEntryBuilder.drawEntry();
 
 		expect(entry.kind).toBe('result');
 		expect(entry.result).toEqual(DRAW);
 	});
 
 	it('renders the faint text followed by the report', () => {
-		const combat = HistoryEntryFixture.combatAfterFaint();
+		const combat = HistoryEntryBuilder.combatAfterFaint();
 		const entry = DuelmonCombatHistoryEntry.faint(combat, FAINT);
 
 		expect(entry.text).toBe(
@@ -369,14 +369,14 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('renders the victory text followed by the report', () => {
-		const combat = HistoryEntryFixture.combatAfterFaint();
+		const combat = HistoryEntryBuilder.combatAfterFaint();
 		const entry = DuelmonCombatHistoryEntry.result(combat, VICTORY);
 
 		expect(entry.text).toBe(`Group "player" wins.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`);
 	});
 
 	it('renders the draw text followed by the report', () => {
-		const combat = HistoryEntryFixture.combatAfterFaint();
+		const combat = HistoryEntryBuilder.combatAfterFaint();
 		const entry = DuelmonCombatHistoryEntry.result(combat, DRAW);
 
 		expect(entry.text).toBe(`The combat ended in a draw.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`);
@@ -384,9 +384,9 @@ describe('DuelmonCombatHistoryEntry', () => {
 
 	it('does not expose internal formulas in the faint or result text', () => {
 		for (const entry of [
-			HistoryEntryFixture.faintEntry(),
-			HistoryEntryFixture.victoryEntry(),
-			HistoryEntryFixture.drawEntry(),
+			HistoryEntryBuilder.faintEntry(),
+			HistoryEntryBuilder.victoryEntry(),
+			HistoryEntryBuilder.drawEntry(),
 		]) {
 			expect(entry.text).not.toContain('damage');
 			expect(entry.text).not.toContain('effectiveness');
@@ -395,28 +395,28 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('round-trips faint primitives', () => {
-		const primitives = HistoryEntryFixture.faintEntry().toPrimitives();
+		const primitives = HistoryEntryBuilder.faintEntry().toPrimitives();
 
 		expect(primitives.faint).toEqual(FAINT);
 		expect(DuelmonCombatHistoryEntry.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 
 	it('round-trips victory result primitives', () => {
-		const primitives = HistoryEntryFixture.victoryEntry().toPrimitives();
+		const primitives = HistoryEntryBuilder.victoryEntry().toPrimitives();
 
 		expect(primitives.result).toEqual(VICTORY);
 		expect(DuelmonCombatHistoryEntry.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 
 	it('round-trips draw result primitives', () => {
-		const primitives = HistoryEntryFixture.drawEntry().toPrimitives();
+		const primitives = HistoryEntryBuilder.drawEntry().toPrimitives();
 
 		expect(primitives.result).toEqual(DRAW);
 		expect(DuelmonCombatHistoryEntry.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 
 	it('does not share its faint payload or snapshot with the caller', () => {
-		const entry = HistoryEntryFixture.faintEntry();
+		const entry = HistoryEntryBuilder.faintEntry();
 		const returnedFaint = entry.faint as { combatantId: string };
 
 		returnedFaint.combatantId = 'mutated';
@@ -434,7 +434,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('does not share its result payload or snapshot with the caller', () => {
-		const entry = HistoryEntryFixture.victoryEntry();
+		const entry = HistoryEntryBuilder.victoryEntry();
 		const returnedResult = entry.result as { winnerGroupId: string };
 
 		returnedResult.winnerGroupId = 'mutated';
@@ -452,7 +452,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('rejects a faint entry without faint identifiers', () => {
-		const primitives = HistoryEntryFixture.faintEntry().toPrimitives();
+		const primitives = HistoryEntryBuilder.faintEntry().toPrimitives();
 
 		expect(() =>
 			DuelmonCombatHistoryEntry.fromPrimitives({
@@ -464,7 +464,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('rejects a result entry without result identifiers', () => {
-		const primitives = HistoryEntryFixture.victoryEntry().toPrimitives();
+		const primitives = HistoryEntryBuilder.victoryEntry().toPrimitives();
 
 		expect(() =>
 			DuelmonCombatHistoryEntry.fromPrimitives({
@@ -476,50 +476,50 @@ describe('DuelmonCombatHistoryEntry', () => {
 	});
 
 	it('rejects an action entry with faint identifiers', () => {
-		const primitives = HistoryEntryFixture.actionEntry().toPrimitives();
+		const primitives = HistoryEntryBuilder.actionEntry().toPrimitives();
 
 		expect(() => DuelmonCombatHistoryEntry.fromPrimitives({ ...primitives, faint: FAINT })).toThrow();
 	});
 
 	it('rejects an action entry with result identifiers', () => {
-		const primitives = HistoryEntryFixture.actionEntry().toPrimitives();
+		const primitives = HistoryEntryBuilder.actionEntry().toPrimitives();
 
 		expect(() => DuelmonCombatHistoryEntry.fromPrimitives({ ...primitives, result: VICTORY })).toThrow();
 	});
 
 	it('rejects a faint entry with result identifiers', () => {
-		const primitives = HistoryEntryFixture.faintEntry().toPrimitives();
+		const primitives = HistoryEntryBuilder.faintEntry().toPrimitives();
 
 		expect(() => DuelmonCombatHistoryEntry.fromPrimitives({ ...primitives, result: DRAW })).toThrow();
 	});
 
 	it('rejects a result entry with faint identifiers', () => {
-		const primitives = HistoryEntryFixture.victoryEntry().toPrimitives();
+		const primitives = HistoryEntryBuilder.victoryEntry().toPrimitives();
 
 		expect(() => DuelmonCombatHistoryEntry.fromPrimitives({ ...primitives, faint: FAINT })).toThrow();
 	});
 
 	it('rejects a start entry with faint identifiers', () => {
-		const primitives = HistoryEntryFixture.entry().toPrimitives();
+		const primitives = HistoryEntryBuilder.entry().toPrimitives();
 
 		expect(() => DuelmonCombatHistoryEntry.fromPrimitives({ ...primitives, faint: FAINT })).toThrow();
 	});
 
 	it('rejects a start entry with result identifiers', () => {
-		const primitives = HistoryEntryFixture.entry().toPrimitives();
+		const primitives = HistoryEntryBuilder.entry().toPrimitives();
 
 		expect(() => DuelmonCombatHistoryEntry.fromPrimitives({ ...primitives, result: DRAW })).toThrow();
 	});
 
 	it('rejects an action with damage but no effectiveness', () => {
 		expect(() =>
-			DuelmonCombatHistoryEntry.action(HistoryEntryFixture.combatAfterHit(), { ...ACTION, damage: 20 })
+			DuelmonCombatHistoryEntry.action(HistoryEntryBuilder.combatAfterHit(), { ...ACTION, damage: 20 })
 		).toThrow();
 	});
 
 	it('rejects an action with effectiveness but no damage', () => {
 		expect(() =>
-			DuelmonCombatHistoryEntry.action(HistoryEntryFixture.combatAfterHit(), { ...ACTION, effectiveness: 2 })
+			DuelmonCombatHistoryEntry.action(HistoryEntryBuilder.combatAfterHit(), { ...ACTION, effectiveness: 2 })
 		).toThrow();
 	});
 });

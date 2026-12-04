@@ -1,8 +1,8 @@
 import { CombatMother } from '@pocket-forge/combat/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { ResolverBuilder } from '../../support/builders/action-binding.builders';
 import { TestActionResolver } from '../../support/doubles/action.fakes';
-import { ResolverFixture } from '../../support/fixtures/action-binding.fixtures';
 
 const RESOLVER = new TestActionResolver();
 
@@ -12,7 +12,7 @@ describe('CombatActionResolver', () => {
 			const combat = CombatMother.create();
 
 			const result = RESOLVER.resolve({
-				actionBindings: ResolverFixture.actionBindings(),
+				actionBindings: ResolverBuilder.actionBindings(),
 				combat,
 				input: 'resolve',
 			});
@@ -28,7 +28,7 @@ describe('CombatActionResolver', () => {
 
 		it('replays deterministically from the same combat snapshot', () => {
 			const combat = CombatMother.create();
-			const context = { actionBindings: ResolverFixture.actionBindings(), combat, input: 'resolve' };
+			const context = { actionBindings: ResolverBuilder.actionBindings(), combat, input: 'resolve' };
 
 			const first = RESOLVER.resolve(context).getRight();
 			const second = RESOLVER.resolve(context).getRight();
@@ -43,7 +43,7 @@ describe('CombatActionResolver', () => {
 			const before = combat.toPrimitives();
 
 			const result = RESOLVER.resolve({
-				actionBindings: ResolverFixture.actionBindings(),
+				actionBindings: ResolverBuilder.actionBindings(),
 				combat,
 				input: 'unsupported',
 			});
@@ -58,7 +58,7 @@ describe('CombatActionResolver', () => {
 			const before = combat.toPrimitives();
 
 			const result = RESOLVER.resolve({
-				actionBindings: ResolverFixture.actionBindings({ bindings: [] }),
+				actionBindings: ResolverBuilder.actionBindings({ bindings: [] }),
 				combat,
 				input: 'resolve',
 			});

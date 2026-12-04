@@ -10,8 +10,8 @@ import {
 } from '@pocket-forge/combat-engine/domain';
 import { beforeEach, describe, expect, it } from 'bun:test';
 
+import EngineBuilder from '../support/builders/engine.builders';
 import { FakeActionResolver, FakeCompletionRule, FakeCompositionRule } from '../support/doubles/engine.fakes';
-import { EngineFixture } from '../support/fixtures/engine.fixtures';
 
 describe('CombatEngine', () => {
 	let composition: FakeCompositionRule;
@@ -23,7 +23,7 @@ describe('CombatEngine', () => {
 		composition = new FakeCompositionRule();
 		completion = new FakeCompletionRule();
 		resolver = new FakeActionResolver();
-		engine = EngineFixture.engineWith([composition, completion], resolver);
+		engine = EngineBuilder.engineWith([composition, completion], resolver);
 	});
 
 	describe('validateComposition', () => {
@@ -47,7 +47,7 @@ describe('CombatEngine', () => {
 				Either.left([new CombatRuleError('invalid-constraints', 'First', 'groups')]);
 			second.validateWith = () => Either.left([new CombatRuleError('invalid-constraints', 'Second', 'groups')]);
 
-			const result = EngineFixture.engineWith([composition, second, completion], resolver).validateComposition(
+			const result = EngineBuilder.engineWith([composition, second, completion], resolver).validateComposition(
 				CombatMother.create()
 			);
 
@@ -56,7 +56,7 @@ describe('CombatEngine', () => {
 		});
 
 		it('skips rules without a composition hook', () => {
-			const result = EngineFixture.engineWith([completion], resolver).validateComposition(CombatMother.create());
+			const result = EngineBuilder.engineWith([completion], resolver).validateComposition(CombatMother.create());
 
 			expect(result.isRight()).toBe(true);
 		});
@@ -79,8 +79,8 @@ describe('CombatEngine', () => {
 
 		it('returns the successor, its events, and no outcome while combat continues', () => {
 			const combat = CombatMother.create();
-			const successor = EngineFixture.withAttributes(combat, { power: 7 });
-			const events = [EngineFixture.event(1), EngineFixture.event(2)];
+			const successor = EngineBuilder.withAttributes(combat, { power: 7 });
+			const events = [EngineBuilder.event(1), EngineBuilder.event(2)];
 
 			resolver.resolveWith = () => Either.right(CombatTransition.create(successor, events));
 
@@ -100,9 +100,9 @@ describe('CombatEngine', () => {
 
 		it('produces a completed successor when a completion rule returns an outcome', () => {
 			const combat = CombatMother.create();
-			const successor = EngineFixture.withAttributes(combat, { power: 7 });
+			const successor = EngineBuilder.withAttributes(combat, { power: 7 });
 			const winnerGroupId = successor.groups[0]?.id ?? '';
-			const events = [EngineFixture.event(1), EngineFixture.event(2)];
+			const events = [EngineBuilder.event(1), EngineBuilder.event(2)];
 
 			resolver.resolveWith = () => Either.right(CombatTransition.create(successor, events));
 			completion.outcome = CombatOutcome.victory(winnerGroupId);
@@ -131,7 +131,7 @@ describe('CombatEngine', () => {
 
 		it('accepts multiple completion rules that agree', () => {
 			const combat = CombatMother.create();
-			const successor = EngineFixture.withAttributes(combat, { power: 7 });
+			const successor = EngineBuilder.withAttributes(combat, { power: 7 });
 			const winnerGroupId = successor.groups[0]?.id ?? '';
 			const second = new FakeCompletionRule();
 
@@ -139,7 +139,7 @@ describe('CombatEngine', () => {
 			completion.outcome = CombatOutcome.victory(winnerGroupId);
 			second.outcome = CombatOutcome.victory(winnerGroupId);
 
-			const result = EngineFixture.engineWith([composition, completion, second], resolver).resolve(
+			const result = EngineBuilder.engineWith([composition, completion, second], resolver).resolve(
 				combat,
 				'input'
 			);
@@ -152,14 +152,14 @@ describe('CombatEngine', () => {
 
 		it('rejects conflicting completion outcomes', () => {
 			const combat = CombatMother.create();
-			const successor = EngineFixture.withAttributes(combat, { power: 7 });
+			const successor = EngineBuilder.withAttributes(combat, { power: 7 });
 			const second = new FakeCompletionRule();
 
 			resolver.resolveWith = () => Either.right(CombatTransition.create(successor, []));
 			completion.outcome = CombatOutcome.victory(successor.groups[0]?.id ?? '');
 			second.outcome = CombatOutcome.draw();
 
-			const result = EngineFixture.engineWith([composition, completion, second], resolver).resolve(
+			const result = EngineBuilder.engineWith([composition, completion, second], resolver).resolve(
 				combat,
 				'input'
 			);
@@ -172,11 +172,11 @@ describe('CombatEngine', () => {
 
 		it('skips rules without a completion hook', () => {
 			const combat = CombatMother.create();
-			const successor = EngineFixture.withAttributes(combat, { power: 7 });
+			const successor = EngineBuilder.withAttributes(combat, { power: 7 });
 
 			resolver.resolveWith = () => Either.right(CombatTransition.create(successor, []));
 
-			const result = EngineFixture.engineWith([composition], resolver).resolve(combat, 'input');
+			const result = EngineBuilder.engineWith([composition], resolver).resolve(combat, 'input');
 
 			expect(result.isRight()).toBe(true);
 			expect(result.getRight().outcome).toBeUndefined();
@@ -184,7 +184,7 @@ describe('CombatEngine', () => {
 
 		it('rejects a completion outcome with an unknown winning group', () => {
 			const combat = CombatMother.create();
-			const successor = EngineFixture.withAttributes(combat, { power: 7 });
+			const successor = EngineBuilder.withAttributes(combat, { power: 7 });
 
 			resolver.resolveWith = () => Either.right(CombatTransition.create(successor, []));
 			completion.outcome = CombatOutcome.victory('missing-group');
@@ -200,7 +200,7 @@ describe('CombatEngine', () => {
 
 		it('serializes a draw', () => {
 			const combat = CombatMother.create();
-			const successor = EngineFixture.withAttributes(combat, { power: 7 });
+			const successor = EngineBuilder.withAttributes(combat, { power: 7 });
 
 			resolver.resolveWith = () => Either.right(CombatTransition.create(successor, []));
 			completion.outcome = CombatOutcome.draw();
@@ -234,7 +234,7 @@ describe('CombatEngine', () => {
 			const combat = CombatMother.create();
 
 			resolver.resolveWith = () =>
-				Either.right(CombatTransition.create(EngineFixture.withId(combat, 'other-combat'), []));
+				Either.right(CombatTransition.create(EngineBuilder.withId(combat, 'other-combat'), []));
 
 			const result = engine.resolve(combat, 'input');
 
@@ -248,7 +248,7 @@ describe('CombatEngine', () => {
 			const combat = CombatMother.create();
 
 			resolver.resolveWith = () =>
-				Either.right(CombatTransition.create(EngineFixture.withStatus(combat, 'completed'), []));
+				Either.right(CombatTransition.create(EngineBuilder.withStatus(combat, 'completed'), []));
 
 			const result = engine.resolve(combat, 'input');
 
@@ -288,7 +288,7 @@ describe('CombatEngine', () => {
 
 		it('rejects a successor with an invalid composition', () => {
 			const combat = CombatMother.create();
-			const successor = EngineFixture.withAttributes(combat, { power: 7 });
+			const successor = EngineBuilder.withAttributes(combat, { power: 7 });
 
 			resolver.resolveWith = () => Either.right(CombatTransition.create(successor, []));
 			let calls = 0;
@@ -313,7 +313,7 @@ describe('CombatEngine', () => {
 			const randomPocket = combat.randomPocket;
 
 			resolver.resolveWith = () =>
-				Either.right(CombatTransition.create(EngineFixture.withAttributes(combat, { power: 7 }), []));
+				Either.right(CombatTransition.create(EngineBuilder.withAttributes(combat, { power: 7 }), []));
 
 			expect(engine.resolve(combat, 'input').isRight()).toBe(true);
 			expect(combat.toPrimitives()).toEqual(before);

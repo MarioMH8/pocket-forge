@@ -3,8 +3,8 @@ import type { CombatActionDescriptor } from '@pocket-forge/combat-engine/domain'
 import { CombatActionBindingSet } from '@pocket-forge/combat-engine/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { BindingSetBuilder } from '../../support/builders/action-binding.builders';
 import { TestActionCatalog } from '../../support/doubles/action.fakes';
-import { BindingSetFixture } from '../../support/fixtures/action-binding.fixtures';
 
 const POWER = AttributeDefinitionMother.number({
 	constraints: { max: 100, min: 0 },
@@ -29,7 +29,7 @@ const CATALOG = new TestActionCatalog([TACKLE]);
 describe('CombatActionBindingSet', () => {
 	describe('create', () => {
 		it('accepts valid bindings', () => {
-			const result = CombatActionBindingSet.create(BindingSetFixture.primitives(), CATALOG);
+			const result = CombatActionBindingSet.create(BindingSetBuilder.primitives(), CATALOG);
 
 			expect(result.isRight()).toBe(true);
 
@@ -42,7 +42,7 @@ describe('CombatActionBindingSet', () => {
 
 		it('rejects duplicate move bindings', () => {
 			const result = CombatActionBindingSet.create(
-				BindingSetFixture.primitives({
+				BindingSetBuilder.primitives({
 					bindings: [
 						{ actionId: 'tackle', config: { power: 40 }, moveId: 'move-1' },
 						{ actionId: 'tackle', config: { power: 50 }, moveId: 'move-1' },
@@ -57,7 +57,7 @@ describe('CombatActionBindingSet', () => {
 
 		it('rejects unknown actions', () => {
 			const result = CombatActionBindingSet.create(
-				BindingSetFixture.primitives({ bindings: [{ actionId: 'missing', config: {}, moveId: 'move-1' }] }),
+				BindingSetBuilder.primitives({ bindings: [{ actionId: 'missing', config: {}, moveId: 'move-1' }] }),
 				CATALOG
 			);
 
@@ -67,7 +67,7 @@ describe('CombatActionBindingSet', () => {
 
 		it('rejects invalid configuration', () => {
 			const result = CombatActionBindingSet.create(
-				BindingSetFixture.primitives({
+				BindingSetBuilder.primitives({
 					bindings: [{ actionId: 'tackle', config: { power: 500 }, moveId: 'move-1' }],
 				}),
 				CATALOG
@@ -79,7 +79,7 @@ describe('CombatActionBindingSet', () => {
 
 		it('rejects empty move ids', () => {
 			const result = CombatActionBindingSet.create(
-				BindingSetFixture.primitives({ bindings: [{ actionId: 'tackle', config: {}, moveId: '' }] }),
+				BindingSetBuilder.primitives({ bindings: [{ actionId: 'tackle', config: {}, moveId: '' }] }),
 				CATALOG
 			);
 
@@ -89,7 +89,7 @@ describe('CombatActionBindingSet', () => {
 
 		it('rejects empty action ids', () => {
 			const result = CombatActionBindingSet.create(
-				BindingSetFixture.primitives({ bindings: [{ actionId: '', config: {}, moveId: 'move-1' }] }),
+				BindingSetBuilder.primitives({ bindings: [{ actionId: '', config: {}, moveId: 'move-1' }] }),
 				CATALOG
 			);
 
@@ -100,7 +100,7 @@ describe('CombatActionBindingSet', () => {
 
 	describe('fromPrimitives', () => {
 		it('hydrates without validating', () => {
-			const source = BindingSetFixture.primitives();
+			const source = BindingSetBuilder.primitives();
 			const set = CombatActionBindingSet.fromPrimitives(source);
 
 			expect(set.toPrimitives()).toEqual(source);
@@ -109,7 +109,7 @@ describe('CombatActionBindingSet', () => {
 
 	describe('find', () => {
 		it('finds a binding by move id', () => {
-			const set = CombatActionBindingSet.create(BindingSetFixture.primitives(), CATALOG).getRight();
+			const set = CombatActionBindingSet.create(BindingSetBuilder.primitives(), CATALOG).getRight();
 
 			expect(set.find('move-1')?.actionId).toBe('tackle');
 			expect(set.find('missing')).toBeUndefined();

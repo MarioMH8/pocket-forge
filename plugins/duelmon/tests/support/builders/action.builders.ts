@@ -13,19 +13,19 @@ import { OneVersusOneCombatRule, ThresholdCombatCompletionRule } from '@pocket-f
 import {
 	DuelmonCombatInput,
 	DuelmonTarget,
-	Gen1Damage,
 	ModifyAttributeAction,
 	ModifyAttributeConfig,
 } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { RandomPocketMother } from '@pocket-forge/rng/mother/domain';
+
+import DuelmonCombatBuilder from './duelmon-combat.builders';
 
 const ACTOR_ID = 'combatant-a';
 const ATTACKER_ID = 'combatant-a';
 const MOVE_ID = 'move-1';
 const TARGET_ID = 'combatant-b';
 const ATTACKER_MOVES = ['ember-burst', 'tackle', 'gamble', 'low-sweep'];
-const MODIFY_ATTRIBUTE_ACTION = new ModifyAttributeAction(DuelmonCombatMother.ATTRIBUTE_DEFINITIONS);
+const MODIFY_ATTRIBUTE_ACTION = new ModifyAttributeAction(DuelmonCombatBuilder.ATTRIBUTE_DEFINITIONS);
 
 const COMPOSITION_PRIMITIVES: CombatCompositionRulePrimitives = {
 	attributes: {},
@@ -33,7 +33,7 @@ const COMPOSITION_PRIMITIVES: CombatCompositionRulePrimitives = {
 };
 
 const COMPLETION_PRIMITIVES: CombatRulePrimitives = {
-	attributes: { ...DuelmonCombatMother.DEFAULT_COMPLETION_ATTRIBUTES },
+	attributes: { ...DuelmonCombatBuilder.DEFAULT_COMPLETION_ATTRIBUTES },
 };
 
 const EXTENSIBLE_BINDINGS: readonly CombatActionBindingPrimitives[] = [
@@ -65,13 +65,13 @@ interface ComposedExtensibleCombat {
 	readonly completion: CombatRule;
 	readonly composition: CombatRule;
 	readonly engine: CombatEngine;
-	readonly plugin: ReturnType<typeof DuelmonCombatMother.plugin>;
+	readonly plugin: ReturnType<typeof DuelmonCombatBuilder.plugin>;
 }
 
 /**
  * Scenario builder over the authored action binding catalog.
  */
-class ActionCatalogFixture {
+class ActionCatalogBuilder {
 	/**
 	 * Builds one `modifyAttribute` binding with sensible defaults.
 	 *
@@ -101,16 +101,16 @@ class ActionCatalogFixture {
 	static create(
 		bindings: readonly CombatActionBindingPrimitives[]
 	): ReturnType<typeof CombatActionBindingSet.create> {
-		return CombatActionBindingSet.create({ bindings }, DuelmonCombatMother.plugin().actions);
+		return CombatActionBindingSet.create({ bindings }, DuelmonCombatBuilder.plugin().actions);
 	}
 }
 
 /**
  * Scenario builder over the `modifyAttribute` action.
  */
-class ModifyAttributeFixture {
+class ModifyAttributeBuilder {
 	/**
-	 * Resolves `modifyAttribute` against the Mother combat.
+	 * Resolves `modifyAttribute` against the start combat.
 	 *
 	 * @param overrides - Configuration values that replace the defaults.
 	 * @param target - Declaration target.
@@ -120,8 +120,8 @@ class ModifyAttributeFixture {
 		overrides: Record<string, AttributeValue>,
 		target = DuelmonTarget.create('combatant', ACTOR_ID)
 	): { combat: Combat; result: ReturnType<ModifyAttributeAction['resolve']> } {
-		const combat = DuelmonCombatMother.create();
-		const actionBindings = DuelmonCombatMother.actionBindings({
+		const combat = DuelmonCombatBuilder.create();
+		const actionBindings = DuelmonCombatBuilder.actionBindings({
 			[ModifyAttributeConfig.KEYS.attributeKey]: 'power',
 			[ModifyAttributeConfig.KEYS.operation]: 'add',
 			[ModifyAttributeConfig.KEYS.scope]: 'combatant',
@@ -145,7 +145,7 @@ class ModifyAttributeFixture {
 /**
  * Scenario builder over the `useMove` action.
  */
-class UseMoveFixture {
+class UseMoveBuilder {
 	/**
 	 * Builds a two-group combat with the given attacker and target attributes.
 	 *
@@ -167,7 +167,7 @@ class UseMoveFixture {
 				CombatantGroupMother.primitives({
 					attributes: { activeCombatantIds: [ATTACKER_ID] },
 					combatants: [
-						DuelmonCombatMother.combatant(
+						DuelmonCombatBuilder.combatant(
 							ATTACKER_ID,
 							'group-a',
 							'emberling',
@@ -179,7 +179,7 @@ class UseMoveFixture {
 				}),
 				CombatantGroupMother.primitives({
 					attributes: { activeCombatantIds: [TARGET_ID] },
-					combatants: [DuelmonCombatMother.combatant(TARGET_ID, 'group-b', targetSpecies, targetStats)],
+					combatants: [DuelmonCombatBuilder.combatant(TARGET_ID, 'group-b', targetSpecies, targetStats)],
 					id: 'group-b',
 				}),
 			],
@@ -211,24 +211,9 @@ class UseMoveFixture {
 }
 
 /**
- * Scenario builder over the Gen 1 damage formula.
- */
-class DamageFixture {
-	/**
-	 * Calculates the damage amount.
-	 *
-	 * @param input - Damage input.
-	 * @returns The damage amount.
-	 */
-	static damage(input: Parameters<typeof Gen1Damage.calculate>[0]): number {
-		return Gen1Damage.calculate(input).amount;
-	}
-}
-
-/**
  * Scenario builder over the Duelmon combat plugin.
  */
-class PluginFixture {
+class PluginBuilder {
 	/**
 	 * Builds the action bindings for one `modifyAttribute` Move.
 	 *
@@ -237,7 +222,7 @@ class PluginFixture {
 	 * @returns The hydrated binding set.
 	 */
 	static actionBindings(overrides: AttributeValues, moveId = MOVE_ID): CombatActionBindingSet {
-		return DuelmonCombatMother.actionBindings(this.config(overrides), moveId);
+		return DuelmonCombatBuilder.actionBindings(this.config(overrides), moveId);
 	}
 
 	/**
@@ -259,7 +244,7 @@ class PluginFixture {
 /**
  * Scenario builder over a combat with authored composition and completion rules.
  */
-class ExtensibleCombatFixture {
+class ExtensibleCombatBuilder {
 	/**
 	 * Lists the authored bindings of the extensible scenario.
 	 *
@@ -277,7 +262,7 @@ class ExtensibleCombatFixture {
 	static compose(): ComposedExtensibleCombat {
 		const composition = this.createCompositionRule();
 		const completion = this.createCompletionRule();
-		const plugin = DuelmonCombatMother.plugin();
+		const plugin = DuelmonCombatBuilder.plugin();
 		const actionBindings = CombatActionBindingSet.create(
 			{ bindings: EXTENSIBLE_BINDINGS },
 			plugin.actions
@@ -301,8 +286,8 @@ class ExtensibleCombatFixture {
 	static createCompletionRule(): CombatRule {
 		return ThresholdCombatCompletionRule.create(
 			COMPLETION_PRIMITIVES,
-			[...DuelmonCombatMother.COMPLETION_ATTRIBUTE_DEFINITIONS],
-			[...DuelmonCombatMother.ATTRIBUTE_DEFINITIONS]
+			[...DuelmonCombatBuilder.COMPLETION_ATTRIBUTE_DEFINITIONS],
+			[...DuelmonCombatBuilder.ATTRIBUTE_DEFINITIONS]
 		).getRight();
 	}
 
@@ -313,16 +298,9 @@ class ExtensibleCombatFixture {
 	 */
 	static createCompositionRule(): CombatRule {
 		return OneVersusOneCombatRule.create(COMPOSITION_PRIMITIVES, [
-			...DuelmonCombatMother.ATTRIBUTE_DEFINITIONS,
+			...DuelmonCombatBuilder.ATTRIBUTE_DEFINITIONS,
 		]).getRight();
 	}
 }
 
-export {
-	ActionCatalogFixture,
-	DamageFixture,
-	ExtensibleCombatFixture,
-	ModifyAttributeFixture,
-	PluginFixture,
-	UseMoveFixture,
-};
+export { ActionCatalogBuilder, ExtensibleCombatBuilder, ModifyAttributeBuilder, PluginBuilder, UseMoveBuilder };

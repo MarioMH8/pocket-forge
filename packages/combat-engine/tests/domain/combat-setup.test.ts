@@ -1,13 +1,13 @@
 import { CombatSetup } from '@pocket-forge/combat-engine/domain';
 import { describe, expect, it } from 'bun:test';
 
+import EngineBuilder from '../support/builders/engine.builders';
 import { FakeActionResolver, FakeCompletionRule, FakeCompositionRule } from '../support/doubles/engine.fakes';
-import { EngineFakes } from '../support/fixtures/engine.fixtures';
 
 describe('CombatEngineSetup', () => {
 	it('creates a setup from its collaborators and exposes them unchanged', () => {
 		const actions = new FakeActionResolver();
-		const bindings = EngineFakes.actionBindings();
+		const bindings = EngineBuilder.actionBindings();
 		const composition = new FakeCompositionRule();
 		const completion = new FakeCompletionRule();
 

@@ -1,13 +1,13 @@
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import CombatInputFixture from '../../support/fixtures/combat-input.fixtures';
+import CombatInputBuilder from '../../support/builders/combat-input.builders';
+import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 
-const DECLARATION = CombatInputFixture.input('player-emberling', 'ember-burst', 'opponent-aquafin');
+const DECLARATION = CombatInputBuilder.input('player-emberling', 'ember-burst', 'opponent-aquafin');
 
 describe('DuelmonCombatInput', () => {
 	it('parses one actor, one move, and one Phase 1 target', () => {
-		const result = CombatInputFixture.parse(DECLARATION);
+		const result = CombatInputBuilder.parse(DECLARATION);
 
 		expect(result.isRight()).toBe(true);
 
@@ -20,7 +20,7 @@ describe('DuelmonCombatInput', () => {
 	});
 
 	it('exposes only the declaration fields', () => {
-		const result = CombatInputFixture.parse({
+		const result = CombatInputBuilder.parse({
 			...DECLARATION,
 			flee: true,
 			item: 'potion',
@@ -38,7 +38,7 @@ describe('DuelmonCombatInput', () => {
 	});
 
 	it('rejects a declaration without a move instead of choosing a default', () => {
-		const result = CombatInputFixture.parse({ actorId: DECLARATION.actorId, target: DECLARATION.target });
+		const result = CombatInputBuilder.parse({ actorId: DECLARATION.actorId, target: DECLARATION.target });
 
 		expect(result.isLeft()).toBe(true);
 		expect(result.getLeft()[0]?.reason).toBe('invalid-input');
@@ -46,7 +46,7 @@ describe('DuelmonCombatInput', () => {
 	});
 
 	it('rejects a declaration that carries only a move list', () => {
-		const result = CombatInputFixture.parse({
+		const result = CombatInputBuilder.parse({
 			actorId: DECLARATION.actorId,
 			moveIds: ['ember-burst', 'tackle'],
 			target: DECLARATION.target,
@@ -58,7 +58,7 @@ describe('DuelmonCombatInput', () => {
 	});
 
 	it('rejects an empty move id', () => {
-		const result = CombatInputFixture.parse({ ...DECLARATION, moveId: ' ' });
+		const result = CombatInputBuilder.parse({ ...DECLARATION, moveId: ' ' });
 
 		expect(result.isLeft()).toBe(true);
 		expect(result.getLeft()[0]?.reason).toBe('invalid-input');
@@ -66,28 +66,28 @@ describe('DuelmonCombatInput', () => {
 	});
 
 	it('rejects a declaration without an actor or target', () => {
-		const withoutActor = CombatInputFixture.parse({ moveId: DECLARATION.moveId, target: DECLARATION.target });
-		const withoutTarget = CombatInputFixture.parse({ actorId: DECLARATION.actorId, moveId: DECLARATION.moveId });
+		const withoutActor = CombatInputBuilder.parse({ moveId: DECLARATION.moveId, target: DECLARATION.target });
+		const withoutTarget = CombatInputBuilder.parse({ actorId: DECLARATION.actorId, moveId: DECLARATION.moveId });
 
 		expect(withoutActor.getLeft()[0]?.path).toBe('input.actorId');
 		expect(withoutTarget.getLeft()[0]?.path).toBe('input.target');
 	});
 
 	it('does not mutate the declaration or the combat', () => {
-		const combat = DuelmonCombatStartMother.combat();
+		const combat = DuelmonCombatStartBuilder.combat();
 		const before = combat.toPrimitives();
 		const value = { ...DECLARATION, target: { ...DECLARATION.target } };
 
-		expect(CombatInputFixture.parse(value).isRight()).toBe(true);
+		expect(CombatInputBuilder.parse(value).isRight()).toBe(true);
 		expect(value).toEqual(DECLARATION);
 		expect(combat.toPrimitives()).toEqual(before);
 	});
 
 	it('does not add pending or confirmed state to the combat', () => {
-		const combat = DuelmonCombatStartMother.combat();
+		const combat = DuelmonCombatStartBuilder.combat();
 		const before = combat.toPrimitives();
 
-		expect(CombatInputFixture.parse(DECLARATION).isRight()).toBe(true);
+		expect(CombatInputBuilder.parse(DECLARATION).isRight()).toBe(true);
 		expect('pending' in before).toBe(false);
 		expect('confirmed' in before).toBe(false);
 		expect(combat.toPrimitives()).toEqual(before);

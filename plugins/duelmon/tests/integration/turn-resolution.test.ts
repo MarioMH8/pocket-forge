@@ -1,9 +1,9 @@
 import { CombatOutcome } from '@pocket-forge/combat-engine/domain';
 import { describe, expect, it } from 'bun:test';
 
-import CombatInputFixture from '../support/fixtures/combat-input.fixtures';
-import { CombatStartFixture } from '../support/fixtures/combat-start.fixtures';
-import { CombatScenarioFixture, TurnResolutionFixture } from '../support/fixtures/turn.fixtures';
+import CombatInputBuilder from '../support/builders/combat-input.builders';
+import { CombatStartBuilder } from '../support/builders/combat-start.builders';
+import { CombatBuilder, TurnResolutionBuilder } from '../support/builders/turn.builders';
 import CombatAccessors from '../support/helpers/combat.accessors';
 
 const PLAYER = 'player-emberling';
@@ -13,10 +13,7 @@ const OPPONENT_MOVE = 'aqua-burst';
 
 describe('Phase 1 turn resolution', () => {
 	it('resolves the faster combatant first and the slower one afterwards', () => {
-		const result = CombatScenarioFixture.turn().resolve(
-			CombatStartFixture.started(),
-			CombatScenarioFixture.declarations()
-		);
+		const result = CombatBuilder.turn().resolve(CombatStartBuilder.started(), CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 		expect(CombatAccessors.moveUsedPairs(result.getRight().resolution.events)).toEqual([
@@ -26,15 +23,15 @@ describe('Phase 1 turn resolution', () => {
 	});
 
 	it('updates the battle state after each action', () => {
-		const combatState = CombatStartFixture.started();
-		const engineInstance = CombatScenarioFixture.engine();
+		const combatState = CombatStartBuilder.started();
+		const engineInstance = CombatBuilder.engine();
 		const first = engineInstance
-			.resolve(combatState, CombatInputFixture.input(PLAYER, PLAYER_MOVE, OPPONENT))
+			.resolve(combatState, CombatInputBuilder.input(PLAYER, PLAYER_MOVE, OPPONENT))
 			.getRight();
 		const second = engineInstance
-			.resolve(first.combat, CombatInputFixture.input(OPPONENT, OPPONENT_MOVE, PLAYER))
+			.resolve(first.combat, CombatInputBuilder.input(OPPONENT, OPPONENT_MOVE, PLAYER))
 			.getRight();
-		const result = CombatScenarioFixture.turn().resolve(combatState, CombatScenarioFixture.declarations());
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -48,10 +45,7 @@ describe('Phase 1 turn resolution', () => {
 	});
 
 	it('resolves exactly the Move declared by each side', () => {
-		const result = CombatScenarioFixture.turn().resolve(
-			CombatStartFixture.started(),
-			CombatScenarioFixture.declarations()
-		);
+		const result = CombatBuilder.turn().resolve(CombatStartBuilder.started(), CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 		expect(CombatAccessors.moveUsedPairs(result.getRight().resolution.events)).toEqual([
@@ -61,10 +55,7 @@ describe('Phase 1 turn resolution', () => {
 	});
 
 	it('does not resolve actions outside the declarations', () => {
-		const result = CombatScenarioFixture.turn().resolve(
-			CombatStartFixture.started(),
-			CombatScenarioFixture.declarations()
-		);
+		const result = CombatBuilder.turn().resolve(CombatStartBuilder.started(), CombatBuilder.declarations());
 
 		expect(result.isRight()).toBe(true);
 
@@ -76,9 +67,9 @@ describe('Phase 1 turn resolution', () => {
 	});
 
 	it('applies the fixed tie order when both combatants have the same Speed', () => {
-		const inCombatOrder = CombatScenarioFixture.turn().resolve(
-			CombatScenarioFixture.combat({ opponentSpeed: 70 }),
-			CombatScenarioFixture.declarations()
+		const inCombatOrder = CombatBuilder.turn().resolve(
+			CombatBuilder.combat({ opponentSpeed: 70 }),
+			CombatBuilder.declarations()
 		);
 
 		expect(inCombatOrder.isRight()).toBe(true);
@@ -87,9 +78,9 @@ describe('Phase 1 turn resolution', () => {
 			`${OPPONENT}:${OPPONENT_MOVE}`,
 		]);
 
-		const reversedGroups = CombatScenarioFixture.turn().resolve(
-			CombatScenarioFixture.combat({ opponentSpeed: 70, playerFirst: false }),
-			CombatScenarioFixture.declarations()
+		const reversedGroups = CombatBuilder.turn().resolve(
+			CombatBuilder.combat({ opponentSpeed: 70, playerFirst: false }),
+			CombatBuilder.declarations()
 		);
 
 		expect(reversedGroups.isRight()).toBe(true);
@@ -100,10 +91,10 @@ describe('Phase 1 turn resolution', () => {
 	});
 
 	it('does not resolve anything or consume randomness when a declaration is invalid', () => {
-		const combatState = CombatStartFixture.started();
+		const combatState = CombatStartBuilder.started();
 		const before = combatState.toPrimitives();
-		const result = CombatScenarioFixture.turn().resolve(combatState, [
-			CombatInputFixture.input(PLAYER, PLAYER_MOVE, OPPONENT),
+		const result = CombatBuilder.turn().resolve(combatState, [
+			CombatInputBuilder.input(PLAYER, PLAYER_MOVE, OPPONENT),
 		]);
 
 		expect(result.isLeft()).toBe(true);
@@ -112,9 +103,9 @@ describe('Phase 1 turn resolution', () => {
 	});
 
 	it('keeps the engine outcome and stops when an action completes the combat', () => {
-		const result = CombatScenarioFixture.turn(TurnResolutionFixture.knockoutRules()).resolve(
-			CombatScenarioFixture.combat({ opponentHp: 1 }),
-			CombatScenarioFixture.declarations()
+		const result = CombatBuilder.turn(TurnResolutionBuilder.knockoutRules()).resolve(
+			CombatBuilder.combat({ opponentHp: 1 }),
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -129,9 +120,9 @@ describe('Phase 1 turn resolution', () => {
 	});
 
 	it('keeps a draw outcome without a winner and stops the turn', () => {
-		const result = CombatScenarioFixture.turn(TurnResolutionFixture.drawRules()).resolve(
-			CombatScenarioFixture.combat({ opponentHp: 40, playerHp: 40 }),
-			CombatScenarioFixture.declarations()
+		const result = CombatBuilder.turn(TurnResolutionBuilder.drawRules()).resolve(
+			CombatBuilder.combat({ opponentHp: 40, playerHp: 40 }),
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -153,13 +144,13 @@ describe('Phase 1 turn resolution', () => {
 	});
 
 	it('stops after the first action without resolving, emitting events for, or drawing randomness for the second', () => {
-		const combatState = CombatScenarioFixture.combat({ opponentHp: 1 });
-		const first = CombatScenarioFixture.engine(TurnResolutionFixture.knockoutRules())
-			.resolve(combatState, CombatInputFixture.input(PLAYER, PLAYER_MOVE, OPPONENT))
+		const combatState = CombatBuilder.combat({ opponentHp: 1 });
+		const first = CombatBuilder.engine(TurnResolutionBuilder.knockoutRules())
+			.resolve(combatState, CombatInputBuilder.input(PLAYER, PLAYER_MOVE, OPPONENT))
 			.getRight();
-		const result = CombatScenarioFixture.turn(TurnResolutionFixture.knockoutRules()).resolve(
+		const result = CombatBuilder.turn(TurnResolutionBuilder.knockoutRules()).resolve(
 			combatState,
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -180,13 +171,13 @@ describe('Phase 1 turn resolution', () => {
 	});
 
 	it('rejects a turn over a completed combat without resolving or drawing randomness', () => {
-		const completed = CombatScenarioFixture.turn(TurnResolutionFixture.knockoutRules())
-			.resolve(CombatScenarioFixture.combat({ opponentHp: 1 }), CombatScenarioFixture.declarations())
+		const completed = CombatBuilder.turn(TurnResolutionBuilder.knockoutRules())
+			.resolve(CombatBuilder.combat({ opponentHp: 1 }), CombatBuilder.declarations())
 			.getRight().resolution;
 		const before = completed.combat.toPrimitives();
-		const result = CombatScenarioFixture.turn(TurnResolutionFixture.knockoutRules()).resolve(
+		const result = CombatBuilder.turn(TurnResolutionBuilder.knockoutRules()).resolve(
 			completed.combat,
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isLeft()).toBe(true);

@@ -7,7 +7,7 @@ import { CombatActionBindingSet, CombatEngine, CombatSetup } from '@pocket-forge
 import type { FakeActionResolver } from '../doubles/engine.fakes';
 import { FakeActionCatalog } from '../doubles/engine.fakes';
 
-class EngineFakes {
+class EngineBuilder {
 	static actionBindings(overrides?: Partial<CombatActionBindingSetPrimitives>): CombatActionBindingSet {
 		return CombatActionBindingSet.create(
 			{
@@ -17,12 +17,10 @@ class EngineFakes {
 			new FakeActionCatalog()
 		).getRight();
 	}
-}
 
-class EngineFixture {
 	static engineWith(rules: readonly CombatRule[], resolver: FakeActionResolver): CombatEngine {
 		return new CombatEngine(
-			CombatSetup.create({ actionBindings: EngineFakes.actionBindings(), actions: resolver, rules })
+			CombatSetup.create({ actionBindings: this.actionBindings(), actions: resolver, rules })
 		);
 	}
 
@@ -43,4 +41,4 @@ class EngineFixture {
 	}
 }
 
-export { EngineFakes, EngineFixture };
+export default EngineBuilder;

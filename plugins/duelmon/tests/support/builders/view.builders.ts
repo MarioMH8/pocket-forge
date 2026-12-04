@@ -6,31 +6,17 @@ import {
 	DuelmonCombat,
 	DuelmonCombatant as DuelmonCombatantEntity,
 	DuelmonCombatantGroup,
-	DuelmonCombatReport,
 	DuelmonSpeedOrder,
 } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 
-/**
- * Scenario builder over the semantic Combat view.
- */
-class CombatFixture {
-	/**
-	 * Wraps the Mother combat in the semantic view.
-	 *
-	 * @returns The Combat view.
-	 */
-	static combat(): DuelmonCombat {
-		return DuelmonCombat.fromCombat(DuelmonCombatStartMother.combat());
-	}
-}
+import DuelmonCombatStartBuilder from './duelmon-combat-start.builders';
 
 /**
  * Scenario builder over the semantic Combatant view.
  */
-class CombatantFixture {
+class CombatantBuilder {
 	/**
-	 * Reads the first combatant of the Mother primitives.
+	 * Reads the first combatant of the start primitives.
 	 *
 	 * @param primitives - Combat primitives.
 	 * @returns The combatant primitives.
@@ -40,7 +26,7 @@ class CombatantFixture {
 		const combatant = group?.combatants[0];
 
 		if (!combatant) {
-			throw new Error('Missing fixture combatant');
+			throw new Error('Missing start combatant');
 		}
 
 		return combatant;
@@ -52,29 +38,29 @@ class CombatantFixture {
 	 * @param primitives - Combat primitives.
 	 * @returns The Combatant view.
 	 */
-	static view(primitives: CombatPrimitives = DuelmonCombatStartMother.primitives()): DuelmonCombatant {
+	static view(primitives: CombatPrimitives = DuelmonCombatStartBuilder.primitives()): DuelmonCombatant {
 		const combat = Combat.fromPrimitives(primitives);
 		const combatant = combat.groups[0]?.combatants[0];
 
 		if (!combatant) {
-			throw new Error('Missing fixture combatant');
+			throw new Error('Missing start combatant');
 		}
 
 		return DuelmonCombatantEntity.fromCombatant(combatant);
 	}
 
 	/**
-	 * Replaces the first combatant attributes in the Mother primitives.
+	 * Replaces the first combatant attributes in the start primitives.
 	 *
 	 * @param attributes - Replacement battle attributes.
 	 * @returns The combat primitives.
 	 */
 	static withAttributes(attributes: AttributeValues): CombatPrimitives {
-		const primitives = DuelmonCombatStartMother.primitives();
+		const primitives = DuelmonCombatStartBuilder.primitives();
 		const [first, second] = primitives.groups;
 
 		if (!first || !second) {
-			throw new Error('Fixture requires two groups');
+			throw new Error('The start combat requires two groups');
 		}
 
 		return {
@@ -87,18 +73,18 @@ class CombatantFixture {
 /**
  * Scenario builder over the semantic Combatant Group view.
  */
-class CombatantGroupFixture {
+class CombatantGroupBuilder {
 	/**
-	 * Wraps one Mother group in the semantic view.
+	 * Wraps one start group in the semantic view.
 	 *
 	 * @param index - Group position.
 	 * @returns The Combatant Group view.
 	 */
 	static group(index = 0): DuelmonCombatantGroup {
-		const entry = DuelmonCombatStartMother.combat().groups[index];
+		const entry = DuelmonCombatStartBuilder.combat().groups[index];
 
 		if (!entry) {
-			throw new Error(`Missing fixture group at index ${String(index)}`);
+			throw new Error(`Missing group at index ${String(index)}`);
 		}
 
 		return DuelmonCombatantGroup.fromGroup(entry);
@@ -106,23 +92,9 @@ class CombatantGroupFixture {
 }
 
 /**
- * Scenario builder over the readable Combat report.
- */
-class ReportFixture {
-	/**
-	 * Builds the report over the Mother combat.
-	 *
-	 * @returns The Combat report.
-	 */
-	static report(): DuelmonCombatReport {
-		return DuelmonCombatReport.fromCombat(DuelmonCombatStartMother.combat());
-	}
-}
-
-/**
  * Scenario builder over the Speed order.
  */
-class SpeedOrderFixture {
+class SpeedOrderBuilder {
 	/**
 	 * Lists the active combatants of a combat.
 	 *
@@ -177,4 +149,4 @@ class SpeedOrderFixture {
 	}
 }
 
-export { CombatantFixture, CombatantGroupFixture, CombatFixture, ReportFixture, SpeedOrderFixture };
+export { CombatantBuilder, CombatantGroupBuilder, SpeedOrderBuilder };

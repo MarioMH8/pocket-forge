@@ -1,11 +1,11 @@
 import { DuelmonSpecies } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { SpeciesFixture } from '../../support/fixtures/catalog.fixtures';
+import { SpeciesBuilder } from '../../support/builders/catalog.builders';
 
 describe('DuelmonSpecies', () => {
 	it('exposes types and base stats as typed getters', () => {
-		const species = SpeciesFixture.catalogSpecies('emberling');
+		const species = SpeciesBuilder.catalogSpecies('emberling');
 
 		expect(species.types).toEqual(['Fire']);
 		expect(species.baseHp).toBe(39);
@@ -16,7 +16,7 @@ describe('DuelmonSpecies', () => {
 	});
 
 	it('exposes the base stats in the shape the Gen 1 formula consumes', () => {
-		expect(SpeciesFixture.catalogSpecies('aquafin').baseStats()).toEqual({
+		expect(SpeciesBuilder.catalogSpecies('aquafin').baseStats()).toEqual({
 			baseAtk: 48,
 			baseDef: 65,
 			baseHp: 44,
@@ -26,7 +26,7 @@ describe('DuelmonSpecies', () => {
 	});
 
 	it('round-trips the wrapped snapshot', () => {
-		const species = SpeciesFixture.catalogSpecies('emberling');
+		const species = SpeciesBuilder.catalogSpecies('emberling');
 
 		expect(DuelmonSpecies.fromPrimitives(species.toPrimitives()).toPrimitives()).toEqual(species.toPrimitives());
 	});

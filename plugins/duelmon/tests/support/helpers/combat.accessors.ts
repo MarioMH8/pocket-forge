@@ -7,7 +7,7 @@ import { DuelmonCombat } from '@pocket-forge/duelmon/domain';
  * Reads values out of a Combat snapshot and its ordered events.
  *
  * Every member is a pure accessor: it never asserts, never mutates the
- * snapshot and never depends on `bun:test`, so the fixtures and the test cases
+ * snapshot and never depends on `bun:test`, so the builders and the test cases
  * can share one implementation.
  */
 class CombatAccessors {

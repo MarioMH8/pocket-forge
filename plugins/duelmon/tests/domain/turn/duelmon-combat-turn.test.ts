@@ -1,15 +1,16 @@
 import type { CombatRule } from '@pocket-forge/combat-engine/domain';
 import { CombatOutcome } from '@pocket-forge/combat-engine/domain';
 import { DuelmonCombatTurn } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import CombatInputBuilder from '../../support/builders/combat-input.builders';
+import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders';
+import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
+import { CombatBuilder, CombatTurnBuilder } from '../../support/builders/turn.builders';
 import { InconsistentEngine, StubResolver } from '../../support/doubles/combat.fakes';
-import CombatInputFixture from '../../support/fixtures/combat-input.fixtures';
-import { CombatScenarioFixture, CombatTurnFixture } from '../../support/fixtures/turn.fixtures';
 import CombatAccessors from '../../support/helpers/combat.accessors';
 
-const CATALOG = DuelmonCombatStartMother.catalog();
+const CATALOG = DuelmonCombatStartBuilder.catalog();
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
 const PLAYER_MOVE = 'ember-burst';
@@ -18,9 +19,9 @@ const OPPONENT_MOVE = 'aqua-burst';
 describe('DuelmonCombatTurn', () => {
 	it('resolves the fastest declared actor first and the slower one afterwards', () => {
 		const resolver = new StubResolver({ damage: { [OPPONENT_MOVE]: 5, [PLAYER_MOVE]: 10 } });
-		const result = CombatTurnFixture.turnWith(resolver).resolve(
-			CombatScenarioFixture.combat(),
-			CombatScenarioFixture.declarations()
+		const result = CombatTurnBuilder.turnWith(resolver).resolve(
+			CombatBuilder.combat(),
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -29,9 +30,9 @@ describe('DuelmonCombatTurn', () => {
 
 	it('threads the successor combat of each action into the next action', () => {
 		const resolver = new StubResolver({ damage: { [OPPONENT_MOVE]: 5, [PLAYER_MOVE]: 10 } });
-		const result = CombatTurnFixture.turnWith(resolver).resolve(
-			CombatScenarioFixture.combat(),
-			CombatScenarioFixture.declarations()
+		const result = CombatTurnBuilder.turnWith(resolver).resolve(
+			CombatBuilder.combat(),
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -44,20 +45,20 @@ describe('DuelmonCombatTurn', () => {
 			return;
 		}
 
-		expect(CombatTurnFixture.activeCombatant(secondCall.combat, OPPONENT).hp).toBe(94);
-		expect(CombatTurnFixture.activeCombatant(secondCall.combat, PLAYER).hp).toBe(99);
+		expect(CombatTurnBuilder.activeCombatant(secondCall.combat, OPPONENT).hp).toBe(94);
+		expect(CombatTurnBuilder.activeCombatant(secondCall.combat, PLAYER).hp).toBe(99);
 
 		const resolution = result.getRight().resolution;
 
-		expect(CombatTurnFixture.activeCombatant(resolution.combat, OPPONENT).hp).toBe(94);
-		expect(CombatTurnFixture.activeCombatant(resolution.combat, PLAYER).hp).toBe(94);
+		expect(CombatTurnBuilder.activeCombatant(resolution.combat, OPPONENT).hp).toBe(94);
+		expect(CombatTurnBuilder.activeCombatant(resolution.combat, PLAYER).hp).toBe(94);
 	});
 
 	it('skips an actor that is no longer standing when its action comes up', () => {
 		const resolver = new StubResolver({ damage: { [PLAYER_MOVE]: 10 } });
-		const result = CombatTurnFixture.turnWith(resolver).resolve(
-			CombatScenarioFixture.combat({ opponentHp: 5 }),
-			CombatScenarioFixture.declarations()
+		const result = CombatTurnBuilder.turnWith(resolver).resolve(
+			CombatBuilder.combat({ opponentHp: 5 }),
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -65,27 +66,27 @@ describe('DuelmonCombatTurn', () => {
 
 		const resolution = result.getRight().resolution;
 
-		expect(CombatTurnFixture.activeCombatant(resolution.combat, OPPONENT).isFainted).toBe(true);
+		expect(CombatTurnBuilder.activeCombatant(resolution.combat, OPPONENT).isFainted).toBe(true);
 		expect(resolution.events.map(event => event.sequence)).toEqual([1, 2]);
 	});
 
 	it('stops the turn after the first action completes the combat', () => {
-		const rules: readonly CombatRule[] = [DuelmonCombatMother.hpCompletionRule()];
+		const rules: readonly CombatRule[] = [DuelmonCombatBuilder.hpCompletionRule()];
 		const resolver = new StubResolver({ damage: { [PLAYER_MOVE]: 10 } });
-		const combatState = CombatTurnFixture.withMovePp(CombatScenarioFixture.combat({ opponentHp: 5 }), {
+		const combatState = CombatTurnBuilder.withMovePp(CombatBuilder.combat({ opponentHp: 5 }), {
 			[OPPONENT]: [{ current: 20, max: 20, moveId: OPPONENT_MOVE }],
 			[PLAYER]: [{ current: 20, max: 20, moveId: PLAYER_MOVE }],
 		});
-		const first = CombatTurnFixture.engineWith(
+		const first = CombatTurnBuilder.engineWith(
 			new StubResolver({ damage: { [PLAYER_MOVE]: 10 } }),
 			[PLAYER_MOVE, OPPONENT_MOVE],
 			rules
 		)
-			.resolve(combatState, CombatInputFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT))
+			.resolve(combatState, CombatInputBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT))
 			.getRight();
-		const result = CombatTurnFixture.turnWith(resolver, [PLAYER_MOVE, OPPONENT_MOVE], rules).resolve(
+		const result = CombatTurnBuilder.turnWith(resolver, [PLAYER_MOVE, OPPONENT_MOVE], rules).resolve(
 			combatState,
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -101,8 +102,8 @@ describe('DuelmonCombatTurn', () => {
 		expect(resolution.combat.toPrimitives()).toEqual(first.combat.toPrimitives());
 		expect(resolution.outcome).toEqual(CombatOutcome.victory('player'));
 		expect(resolution.outcome?.isVictory() ? resolution.outcome.winnerGroupId : undefined).toBe('player');
-		expect(CombatTurnFixture.activeCombatant(resolution.combat, OPPONENT).isFainted).toBe(true);
-		expect(CombatTurnFixture.activeCombatant(resolution.combat, PLAYER).hp).toBe(99);
+		expect(CombatTurnBuilder.activeCombatant(resolution.combat, OPPONENT).isFainted).toBe(true);
+		expect(CombatTurnBuilder.activeCombatant(resolution.combat, PLAYER).hp).toBe(99);
 		expect(CombatAccessors.movePpCurrent(resolution.combat, PLAYER, PLAYER_MOVE)).toBe(19);
 		expect(CombatAccessors.movePpCurrent(resolution.combat, OPPONENT, OPPONENT_MOVE)).toBe(20);
 		expect(resolution.events.map(event => event.type)).toEqual([
@@ -117,9 +118,9 @@ describe('DuelmonCombatTurn', () => {
 
 	it('rejects a turn over a combat that already completed without resolving anything', () => {
 		const resolver = new StubResolver({ damage: { [PLAYER_MOVE]: 10 } });
-		const combatState = CombatTurnFixture.completed(CombatScenarioFixture.combat());
+		const combatState = CombatTurnBuilder.completed(CombatBuilder.combat());
 		const before = combatState.toPrimitives();
-		const result = CombatTurnFixture.turnWith(resolver).resolve(combatState, CombatScenarioFixture.declarations());
+		const result = CombatTurnBuilder.turnWith(resolver).resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isLeft()).toBe(true);
 
@@ -135,8 +136,8 @@ describe('DuelmonCombatTurn', () => {
 
 	it('does not validate declarations after the combat completed', () => {
 		const resolver = new StubResolver();
-		const result = CombatTurnFixture.turnWith(resolver).resolve(
-			CombatTurnFixture.completed(CombatScenarioFixture.combat()),
+		const result = CombatTurnBuilder.turnWith(resolver).resolve(
+			CombatTurnBuilder.completed(CombatBuilder.combat()),
 			undefined
 		);
 
@@ -151,11 +152,11 @@ describe('DuelmonCombatTurn', () => {
 	});
 
 	it('rejects a completed combat that the engine returned without an outcome', () => {
-		const combatState = CombatScenarioFixture.combat();
+		const combatState = CombatBuilder.combat();
 		const result = new DuelmonCombatTurn(
 			CATALOG,
-			new InconsistentEngine(CombatTurnFixture.completed(combatState))
-		).resolve(combatState, CombatScenarioFixture.declarations());
+			new InconsistentEngine(CombatTurnBuilder.completed(combatState))
+		).resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isLeft()).toBe(true);
 
@@ -167,11 +168,11 @@ describe('DuelmonCombatTurn', () => {
 	});
 
 	it('rejects an engine outcome that did not complete the combat', () => {
-		const combatState = CombatScenarioFixture.combat();
+		const combatState = CombatBuilder.combat();
 		const result = new DuelmonCombatTurn(
 			CATALOG,
 			new InconsistentEngine(combatState, CombatOutcome.victory('player'))
-		).resolve(combatState, CombatScenarioFixture.declarations());
+		).resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isLeft()).toBe(true);
 
@@ -184,9 +185,9 @@ describe('DuelmonCombatTurn', () => {
 
 	it('resolves exactly the Move declared by each side and no other action', () => {
 		const resolver = new StubResolver();
-		const result = CombatTurnFixture.turnWith(resolver, [PLAYER_MOVE, OPPONENT_MOVE, 'tackle']).resolve(
-			CombatScenarioFixture.combat(),
-			CombatScenarioFixture.declarations()
+		const result = CombatTurnBuilder.turnWith(resolver, [PLAYER_MOVE, OPPONENT_MOVE, 'tackle']).resolve(
+			CombatBuilder.combat(),
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -199,9 +200,9 @@ describe('DuelmonCombatTurn', () => {
 
 	it('merges and renumbers the events of every action continuously', () => {
 		const resolver = new StubResolver();
-		const result = CombatTurnFixture.turnWith(resolver).resolve(
-			CombatScenarioFixture.combat(),
-			CombatScenarioFixture.declarations()
+		const result = CombatTurnBuilder.turnWith(resolver).resolve(
+			CombatBuilder.combat(),
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -210,18 +211,18 @@ describe('DuelmonCombatTurn', () => {
 
 	it('breaks equal speeds by the fixed combat order', () => {
 		const first = new StubResolver();
-		const firstResult = CombatTurnFixture.turnWith(first).resolve(
-			CombatScenarioFixture.combat({ opponentSpeed: 70 }),
-			CombatScenarioFixture.declarations()
+		const firstResult = CombatTurnBuilder.turnWith(first).resolve(
+			CombatBuilder.combat({ opponentSpeed: 70 }),
+			CombatBuilder.declarations()
 		);
 
 		expect(firstResult.isRight()).toBe(true);
 		expect(first.calls.map(call => call.actorId)).toEqual([PLAYER, OPPONENT]);
 
 		const reversed = new StubResolver();
-		const reversedResult = CombatTurnFixture.turnWith(reversed).resolve(
-			CombatScenarioFixture.combat({ opponentSpeed: 70, playerFirst: false }),
-			CombatScenarioFixture.declarations()
+		const reversedResult = CombatTurnBuilder.turnWith(reversed).resolve(
+			CombatBuilder.combat({ opponentSpeed: 70, playerFirst: false }),
+			CombatBuilder.declarations()
 		);
 
 		expect(reversedResult.isRight()).toBe(true);
@@ -229,13 +230,13 @@ describe('DuelmonCombatTurn', () => {
 	});
 
 	it('exposes the Speed read from the ordered state and whether a tie was broken', () => {
-		const different = CombatTurnFixture.turnWith(new StubResolver()).resolve(
-			CombatScenarioFixture.combat(),
-			CombatScenarioFixture.declarations()
+		const different = CombatTurnBuilder.turnWith(new StubResolver()).resolve(
+			CombatBuilder.combat(),
+			CombatBuilder.declarations()
 		);
-		const tied = CombatTurnFixture.turnWith(new StubResolver()).resolve(
-			CombatScenarioFixture.combat({ opponentSpeed: 70 }),
-			CombatScenarioFixture.declarations()
+		const tied = CombatTurnBuilder.turnWith(new StubResolver()).resolve(
+			CombatBuilder.combat({ opponentSpeed: 70 }),
+			CombatBuilder.declarations()
 		);
 
 		expect(different.isRight()).toBe(true);
@@ -260,9 +261,9 @@ describe('DuelmonCombatTurn', () => {
 			damage: { [PLAYER_MOVE]: 10 },
 			moveUsed: { [PLAYER_MOVE]: { damage: 7, effectiveness: 0.5 } },
 		});
-		const result = CombatTurnFixture.turnWith(resolver).resolve(
-			CombatScenarioFixture.combat(),
-			CombatScenarioFixture.declarations()
+		const result = CombatTurnBuilder.turnWith(resolver).resolve(
+			CombatBuilder.combat(),
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -275,7 +276,7 @@ describe('DuelmonCombatTurn', () => {
 		const [first] = actions;
 
 		expect(first).toMatchObject({ damage: 7, effectiveness: 0.5 });
-		expect(CombatTurnFixture.activeCombatant(resolution.combat, OPPONENT).hp).toBe(94);
+		expect(CombatTurnBuilder.activeCombatant(resolution.combat, OPPONENT).hp).toBe(94);
 		expect(resolution.events.find(event => event.type === 'move-used')?.payload).toMatchObject({
 			damage: 7,
 			effectiveness: 0.5,
@@ -284,9 +285,9 @@ describe('DuelmonCombatTurn', () => {
 
 	it('leaves damage and effectiveness absent for a missed action', () => {
 		const resolver = new StubResolver({ missedMoveIds: [PLAYER_MOVE] });
-		const result = CombatTurnFixture.turnWith(resolver).resolve(
-			CombatScenarioFixture.combat(),
-			CombatScenarioFixture.declarations()
+		const result = CombatTurnBuilder.turnWith(resolver).resolve(
+			CombatBuilder.combat(),
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -309,11 +310,11 @@ describe('DuelmonCombatTurn', () => {
 			['quick-jab', 'Move "quick-jab" has non-zero priority, which is outside Phase 1'],
 		] as const) {
 			const resolver = new StubResolver();
-			const result = CombatTurnFixture.turnWith(resolver, [PLAYER_MOVE, OPPONENT_MOVE, moveId]).resolve(
-				CombatScenarioFixture.combatWithKnownMoves(PLAYER, [moveId]),
+			const result = CombatTurnBuilder.turnWith(resolver, [PLAYER_MOVE, OPPONENT_MOVE, moveId]).resolve(
+				CombatBuilder.combatWithKnownMoves(PLAYER, [moveId]),
 				[
-					CombatInputFixture.declaration(PLAYER, moveId, OPPONENT),
-					CombatInputFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+					CombatInputBuilder.declaration(PLAYER, moveId, OPPONENT),
+					CombatInputBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 				]
 			);
 
@@ -340,11 +341,11 @@ describe('DuelmonCombatTurn', () => {
 	it('rejects a Move outside the Phase 1 content set at the turn boundary', () => {
 		for (const moveId of ['dragonrage', 'self-bash', 'seismictoss', 'thrash'] as const) {
 			const resolver = new StubResolver();
-			const combatState = CombatScenarioFixture.combatWithKnownMoves(PLAYER, [moveId]);
+			const combatState = CombatBuilder.combatWithKnownMoves(PLAYER, [moveId]);
 			const before = combatState.toPrimitives();
-			const result = CombatTurnFixture.turnWith(resolver).resolve(combatState, [
-				CombatInputFixture.declaration(PLAYER, moveId, OPPONENT),
-				CombatInputFixture.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+			const result = CombatTurnBuilder.turnWith(resolver).resolve(combatState, [
+				CombatInputBuilder.declaration(PLAYER, moveId, OPPONENT),
+				CombatInputBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 			]);
 
 			expect(result.isLeft()).toBe(true);
@@ -371,10 +372,10 @@ describe('DuelmonCombatTurn', () => {
 
 	it('does not resolve anything or consume randomness when a declaration is invalid', () => {
 		const resolver = new StubResolver();
-		const combatState = CombatScenarioFixture.combat();
+		const combatState = CombatBuilder.combat();
 		const before = combatState.toPrimitives();
-		const result = CombatTurnFixture.turnWith(resolver).resolve(combatState, [
-			CombatInputFixture.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
+		const result = CombatTurnBuilder.turnWith(resolver).resolve(combatState, [
+			CombatInputBuilder.declaration(PLAYER, PLAYER_MOVE, OPPONENT),
 		]);
 
 		expect(result.isLeft()).toBe(true);
@@ -385,9 +386,9 @@ describe('DuelmonCombatTurn', () => {
 
 	it('returns the engine failures instead of a partial resolution', () => {
 		const resolver = new StubResolver({ rejectedMoveIds: [OPPONENT_MOVE] });
-		const combatState = CombatScenarioFixture.combat();
+		const combatState = CombatBuilder.combat();
 		const before = combatState.toPrimitives();
-		const result = CombatTurnFixture.turnWith(resolver).resolve(combatState, CombatScenarioFixture.declarations());
+		const result = CombatTurnBuilder.turnWith(resolver).resolve(combatState, CombatBuilder.declarations());
 
 		expect(result.isLeft()).toBe(true);
 
@@ -400,11 +401,11 @@ describe('DuelmonCombatTurn', () => {
 	});
 
 	it('does not change the input combat', () => {
-		const combatState = CombatScenarioFixture.combat();
+		const combatState = CombatBuilder.combat();
 		const before = combatState.toPrimitives();
-		const result = CombatTurnFixture.turnWith(new StubResolver({ damage: { [PLAYER_MOVE]: 10 } })).resolve(
+		const result = CombatTurnBuilder.turnWith(new StubResolver({ damage: { [PLAYER_MOVE]: 10 } })).resolve(
 			combatState,
-			CombatScenarioFixture.declarations()
+			CombatBuilder.declarations()
 		);
 
 		expect(result.isRight()).toBe(true);

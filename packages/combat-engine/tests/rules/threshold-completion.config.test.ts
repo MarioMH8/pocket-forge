@@ -8,14 +8,14 @@ import { describe, expect, it } from 'bun:test';
 
 import {
 	ATTRIBUTE_DEFINITIONS,
-	CompletionConfigFixture,
+	CompletionConfigBuilder,
 	DEFAULT_COMPLETION_ATTRIBUTES,
-} from '../support/fixtures/rules.fixtures';
+} from '../support/builders/rules.builders';
 
 describe('ThresholdCompletionConfig.create', () => {
 	it('accepts a complete configuration and ignores non-completion attributes', () => {
 		const result = ThresholdCompletionConfig.create(
-			CompletionConfigFixture.attributes({ 'unrelated.key': 'ignored' })
+			CompletionConfigBuilder.attributes({ 'unrelated.key': 'ignored' })
 		);
 
 		expect(result.isRight()).toBe(true);
@@ -29,7 +29,7 @@ describe('ThresholdCompletionConfig.create', () => {
 
 	it('rejects a missing attribute key', () => {
 		const result = ThresholdCompletionConfig.create(
-			CompletionConfigFixture.without(COMPLETION_CONFIG_KEYS.attributeKey)
+			CompletionConfigBuilder.without(COMPLETION_CONFIG_KEYS.attributeKey)
 		);
 
 		expect(result.isLeft()).toBe(true);
@@ -39,7 +39,7 @@ describe('ThresholdCompletionConfig.create', () => {
 
 	it('rejects a missing comparison', () => {
 		const result = ThresholdCompletionConfig.create(
-			CompletionConfigFixture.without(COMPLETION_CONFIG_KEYS.comparison)
+			CompletionConfigBuilder.without(COMPLETION_CONFIG_KEYS.comparison)
 		);
 
 		expect(result.isLeft()).toBe(true);
@@ -49,7 +49,7 @@ describe('ThresholdCompletionConfig.create', () => {
 
 	it('rejects a missing threshold', () => {
 		const result = ThresholdCompletionConfig.create(
-			CompletionConfigFixture.without(COMPLETION_CONFIG_KEYS.threshold)
+			CompletionConfigBuilder.without(COMPLETION_CONFIG_KEYS.threshold)
 		);
 
 		expect(result.isLeft()).toBe(true);
@@ -59,7 +59,7 @@ describe('ThresholdCompletionConfig.create', () => {
 
 	it('rejects a missing winner policy', () => {
 		const result = ThresholdCompletionConfig.create(
-			CompletionConfigFixture.without(COMPLETION_CONFIG_KEYS.winnerPolicy)
+			CompletionConfigBuilder.without(COMPLETION_CONFIG_KEYS.winnerPolicy)
 		);
 
 		expect(result.isLeft()).toBe(true);
@@ -69,7 +69,7 @@ describe('ThresholdCompletionConfig.create', () => {
 
 	it('rejects an invalid comparison', () => {
 		const result = ThresholdCompletionConfig.create(
-			CompletionConfigFixture.attributes({ [COMPLETION_CONFIG_KEYS.comparison]: 'eq' })
+			CompletionConfigBuilder.attributes({ [COMPLETION_CONFIG_KEYS.comparison]: 'eq' })
 		);
 
 		expect(result.isLeft()).toBe(true);
@@ -79,7 +79,7 @@ describe('ThresholdCompletionConfig.create', () => {
 
 	it('rejects an invalid winner policy', () => {
 		const result = ThresholdCompletionConfig.create(
-			CompletionConfigFixture.attributes({ [COMPLETION_CONFIG_KEYS.winnerPolicy]: 'first-group' })
+			CompletionConfigBuilder.attributes({ [COMPLETION_CONFIG_KEYS.winnerPolicy]: 'first-group' })
 		);
 
 		expect(result.isLeft()).toBe(true);
@@ -89,7 +89,7 @@ describe('ThresholdCompletionConfig.create', () => {
 
 	it('rejects an infinite threshold', () => {
 		const result = ThresholdCompletionConfig.create(
-			CompletionConfigFixture.attributes({ [COMPLETION_CONFIG_KEYS.threshold]: Infinity })
+			CompletionConfigBuilder.attributes({ [COMPLETION_CONFIG_KEYS.threshold]: Infinity })
 		);
 
 		expect(result.isLeft()).toBe(true);
@@ -99,7 +99,7 @@ describe('ThresholdCompletionConfig.create', () => {
 
 	it('rejects a NaN threshold', () => {
 		const result = ThresholdCompletionConfig.create(
-			CompletionConfigFixture.attributes({ [COMPLETION_CONFIG_KEYS.threshold]: NaN })
+			CompletionConfigBuilder.attributes({ [COMPLETION_CONFIG_KEYS.threshold]: NaN })
 		);
 
 		expect(result.isLeft()).toBe(true);
@@ -139,7 +139,7 @@ describe('ThresholdCombatCompletionRule.create', () => {
 
 	it('rejects an unknown observed attribute key', () => {
 		const result = ThresholdCombatCompletionRule.create(
-			{ attributes: CompletionConfigFixture.attributes({ [COMPLETION_CONFIG_KEYS.attributeKey]: 'unknown' }) },
+			{ attributes: CompletionConfigBuilder.attributes({ [COMPLETION_CONFIG_KEYS.attributeKey]: 'unknown' }) },
 			COMPLETION_CONFIG_DEFINITIONS,
 			ATTRIBUTE_DEFINITIONS
 		);
@@ -151,7 +151,7 @@ describe('ThresholdCombatCompletionRule.create', () => {
 
 	it('rejects a non-numeric observed attribute definition', () => {
 		const result = ThresholdCombatCompletionRule.create(
-			{ attributes: CompletionConfigFixture.attributes({ [COMPLETION_CONFIG_KEYS.attributeKey]: 'banner' }) },
+			{ attributes: CompletionConfigBuilder.attributes({ [COMPLETION_CONFIG_KEYS.attributeKey]: 'banner' }) },
 			COMPLETION_CONFIG_DEFINITIONS,
 			ATTRIBUTE_DEFINITIONS
 		);

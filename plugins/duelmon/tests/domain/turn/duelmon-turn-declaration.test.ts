@@ -1,8 +1,8 @@
 import { DuelmonCombatInput, DuelmonTarget, DuelmonTurnDeclaration } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { TurnDeclarationFixture } from '../../support/fixtures/turn-declaration.fixtures';
+import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders';
+import { TurnDeclarationBuilder } from '../../support/builders/turn-declaration.builders';
 
 const ACTOR_ID = 'combatant-a';
 const TARGET_ID = 'combatant-b';
@@ -10,7 +10,7 @@ const THIRD_ID = 'combatant-c';
 
 describe('DuelmonTurnDeclaration', () => {
 	it('returns the validated actor, Move, target, and write path', () => {
-		const result = TurnDeclarationFixture.validate(DuelmonCombatMother.useMoveCombat());
+		const result = TurnDeclarationBuilder.validate(DuelmonCombatBuilder.useMoveCombat());
 
 		expect(result.isRight()).toBe(true);
 
@@ -24,8 +24,8 @@ describe('DuelmonTurnDeclaration', () => {
 	});
 
 	it('rejects a target from the actor group', () => {
-		const result = TurnDeclarationFixture.validate(
-			DuelmonCombatMother.useMoveCombat(),
+		const result = TurnDeclarationBuilder.validate(
+			DuelmonCombatBuilder.useMoveCombat(),
 			ACTOR_ID,
 			'ember-burst',
 			ACTOR_ID
@@ -37,8 +37,8 @@ describe('DuelmonTurnDeclaration', () => {
 	});
 
 	it('rejects an active target from a third group', () => {
-		const result = TurnDeclarationFixture.validate(
-			TurnDeclarationFixture.combatWithThirdGroup(),
+		const result = TurnDeclarationBuilder.validate(
+			TurnDeclarationBuilder.combatWithThirdGroup(),
 			ACTOR_ID,
 			'ember-burst',
 			THIRD_ID
@@ -51,8 +51,8 @@ describe('DuelmonTurnDeclaration', () => {
 
 	it('rejects a non-combatant target scope', () => {
 		const result = DuelmonTurnDeclaration.validate(
-			DuelmonCombatMother.catalog(),
-			DuelmonCombatMother.useMoveCombat(),
+			DuelmonCombatBuilder.catalog(),
+			DuelmonCombatBuilder.useMoveCombat(),
 			DuelmonCombatInput.create(ACTOR_ID, 'ember-burst', DuelmonTarget.create('combat'))
 		);
 

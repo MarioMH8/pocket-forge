@@ -1,23 +1,23 @@
 import { Combat } from '@pocket-forge/combat/domain';
 import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import { DuelmonCombatStart, Phase1MoveConstraints } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
 import EitherAssertions from '../../support/assertions/either.assertions';
-import { CombatStartContentFixture } from '../../support/fixtures/combat-start.fixtures';
+import { CombatStartContentBuilder } from '../../support/builders/combat-start.builders';
+import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 
 describe('DuelmonCombatStart.fromContent', () => {
 	it('builds the initial state from valid content', () => {
-		const result = CombatStartContentFixture.start(DuelmonCombatStartMother.request());
+		const result = CombatStartContentBuilder.start(DuelmonCombatStartBuilder.request());
 
 		expect(result.isRight()).toBe(true);
-		expect(result.getRight().toPrimitives()).toEqual(DuelmonCombatStartMother.primitives());
+		expect(result.getRight().toPrimitives()).toEqual(DuelmonCombatStartBuilder.primitives());
 	});
 
 	it('assigns the Phase 1 level to every combatant', () => {
-		const combat = CombatStartContentFixture.start(DuelmonCombatStartMother.request()).getRight();
+		const combat = CombatStartContentBuilder.start(DuelmonCombatStartBuilder.request()).getRight();
 
 		expect(combat.groups.map(groupEntry => groupEntry.combatants[0]?.attributes.toPrimitives()['level'])).toEqual([
 			50, 50,
@@ -25,15 +25,15 @@ describe('DuelmonCombatStart.fromContent', () => {
 	});
 
 	it('produces the same state twice and survives a round trip', () => {
-		const first = CombatStartContentFixture.start(DuelmonCombatStartMother.request()).getRight().toPrimitives();
-		const second = CombatStartContentFixture.start(DuelmonCombatStartMother.request()).getRight().toPrimitives();
+		const first = CombatStartContentBuilder.start(DuelmonCombatStartBuilder.request()).getRight().toPrimitives();
+		const second = CombatStartContentBuilder.start(DuelmonCombatStartBuilder.request()).getRight().toPrimitives();
 
 		expect(second).toEqual(first);
 		expect(Combat.fromPrimitives(first).toPrimitives()).toEqual(first);
 	});
 
 	it('only carries Phase 1 battle attributes', () => {
-		const primitives = CombatStartContentFixture.start(DuelmonCombatStartMother.request())
+		const primitives = CombatStartContentBuilder.start(DuelmonCombatStartBuilder.request())
 			.getRight()
 			.toPrimitives();
 
@@ -53,7 +53,7 @@ describe('DuelmonCombatStart.fromContent', () => {
 	});
 
 	it('uses the request seed for the random state', () => {
-		const primitives = CombatStartContentFixture.start(DuelmonCombatStartMother.request({ seed: 7 }))
+		const primitives = CombatStartContentBuilder.start(DuelmonCombatStartBuilder.request({ seed: 7 }))
 			.getRight()
 			.toPrimitives();
 
@@ -61,22 +61,22 @@ describe('DuelmonCombatStart.fromContent', () => {
 	});
 
 	it('rejects unknown species', () => {
-		const request = CombatStartContentFixture.valid();
+		const request = CombatStartContentBuilder.valid();
 
-		CombatStartContentFixture.combatant(request, 0).speciesId = 'missing';
+		CombatStartContentBuilder.combatant(request, 0).speciesId = 'missing';
 
-		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentFixture.start(request)), {
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)), {
 			path: 'groups.0.combatants.0.creature.species.id',
 			reason: 'unknown-species',
 		});
 	});
 
 	it('rejects unknown moves', () => {
-		const request = CombatStartContentFixture.valid();
+		const request = CombatStartContentBuilder.valid();
 
-		CombatStartContentFixture.combatant(request, 0).moveIds = ['tackle', 'missing'];
+		CombatStartContentBuilder.combatant(request, 0).moveIds = ['tackle', 'missing'];
 
-		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentFixture.start(request)), {
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)), {
 			path: 'groups.0.combatants.0.creature.moves.1',
 			reason: 'unknown-move',
 		});
@@ -96,11 +96,11 @@ describe('DuelmonCombatStart.fromContent', () => {
 			'self-bash',
 			'thrash',
 		] as const) {
-			const request = CombatStartContentFixture.valid();
+			const request = CombatStartContentBuilder.valid();
 
-			CombatStartContentFixture.combatant(request, 0).moveIds = [moveId];
+			CombatStartContentBuilder.combatant(request, 0).moveIds = [moveId];
 
-			EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentFixture.start(request)), {
+			EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)), {
 				path: 'groups.0.combatants.0.creature.moves.0',
 				reason: 'unsupported-move',
 			});
@@ -108,13 +108,13 @@ describe('DuelmonCombatStart.fromContent', () => {
 	});
 
 	it('rejects duplicated creature ids without creating a partial combat', () => {
-		const request = CombatStartContentFixture.valid();
-		const first = CombatStartContentFixture.combatant(request, 0);
-		const second = CombatStartContentFixture.combatant(request, 1);
+		const request = CombatStartContentBuilder.valid();
+		const first = CombatStartContentBuilder.combatant(request, 0);
+		const second = CombatStartContentBuilder.combatant(request, 1);
 
 		second.creatureId = first.creatureId;
 
-		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentFixture.start(request)), {
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)), {
 			path: 'groups.1.combatants.0.creature.id',
 			reason: 'duplicate-id',
 		});
@@ -136,11 +136,11 @@ describe('DuelmonCombatStart.fromContent', () => {
 		const catalog = DuelmonCatalog.fromDataset(
 			DuelmonDatasetMother.create({ moves: [...DuelmonDatasetMother.moves(), charge] })
 		).getRight();
-		const request = CombatStartContentFixture.valid();
+		const request = CombatStartContentBuilder.valid();
 
-		CombatStartContentFixture.combatant(request, 0).moveIds = ['solar-beam'];
+		CombatStartContentBuilder.combatant(request, 0).moveIds = ['solar-beam'];
 
-		const result = DuelmonCombatStart.fromContent(request, catalog, DuelmonCombatStartMother.DEFINITIONS);
+		const result = DuelmonCombatStart.fromContent(request, catalog, DuelmonCombatStartBuilder.DEFINITIONS);
 
 		expect(result.isLeft()).toBe(true);
 
@@ -152,66 +152,66 @@ describe('DuelmonCombatStart.fromContent', () => {
 	});
 
 	it('rejects a missing loadout', () => {
-		const request = CombatStartContentFixture.valid();
+		const request = CombatStartContentBuilder.valid();
 
-		CombatStartContentFixture.combatant(request, 0).moveIds = [];
+		CombatStartContentBuilder.combatant(request, 0).moveIds = [];
 
-		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentFixture.start(request)), {
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)), {
 			path: 'groups.0.combatants.0.creature.moves',
 			reason: 'missing-moves',
 		});
 	});
 
 	it('rejects a malformed request', () => {
-		const request = CombatStartContentFixture.valid();
+		const request = CombatStartContentBuilder.valid();
 
 		request.seed = 1.5;
-		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentFixture.start(request)), {
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)), {
 			path: 'seed',
 			reason: 'invalid-request',
 		});
 
-		CombatStartContentFixture.combatant(request, 0).speciesId = '';
-		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentFixture.start(request)), {
+		CombatStartContentBuilder.combatant(request, 0).speciesId = '';
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)), {
 			path: 'groups.0.combatants.0.speciesId',
 			reason: 'invalid-request',
 		});
 	});
 
 	it('aggregates every content failure', () => {
-		const request = CombatStartContentFixture.valid();
+		const request = CombatStartContentBuilder.valid();
 
-		CombatStartContentFixture.combatant(request, 0).speciesId = 'missing-species';
-		CombatStartContentFixture.combatant(request, 1).moveIds = ['tackle', 'missing-move'];
+		CombatStartContentBuilder.combatant(request, 0).speciesId = 'missing-species';
+		CombatStartContentBuilder.combatant(request, 1).moveIds = ['tackle', 'missing-move'];
 
-		expect(EitherAssertions.errorsOf(CombatStartContentFixture.start(request)).length).toBeGreaterThanOrEqual(2);
+		expect(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)).length).toBeGreaterThanOrEqual(2);
 	});
 
 	it('rejects a request without exactly two groups', () => {
-		const request = CombatStartContentFixture.valid();
+		const request = CombatStartContentBuilder.valid();
 
 		request.groups.splice(1);
 
-		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentFixture.start(request)), {
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)), {
 			path: 'groups',
 			reason: 'invalid-group-count',
 		});
 	});
 
 	it('rejects a request with more than one active combatant', () => {
-		const request = CombatStartContentFixture.valid();
+		const request = CombatStartContentBuilder.valid();
 
-		CombatStartContentFixture.group(request, 0).activeCombatantIds.push('other');
+		CombatStartContentBuilder.group(request, 0).activeCombatantIds.push('other');
 
-		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentFixture.start(request)), {
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)), {
 			path: 'groups.0.attributes.activeCombatantIds',
 			reason: 'invalid-active-combatant',
 		});
 	});
 
 	it('aggregates structural request errors with content errors', () => {
-		const request = CombatStartContentFixture.valid();
-		const extraGroup = structuredClone(CombatStartContentFixture.group(request, 1));
+		const request = CombatStartContentBuilder.valid();
+		const extraGroup = structuredClone(CombatStartContentBuilder.group(request, 1));
 
 		extraGroup.id = 'extra';
 		extraGroup.activeCombatantIds = ['extra-combatant'];
@@ -224,9 +224,9 @@ describe('DuelmonCombatStart.fromContent', () => {
 
 		extraCombatant.id = 'extra-combatant';
 		request.groups.push(extraGroup);
-		CombatStartContentFixture.combatant(request, 0).moveIds = ['ember-burst', 'missing'];
+		CombatStartContentBuilder.combatant(request, 0).moveIds = ['ember-burst', 'missing'];
 
-		const errors = EitherAssertions.errorsOf(CombatStartContentFixture.start(request));
+		const errors = EitherAssertions.errorsOf(CombatStartContentBuilder.start(request));
 
 		EitherAssertions.expectError(errors, { path: 'groups', reason: 'invalid-group-count' });
 		EitherAssertions.expectError(errors, {
@@ -237,7 +237,7 @@ describe('DuelmonCombatStart.fromContent', () => {
 });
 
 describe('Phase 1 minimum content set', () => {
-	const catalog = DuelmonCombatStartMother.catalog();
+	const catalog = DuelmonCombatStartBuilder.catalog();
 	const SPECIES_IDS = ['aquafin', 'emberling', 'sprout'] as const;
 	const MOVE_IDS = ['aqua-burst', 'ember-burst', 'leaf-lash', 'shade', 'tackle'] as const;
 	const LOADOUTS = {
@@ -247,14 +247,14 @@ describe('Phase 1 minimum content set', () => {
 	} as const;
 
 	it('provides three creatures with distinct types', () => {
-		const types = SPECIES_IDS.flatMap(id => CombatStartContentFixture.speciesView(id).types);
+		const types = SPECIES_IDS.flatMap(id => CombatStartContentBuilder.speciesView(id).types);
 
 		expect(SPECIES_IDS).toHaveLength(3);
 		expect(new Set(types).size).toBeGreaterThanOrEqual(2);
 	});
 
 	it('provides four to six simple moves with physical and special categories', () => {
-		const moves = MOVE_IDS.map(id => CombatStartContentFixture.moveView(id));
+		const moves = MOVE_IDS.map(id => CombatStartContentBuilder.moveView(id));
 
 		expect(moves.length).toBeGreaterThanOrEqual(4);
 		expect(moves.length).toBeLessThanOrEqual(6);

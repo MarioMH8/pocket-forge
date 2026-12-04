@@ -1,21 +1,21 @@
 import { DuelmonCombat, DuelmonCombatHistory, DuelmonCombatReport } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { CombatStartContentFixture, CombatStartFixture } from '../support/fixtures/combat-start.fixtures';
+import { CombatStartBuilder, CombatStartContentBuilder } from '../support/builders/combat-start.builders';
 
 const PHASE_1_ATTRIBUTE_KEYS = ['attack', 'defense', 'hp', 'level', 'maxHp', 'special', 'speed'];
 
 describe('Phase 1 combat start product scenarios', () => {
 	it('starts a valid one-on-one combat with two minimum-set creatures', () => {
-		const combat = DuelmonCombat.fromCombat(CombatStartFixture.started());
+		const combat = DuelmonCombat.fromCombat(CombatStartBuilder.started());
 
 		expect(combat.id).toBe('combat-1');
 		expect(combat.groups().map(combatGroup => combatGroup.id)).toEqual(['player', 'opponent']);
 
-		const player = CombatStartFixture.requireGroup(combat, 'player');
-		const opponent = CombatStartFixture.requireGroup(combat, 'opponent');
-		const playerCombatant = CombatStartFixture.requireActiveCombatant(player);
-		const opponentCombatant = CombatStartFixture.requireActiveCombatant(opponent);
+		const player = CombatStartBuilder.requireGroup(combat, 'player');
+		const opponent = CombatStartBuilder.requireGroup(combat, 'opponent');
+		const playerCombatant = CombatStartBuilder.requireActiveCombatant(player);
+		const opponentCombatant = CombatStartBuilder.requireActiveCombatant(opponent);
 
 		expect(player.activeCombatantIds).toEqual(['player-emberling']);
 		expect(opponent.activeCombatantIds).toEqual(['opponent-aquafin']);
@@ -34,7 +34,7 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('renders the started state as readable text', () => {
-		const text = DuelmonCombatReport.fromCombat(CombatStartFixture.started()).toString();
+		const text = DuelmonCombatReport.fromCombat(CombatStartBuilder.started()).toString();
 
 		expect(text).toContain('player-emberling (emberling) [Fire] HP 99/99');
 		expect(text).toContain('opponent-aquafin (aquafin) [Water] HP 104/104');
@@ -44,11 +44,11 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('rejects incomplete content with a clear message and no combat', () => {
-		const request = CombatStartFixture.validRequest();
+		const request = CombatStartBuilder.validRequest();
 
-		CombatStartContentFixture.combatant(request, 0).moveIds = ['ember-burst', 'missing'];
+		CombatStartContentBuilder.combatant(request, 0).moveIds = ['ember-burst', 'missing'];
 
-		const result = CombatStartFixture.fromContent(request);
+		const result = CombatStartBuilder.fromContent(request);
 
 		expect(result.isLeft()).toBe(true);
 
@@ -60,11 +60,11 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('rejects a loadout without moves', () => {
-		const request = CombatStartFixture.validRequest();
+		const request = CombatStartBuilder.validRequest();
 
-		CombatStartContentFixture.combatant(request, 0).moveIds = [];
+		CombatStartContentBuilder.combatant(request, 0).moveIds = [];
 
-		const result = CombatStartFixture.fromContent(request);
+		const result = CombatStartBuilder.fromContent(request);
 
 		expect(result.isLeft()).toBe(true);
 
@@ -81,11 +81,11 @@ describe('Phase 1 combat start product scenarios', () => {
 			['flare', 'secondary effect'],
 			['quick-jab', 'priority'],
 		] as const) {
-			const request = CombatStartFixture.validRequest();
+			const request = CombatStartBuilder.validRequest();
 
-			CombatStartContentFixture.combatant(request, 0).moveIds = [moveId];
+			CombatStartContentBuilder.combatant(request, 0).moveIds = [moveId];
 
-			const result = CombatStartFixture.fromContent(request);
+			const result = CombatStartBuilder.fromContent(request);
 
 			expect(result.isLeft()).toBe(true);
 
@@ -100,7 +100,7 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('exposes only the Phase 1 state surface', () => {
-		const combat = DuelmonCombat.fromCombat(CombatStartFixture.started());
+		const combat = DuelmonCombat.fromCombat(CombatStartBuilder.started());
 		const combatants = combat.groups().flatMap(combatGroup => combatGroup.combatants());
 
 		expect(combatants).toHaveLength(2);
@@ -129,7 +129,7 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('does not expose information outside Phase 1 in the readable text', () => {
-		const combat = CombatStartFixture.started();
+		const combat = CombatStartBuilder.started();
 		const text = DuelmonCombatReport.fromCombat(combat).toString();
 		const historyText = DuelmonCombatHistory.start(combat).entries()[0]?.text;
 
@@ -140,7 +140,7 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('records the start in the history from the same combat', () => {
-		const combat = CombatStartFixture.started();
+		const combat = CombatStartBuilder.started();
 		const history = DuelmonCombatHistory.start(combat);
 		const entries = history.entries();
 

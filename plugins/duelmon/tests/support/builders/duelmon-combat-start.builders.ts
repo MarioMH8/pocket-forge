@@ -28,14 +28,14 @@ const AQUAFIN_ATTRIBUTES: AttributeValues = {
 };
 
 /**
- * Object Mother for the initial combat start contract.
+ * Scenario builder for the initial combat start contract.
  *
  * The default starting point is a Phase 1 demo: emberling on the player side
  * and aquafin on the opponent side, both at level 50 with a fixed seed. The
  * expected primitives pin the derived Gen 1 battle stats while the embedded
- * species and move snapshots come from the dataset fixture catalog.
+ * species and move snapshots come from the dataset catalog.
  */
-export default class DuelmonCombatStartMother {
+export default class DuelmonCombatStartBuilder {
 	/**
 	 * Definitions that govern the initial combat state.
 	 */
@@ -47,7 +47,7 @@ export default class DuelmonCombatStartMother {
 	private static catalogCache: DuelmonCatalog | undefined;
 
 	/**
-	 * Returns the catalog built from the dataset fixture.
+	 * Returns the catalog built from the dataset.
 	 *
 	 * @returns The validated Duelmon catalog.
 	 */
@@ -58,7 +58,7 @@ export default class DuelmonCombatStartMother {
 	}
 
 	/**
-	 * Builds the expected initial combat from the fixture primitives.
+	 * Builds the expected initial combat from the start primitives.
 	 *
 	 * @param overrides - Combat primitive fields to replace.
 	 * @returns The initial combat.
@@ -71,7 +71,7 @@ export default class DuelmonCombatStartMother {
 	 * Builds one creature snapshot from catalog content.
 	 *
 	 * @param id - Creature instance identifier.
-	 * @param speciesId - Species identifier from the dataset fixture.
+	 * @param speciesId - Species identifier from the dataset.
 	 * @param moveIds - Loadout move identifiers.
 	 * @returns Creature primitives with embedded species and moves.
 	 */
@@ -80,14 +80,14 @@ export default class DuelmonCombatStartMother {
 		const species = catalog.findSpecies(speciesId);
 
 		if (!species) {
-			throw new Error(`Missing fixture species "${speciesId}"`);
+			throw new Error(`Missing catalog species "${speciesId}"`);
 		}
 
 		const moves = moveIds.map(moveId => {
 			const move = catalog.findMove(moveId);
 
 			if (!move) {
-				throw new Error(`Missing fixture move "${moveId}"`);
+				throw new Error(`Missing catalog move "${moveId}"`);
 			}
 
 			return move.toPrimitives();
