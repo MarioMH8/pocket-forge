@@ -1,5 +1,5 @@
 import type { DuelmonSpecies, ShowdownTables } from '@pocket-forge/duelmon-dataset';
-import { DuelmonDatasetBuilder, DuelmonTypes } from '@pocket-forge/duelmon-dataset';
+import { DuelmonDatasetBuilder, DuelmonGen1Normalizer, DuelmonTypes } from '@pocket-forge/duelmon-dataset';
 import { describe, expect, it } from 'bun:test';
 
 const EXCLUDED_ATTACK_TYPES = ['Dark', 'Steel', 'Fairy', 'Stellar'] as const;
@@ -339,5 +339,30 @@ describe('DuelmonDatasetBuilder.build', () => {
 		expect(() => DuelmonDatasetBuilder.build({ commit: ' ', tables: DatasetFixture.tables() })).toThrow(
 			'Showdown commit'
 		);
+	});
+});
+
+describe('DuelmonGen1Normalizer.moveTarget', () => {
+	it('maps every raw Showdown target to the neutral vocabulary', () => {
+		const cases = [
+			['all', 'allOpponents'],
+			['allAdjacent', 'allAdjacent'],
+			['allAdjacentFoes', 'allOpponents'],
+			['allySide', 'ownSide'],
+			['allyTeam', 'ownSide'],
+			['any', 'anyOpponent'],
+			['normal', 'singleOpponent'],
+			['randomNormal', 'randomOpponent'],
+			['scripted', 'scripted'],
+			['self', 'self'],
+		] as const;
+
+		for (const [raw, expected] of cases) {
+			expect(DuelmonGen1Normalizer.moveTarget(raw)).toBe(expected);
+		}
+	});
+
+	it('rejects an unknown raw target', () => {
+		expect(() => DuelmonGen1Normalizer.moveTarget('unknown')).toThrow('Unknown Duelmon move target "unknown"');
 	});
 });

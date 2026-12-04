@@ -1,7 +1,7 @@
 import Either from '@hexadrop/either';
 import type { AttributeDefinition, AttributeValues } from '@pocket-forge/attribute/domain';
 import type { DuelmonMove, DuelmonMoveSecondary, DuelmonSpecies } from '@pocket-forge/duelmon-dataset';
-import { DuelmonTypes } from '@pocket-forge/duelmon-dataset';
+import { DuelmonGen1Normalizer, DuelmonTypes } from '@pocket-forge/duelmon-dataset';
 import { Move } from '@pocket-forge/move/domain';
 import { Species } from '@pocket-forge/species/domain';
 
@@ -64,6 +64,7 @@ class DuelmonCatalogMapper {
 				power: entry.power,
 				pp: entry.pp,
 				priority: entry.priority,
+				target: DuelmonGen1Normalizer.moveTarget(entry.target),
 				type: entry.type,
 				...(entry.status !== undefined && { status: entry.status }),
 				...(entry.volatileStatus !== undefined && { volatileStatus: entry.volatileStatus }),

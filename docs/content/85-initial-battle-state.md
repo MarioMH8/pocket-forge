@@ -194,6 +194,7 @@ the state #86 must reproduce and the fixture #89 can use.
                   "power": 40,
                   "pp": 25,
                   "priority": 0,
+                  "target": "singleOpponent",
                   "type": "Fire"
                 },
                 "id": "ember-burst"
@@ -206,6 +207,7 @@ the state #86 must reproduce and the fixture #89 can use.
                   "power": 35,
                   "pp": 35,
                   "priority": 0,
+                  "target": "singleOpponent",
                   "type": "Normal"
                 },
                 "id": "tackle"
@@ -257,6 +259,7 @@ the state #86 must reproduce and the fixture #89 can use.
                   "power": 40,
                   "pp": 25,
                   "priority": 0,
+                  "target": "singleOpponent",
                   "type": "Water"
                 },
                 "id": "aqua-burst"
@@ -269,6 +272,7 @@ the state #86 must reproduce and the fixture #89 can use.
                   "power": 35,
                   "pp": 35,
                   "priority": 0,
+                  "target": "singleOpponent",
                   "type": "Normal"
                 },
                 "id": "tackle"

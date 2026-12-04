@@ -324,9 +324,18 @@ class DuelmonCombatStart {
 
 		const groupIds = new Set<string>();
 		const combatantIds = new Set<string>();
+		const creatureIds = new Set<string>();
 
 		for (const [groupIndex, group] of groups.entries()) {
-			this.validateGroup(group, `groups.${String(groupIndex)}`, definitions, groupIds, combatantIds, errors);
+			this.validateGroup(
+				group,
+				`groups.${String(groupIndex)}`,
+				definitions,
+				groupIds,
+				combatantIds,
+				creatureIds,
+				errors
+			);
 		}
 
 		return errors;
@@ -444,6 +453,7 @@ class DuelmonCombatStart {
 		path: string,
 		definitions: DuelmonCombatStartDefinitions,
 		combatantIds: Set<string>,
+		creatureIds: Set<string>,
 		errors: DuelmonCombatStartError[]
 	): void {
 		if (!DuelmonRecord.isRecord(combatant)) {
@@ -481,10 +491,15 @@ class DuelmonCombatStart {
 			errors
 		);
 		this.validateHp(combatant['attributes'], `${path}.attributes`, errors);
-		this.validateCreature(combatant['creature'], `${path}.creature`, errors);
+		this.validateCreature(combatant['creature'], `${path}.creature`, creatureIds, errors);
 	}
 
-	private static validateCreature(creature: unknown, path: string, errors: DuelmonCombatStartError[]): void {
+	private static validateCreature(
+		creature: unknown,
+		path: string,
+		creatureIds: Set<string>,
+		errors: DuelmonCombatStartError[]
+	): void {
 		if (!DuelmonRecord.isRecord(creature)) {
 			errors.push(
 				new DuelmonCombatStartError(
@@ -498,8 +513,14 @@ class DuelmonCombatStart {
 			return;
 		}
 
-		if (!this.isNonEmptyString(creature['id'])) {
+		const id = creature['id'];
+
+		if (!this.isNonEmptyString(id)) {
 			errors.push(new DuelmonCombatStartError('missing-id', 'Creature id is required', `${path}.id`));
+		} else if (creatureIds.has(id)) {
+			errors.push(new DuelmonCombatStartError('duplicate-id', `Duplicated creature id: ${id}`, `${path}.id`));
+		} else {
+			creatureIds.add(id);
 		}
 
 		this.validateEmptyAttributes(creature['attributes'], `${path}.attributes`, 'Creature', errors);
@@ -584,6 +605,7 @@ class DuelmonCombatStart {
 		definitions: DuelmonCombatStartDefinitions,
 		groupIds: Set<string>,
 		combatantIds: Set<string>,
+		creatureIds: Set<string>,
 		errors: DuelmonCombatStartError[]
 	): void {
 		if (!DuelmonRecord.isRecord(group)) {
@@ -642,6 +664,7 @@ class DuelmonCombatStart {
 				`${path}.combatants.${String(combatantIndex)}`,
 				definitions,
 				combatantIds,
+				creatureIds,
 				errors
 			);
 		}

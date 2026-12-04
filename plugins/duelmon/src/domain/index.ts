@@ -49,6 +49,7 @@ export type {
 	DuelmonBoost,
 	DuelmonFlag,
 	DuelmonMoveAttributes,
+	DuelmonMoveTarget,
 	DuelmonSecondaryEffect,
 	DuelmonSecondaryEffectSelf,
 } from './move/duelmon-move';

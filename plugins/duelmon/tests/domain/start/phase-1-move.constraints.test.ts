@@ -23,7 +23,7 @@ class MoveFixture {
 	static move(overrides: AttributeValues = {}): DuelmonMove {
 		return DuelmonMove.fromMove(
 			MoveEntity.create(
-				'test-move',
+				'tackle',
 				{
 					accuracy: 100,
 					alwaysHits: true,
@@ -31,6 +31,7 @@ class MoveFixture {
 					power: 40,
 					pp: 35,
 					priority: 0,
+					target: 'singleOpponent',
 					type: 'Normal',
 					...overrides,
 				},
@@ -112,6 +113,29 @@ describe('Phase1MoveConstraints', () => {
 				Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ flags: [{ name: flag, value: 1 }] }))
 			).toContain(flag);
 		}
+	});
+
+	it('rejects moves outside the Phase 1 content set even when their shape is supported', () => {
+		for (const moveId of [
+			'dragonrage',
+			'nightshade',
+			'petaldance',
+			'psywave',
+			'rage',
+			'seismictoss',
+			'thrash',
+		] as const) {
+			expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove(moveId))).toBeDefined();
+		}
+	});
+
+	it('rejects moves that do not target a single opponent', () => {
+		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.move({ target: 'self' }))).toContain(
+			'targets "self"'
+		);
+		expect(Phase1MoveConstraints.unsupportedReason(MoveFixture.catalogMove('self-bash'))).toContain(
+			'targets "self"'
+		);
 	});
 
 	it('allows moves with benign flags', () => {

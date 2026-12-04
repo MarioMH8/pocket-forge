@@ -130,6 +130,12 @@ class DuelmonAttributeDefinitions {
 			type: 'enum',
 		}),
 		AttributeDefinitionEntity.create({
+			constraints: { validValues: [...DuelmonTypes.MOVE_TARGETS] },
+			key: 'target',
+			required: true,
+			type: 'enum',
+		}),
+		AttributeDefinitionEntity.create({
 			constraints: { validValues: [...DuelmonTypes.MOVE_CATEGORIES] },
 			key: 'category',
 			required: true,
