@@ -11,7 +11,7 @@ const OPPONENT = 'opponent-aquafin';
 const PLAYER_MOVE = 'ember-burst';
 const OPPONENT_MOVE = 'aqua-burst';
 
-describe('Phase 1 turn resolution', () => {
+describe('Turn resolution', () => {
 	it('resolves the faster combatant first and the slower one afterwards', () => {
 		const result = CombatBuilder.turn().resolve(CombatStartBuilder.started(), CombatBuilder.declarations());
 

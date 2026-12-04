@@ -9,7 +9,7 @@ const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
 const SECOND_PLAYER_MOVE = 'tackle';
 
-describe('Phase 1 turn declaration boundary', () => {
+describe('Turn declaration boundary', () => {
 	it('accepts the second known Move of the active combatant without changing the combat', () => {
 		const combat = CombatStartBuilder.started();
 		const before = combat.toPrimitives();

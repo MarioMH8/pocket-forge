@@ -8,16 +8,15 @@ import { CombatBuilder, TurnOrderProductBuilder } from '../support/builders/turn
 import CombatAccessors from '../support/helpers/combat.accessors';
 
 /*
- * Product tests for the Phase 1 turn order (#128).
+ * Product tests for the turn order (#128, updated by #181).
  *
  * Every scenario starts from the real content contract, composes the real
  * `DuelmonCombatPlugin`, the real action bindings, the real composition and
  * knockout rules, and the real `Gen1UseMoveMechanics`. Nothing in this file
  * replaces the engine, the plugin, or the actions with a double.
  *
- * Phase 1 has no Move priority, no stat stages, no paralysis, and no random
- * tie-break: only the raw `speed` attribute orders the turn. Those behaviours
- * belong to Phase 2 and are not simulated here.
+ * The equal priority and Speed tie is resolved by the combat `RandomPocket`; the
+ * fixed Phase 1 position fallback is no longer part of the order.
  */
 
 const PLAYER = 'player-emberling';
@@ -26,7 +25,7 @@ const PLAYER_MOVE = 'ember-burst';
 const OPPONENT_MOVE = 'aqua-burst';
 const TACKLE = 'tackle';
 
-describe('Phase 1 turn order product scenarios', () => {
+describe('Turn order product scenarios', () => {
 	it('resolves the faster player first and reflects the state after each action', () => {
 		const combatState = CombatStartBuilder.started();
 		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
@@ -274,7 +273,7 @@ describe('Phase 1 turn order product scenarios', () => {
 		expect(resolution.combat.randomPocket.toPrimitives()).toEqual({ seed: 42, state: 2_581_720_956 });
 
 		/*
-		 * Phase 1 does not model Move PP (see #125), so the product check for the
+		 * This slice does not model Move PP (see #125), so the product check for the
 		 * omitted action is structural: no action, no event, no history entry, and no
 		 * randomness draw. The final snapshot is exactly the first action's successor,
 		 * so no attribute of the skipped actor changes.

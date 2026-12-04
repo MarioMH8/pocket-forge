@@ -1,4 +1,4 @@
 ---
 ---
 
-Add product tests for the Phase 1 turn order: different and equal Speed, the fixed tie order across seeds, stop after a first-action knockout, missing or invalid declarations, the recorded history order, and the absence of priority, stat stages, and random tie-breaks.
+Add product tests for the Phase 2 turn order: priority before Speed, Speed with equal priority, the random-state tie, repetition, random-state conservation, history, default priority, and the absence of stat stages and paralysis.

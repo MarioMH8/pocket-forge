@@ -2,11 +2,7 @@ import type { AttributeValues } from '@pocket-forge/attribute/domain';
 import type { CombatantPrimitives, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat } from '@pocket-forge/combat/domain';
 import type { DuelmonCombatant } from '@pocket-forge/duelmon/domain';
-import {
-	DuelmonCombat,
-	DuelmonCombatant as DuelmonCombatantEntity,
-	DuelmonCombatantGroup,
-} from '@pocket-forge/duelmon/domain';
+import { DuelmonCombatant as DuelmonCombatantEntity, DuelmonCombatantGroup } from '@pocket-forge/duelmon/domain';
 
 import DuelmonCombatStartBuilder from './duelmon-combat-start.builders';
 
@@ -90,38 +86,4 @@ class CombatantGroupBuilder {
 	}
 }
 
-/**
- * Scenario builder over the Combatant views.
- */
-class CombatViewBuilder {
-	/**
-	 * Lists the active combatants of a combat.
-	 *
-	 * @param combat - Combat snapshot.
-	 * @returns The active combatants.
-	 */
-	static activeCombatants(combat: Combat): readonly DuelmonCombatant[] {
-		return DuelmonCombat.fromCombat(combat)
-			.groups()
-			.flatMap(group => group.activeCombatants());
-	}
-
-	/**
-	 * Finds one active combatant by identifier.
-	 *
-	 * @param combat - Combat snapshot.
-	 * @param id - Combatant identifier.
-	 * @returns The active combatant.
-	 */
-	static combatant(combat: Combat, id: string): DuelmonCombatant {
-		const found = this.activeCombatants(combat).find(candidate => candidate.id === id);
-
-		if (!found) {
-			throw new Error(`Missing active combatant "${id}"`);
-		}
-
-		return found;
-	}
-}
-
-export { CombatantBuilder, CombatantGroupBuilder, CombatViewBuilder };
+export { CombatantBuilder, CombatantGroupBuilder };

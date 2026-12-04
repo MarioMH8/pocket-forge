@@ -51,8 +51,8 @@ _Avoid_: Log line, message
 The start contract that resolves Phase 1 content references into a validated initial Combat. It derives Gen 1 battle attributes, rejects unknown or unsupported content, aggregates every failure, and never returns a partial combat.
 _Avoid_: Battle bootstrap, battle factory, initial-state builder
 
-**Phase 1 Move Support**:
-The subset of Moves a Phase 1 combat may start with: the five selected content moves, damaging, full accuracy, zero priority, a single-opponent target, and without captured primary status, stat-stage, or secondary effects. The catalog maps those declarations into the neutral Move, so the policy never reads the private dataset.
+**Phase 2 Move Support**:
+The subset of Moves a Phase 2 combat may start with: the six selected content moves, damaging, full accuracy, a single-opponent target, and without captured primary status, stat-stage, or secondary effects or unsupported flags. A declared priority is allowed and may be positive; the catalog maps the declaration into the neutral Move, so the policy never reads the private dataset.
 _Avoid_: Supported moves, content allowlist
 
 **Duelmon Type Chart**:
