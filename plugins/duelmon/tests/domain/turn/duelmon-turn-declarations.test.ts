@@ -5,6 +5,8 @@ import { DuelmonTurnDeclarations } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import EitherAssertions from '../../support/assertions/either.assertions';
+
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
 const PLAYER_MOVE = 'ember-burst';
@@ -149,11 +151,11 @@ class TurnDeclarationsFixture {
 		result: ReceiveResult,
 		expected: { path: string; reason: CombatResolutionErrorReason }
 	): void {
-		expect(result.isLeft()).toBe(true);
-
-		const errors = result.getLeft();
-
-		expect(errors.some(error => error.path === expected.path && error.reason === expected.reason)).toBe(true);
+		/*
+		 * The turn boundary aggregates structural and per-declaration errors, so it
+		 * needs at least one match instead of the single-error resolver contract.
+		 */
+		EitherAssertions.expectError(EitherAssertions.errorsOf(result), expected);
 	}
 
 	static receive(combatSnapshot: Combat, declarations: unknown): ReceiveResult {

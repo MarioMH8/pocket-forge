@@ -1,5 +1,4 @@
 import type { AttributeValue } from '@pocket-forge/attribute/domain';
-import type { Combat } from '@pocket-forge/combat/domain';
 import {
 	DuelmonCombatInput,
 	DuelmonTarget,
@@ -9,18 +8,13 @@ import {
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import CombatAccessors from '../../../support/helpers/combat.accessors';
+
 const ACTOR_ID = 'combatant-a';
 const MOVE_ID = 'move-1';
 const ACTION = new ModifyAttributeAction(DuelmonCombatMother.ATTRIBUTE_DEFINITIONS);
 
 class ModifyAttributeFixture {
-	static combatantPower(combat: Combat, combatantId: string): AttributeValue | undefined {
-		return combat.groups
-			.flatMap(group => group.combatants)
-			.find(combatant => combatant.id === combatantId)
-			?.attributes.toPrimitives()['power'];
-	}
-
 	static resolve(overrides: Record<string, AttributeValue>, target = DuelmonTarget.create('combatant', ACTOR_ID)) {
 		const combat = DuelmonCombatMother.create();
 		const actionBindings = DuelmonCombatMother.actionBindings({
@@ -58,7 +52,7 @@ describe('ModifyAttributeAction', () => {
 
 		const transition = result.getRight();
 
-		expect(ModifyAttributeFixture.combatantPower(transition.combat, ACTOR_ID)).toBe(37);
+		expect(CombatAccessors.combatantPower(transition.combat, ACTOR_ID)).toBe(37);
 		expect(transition.events[0]).toMatchObject({
 			payload: {
 				actionId: ACTION.id,
@@ -71,7 +65,7 @@ describe('ModifyAttributeAction', () => {
 			},
 			type: 'attribute-modified',
 		});
-		expect(ModifyAttributeFixture.combatantPower(combat, ACTOR_ID)).toBe(30);
+		expect(CombatAccessors.combatantPower(combat, ACTOR_ID)).toBe(30);
 	});
 
 	it('emits a failed event and advances randomness without writing on a failed draw', () => {
@@ -84,7 +78,7 @@ describe('ModifyAttributeAction', () => {
 
 		const transition = result.getRight();
 
-		expect(ModifyAttributeFixture.combatantPower(transition.combat, ACTOR_ID)).toBe(30);
+		expect(CombatAccessors.combatantPower(transition.combat, ACTOR_ID)).toBe(30);
 		expect(transition.events[0]).toMatchObject({
 			payload: {
 				actionId: ACTION.id,

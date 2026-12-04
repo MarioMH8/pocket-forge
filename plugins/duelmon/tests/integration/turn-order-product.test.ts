@@ -1,7 +1,7 @@
 import type { AttributeValues } from '@pocket-forge/attribute/domain';
 import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
-import type { CombatRule } from '@pocket-forge/combat-engine/domain';
+import type { CombatEvent, CombatRule } from '@pocket-forge/combat-engine/domain';
 import { CombatEngine as CombatEngineEntity, CombatSetup } from '@pocket-forge/combat-engine/domain';
 import {
 	DuelmonCombat,
@@ -11,6 +11,8 @@ import {
 } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
+
+import CombatAccessors from '../support/helpers/combat.accessors';
 
 /*
  * Product tests for the Phase 1 turn order (#128).
@@ -99,27 +101,18 @@ class TurnOrderProductFixture {
 		);
 	}
 
-	static eventAttackerIds(events: readonly { payload: Record<string, unknown>; type: string }[]): string[] {
-		return events.filter(event => event.type === 'move-used').map(event => String(event.payload['attackerId']));
+	static eventAttackerIds(events: readonly CombatEvent[]): string[] {
+		return [...CombatAccessors.eventAttackerIds(events)];
 	}
 
 	static failureIds(
 		failures: readonly { message: string; path: string | undefined; reason: string }[]
 	): readonly string[] {
-		return failures.map(failure => `${failure.reason} at ${failure.path ?? '<root>'}: ${failure.message}`);
+		return CombatAccessors.failureIds(failures);
 	}
 
 	static hpOf(state: Combat, combatantId: string): number {
-		const combatant = DuelmonCombat.fromCombat(state)
-			.groups()
-			.flatMap(group => group.combatants())
-			.find(candidate => candidate.id === combatantId);
-
-		if (!combatant) {
-			throw new Error(`Missing combatant "${combatantId}"`);
-		}
-
-		return combatant.hp;
+		return CombatAccessors.hpOf(state, combatantId);
 	}
 
 	static input(actorId: string, moveId: string, targetId: string) {
@@ -134,10 +127,8 @@ class TurnOrderProductFixture {
 		return [DuelmonCombatMother.compositionRule(), DuelmonCombatMother.hpCompletionRule()];
 	}
 
-	static moveUsedPairs(events: readonly { payload: Record<string, unknown>; type: string }[]): readonly string[] {
-		return events
-			.filter(event => event.type === 'move-used')
-			.map(event => `${String(event.payload['attackerId'])}:${String(event.payload['moveId'])}`);
+	static moveUsedPairs(events: readonly CombatEvent[]): readonly string[] {
+		return CombatAccessors.moveUsedPairs(events);
 	}
 
 	static recorded(combatState: Combat, result: ReturnType<DuelmonCombatTurn['resolve']>): DuelmonCombatHistory {

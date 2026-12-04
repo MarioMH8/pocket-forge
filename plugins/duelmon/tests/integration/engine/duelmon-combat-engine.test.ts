@@ -1,5 +1,3 @@
-import type { AttributeValue } from '@pocket-forge/attribute/domain';
-import type { Combat } from '@pocket-forge/combat/domain';
 import type { CombatRule } from '@pocket-forge/combat-engine/domain';
 import { CombatActionBindingSet, CombatEngine, CombatSetup } from '@pocket-forge/combat-engine/domain';
 import { CombatRuleMother } from '@pocket-forge/combat-engine/mother/domain';
@@ -7,14 +5,7 @@ import { OneVersusOneCombatRule } from '@pocket-forge/combat-engine/rules';
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-class CombatEngineFixture {
-	static combatantPower(combat: Combat, combatantId: string): AttributeValue | undefined {
-		return combat.groups
-			.flatMap(group => group.combatants)
-			.find(combatant => combatant.id === combatantId)
-			?.attributes.toPrimitives()['power'];
-	}
-}
+import CombatAccessors from '../../support/helpers/combat.accessors';
 
 describe('Duelmon combat through CombatEngine', () => {
 	it('preserves a modifyAttribute successor across the full composition', () => {
@@ -47,7 +38,7 @@ describe('Duelmon combat through CombatEngine', () => {
 		const resolution = result.getRight();
 
 		expect(resolution.outcome).toBeUndefined();
-		expect(CombatEngineFixture.combatantPower(resolution.combat, 'combatant-a')).toBe(35);
+		expect(CombatAccessors.combatantPower(resolution.combat, 'combatant-a')).toBe(35);
 		expect(resolution.events).toHaveLength(1);
 		expect(resolution.events[0]?.type).toBe('attribute-modified');
 		expect(engine.validateComposition(resolution.combat).isRight()).toBe(true);
