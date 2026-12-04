@@ -12,6 +12,7 @@ import {
 	ThresholdCombatCompletionRule as ThresholdRule,
 	ThresholdCompletionConfig,
 } from '@pocket-forge/combat-engine/rules';
+import { RandomPocketMother } from '@pocket-forge/rng/mother/domain';
 
 const POWER = AttributeDefinitionMother.number({
 	constraints: { max: 100, min: 0 },
@@ -73,7 +74,7 @@ class RulesFixture {
 				}),
 			],
 			id: 'combat-1',
-			randomPocket: { seed: 42, state: 42 },
+			randomPocket: RandomPocketMother.fixed().toPrimitives(),
 			status: 'active',
 			...overrides,
 		});

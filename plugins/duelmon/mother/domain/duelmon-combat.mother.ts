@@ -26,6 +26,7 @@ import {
 	UseMoveAction,
 } from '@pocket-forge/duelmon/domain';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
+import { RandomPocketMother } from '@pocket-forge/rng/mother/domain';
 
 const POWER = AttributeDefinitionMother.number({
 	constraints: { max: 100, min: 0 },
@@ -321,7 +322,7 @@ export default class DuelmonCombatMother {
 				}),
 			],
 			id: 'combat-1',
-			randomPocket: { seed: 42, state: 42 },
+			randomPocket: RandomPocketMother.fixed().toPrimitives(),
 			status: 'active',
 			...overrides,
 		};
@@ -375,7 +376,7 @@ export default class DuelmonCombatMother {
 			attributes: {},
 			groups: options.playerFirst === false ? [opponent, player] : [player, opponent],
 			id: 'combat-1',
-			randomPocket: { seed: 42, state: 42 },
+			randomPocket: RandomPocketMother.fixed().toPrimitives(),
 			status: 'active',
 		});
 	}
@@ -448,7 +449,7 @@ export default class DuelmonCombatMother {
 				}),
 			],
 			id: 'combat-1',
-			randomPocket: { seed: 42, state: 42 },
+			randomPocket: RandomPocketMother.fixed().toPrimitives(),
 			status: 'active',
 			...overrides,
 		});

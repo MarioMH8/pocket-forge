@@ -5,6 +5,7 @@ import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import type { DuelmonCombatStartDefinitions, DuelmonCombatStartRequest } from '@pocket-forge/duelmon/domain';
 import { Gen1BattleStats } from '@pocket-forge/duelmon/domain';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
+import { RandomPocketMother } from '@pocket-forge/rng/mother/domain';
 
 const EMBERLING_ATTRIBUTES: AttributeValues = {
 	attack: 57,
@@ -137,7 +138,7 @@ export default class DuelmonCombatStartMother {
 				},
 			],
 			id: 'combat-1',
-			randomPocket: { seed: 42, state: 42 },
+			randomPocket: RandomPocketMother.fixed().toPrimitives(),
 			status: 'active',
 			...overrides,
 		};

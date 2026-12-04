@@ -18,6 +18,7 @@ import {
 	ModifyAttributeConfig,
 } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
+import { RandomPocketMother } from '@pocket-forge/rng/mother/domain';
 
 const ACTOR_ID = 'combatant-a';
 const ATTACKER_ID = 'combatant-a';
@@ -183,7 +184,7 @@ class UseMoveFixture {
 				}),
 			],
 			id: 'combat-1',
-			randomPocket: { seed: 42, state: 42 },
+			randomPocket: RandomPocketMother.fixed().toPrimitives(),
 			status: 'active',
 			...overrides,
 		});
