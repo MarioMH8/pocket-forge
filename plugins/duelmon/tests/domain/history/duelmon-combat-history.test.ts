@@ -1,6 +1,6 @@
 import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
-import { CombatResolution } from '@pocket-forge/combat-engine/domain';
+import { CombatOutcome, CombatResolution } from '@pocket-forge/combat-engine/domain';
 import {
 	DuelmonCombatHistory,
 	DuelmonCombatHistoryEntry,
@@ -30,8 +30,56 @@ class HistoryFixture {
 		return CombatEntity.fromPrimitives(primitives);
 	}
 
+	static damageWithoutFaintTurn(): DuelmonCombatTurnResult {
+		const combat = this.combatWithHp(99, 84);
+
+		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
+			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 20, 2),
+		]);
+	}
+
+	static drawTurn(): DuelmonCombatTurnResult {
+		const combat = this.combatWithHp(40, 25);
+
+		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, [], CombatOutcome.draw()), [
+			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 15, 0.5),
+		]);
+	}
+
 	static history(): DuelmonCombatHistory {
 		return DuelmonCombatHistory.start(DuelmonCombatStartMother.combat());
+	}
+
+	static immuneKnockoutTurn(): DuelmonCombatTurnResult {
+		const combat = this.combatWithHp(99, 0);
+
+		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
+			DuelmonCombatTurnAction.create(PLAYER, 'shade', OPPONENT, combat, 70, false, 0, 0),
+		]);
+	}
+
+	static knockoutTurn(): DuelmonCombatTurnResult {
+		const combat = this.combatWithHp(99, 0);
+
+		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, [], CombatOutcome.victory('player')), [
+			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 20, 2),
+		]);
+	}
+
+	static knockoutWithoutOutcomeTurn(): DuelmonCombatTurnResult {
+		const combat = this.combatWithHp(99, 0);
+
+		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
+			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 20, 2),
+		]);
+	}
+
+	static missedKnockoutTurn(): DuelmonCombatTurnResult {
+		const combat = this.combatWithHp(99, 0);
+
+		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
+			DuelmonCombatTurnAction.create(PLAYER, 'gamble', OPPONENT, combat, 70, false),
+		]);
 	}
 
 	static turnResult(): DuelmonCombatTurnResult {
@@ -213,5 +261,83 @@ describe('DuelmonCombatHistory', () => {
 		const primitives = { entries: [action.toPrimitives()] };
 
 		expect(DuelmonCombatHistory.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
+	});
+
+	it('appends a faint immediately after the action that knocks its target out', () => {
+		const result = HistoryFixture.knockoutTurn();
+		const recorded = HistoryFixture.history().recordTurn(result);
+
+		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint', 'result']);
+		expect(recorded.entries()[2]?.faint).toEqual({ combatantId: OPPONENT });
+		expect(recorded.entries()[2]?.combat).toEqual(result.actions[0]?.combat.toPrimitives());
+		expect(recorded.entries()[3]?.result).toEqual({ status: 'victory', winnerGroupId: 'player' });
+	});
+
+	it('appends a draw result without inventing a winner', () => {
+		const result = HistoryFixture.drawTurn();
+		const recorded = HistoryFixture.history().recordTurn(result);
+
+		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'result']);
+		expect(recorded.entries().at(-1)?.result).toEqual({ status: 'draw' });
+		expect(recorded.entries().at(-1)?.result).not.toHaveProperty('winnerGroupId');
+	});
+
+	it('records a faint without a result while the combat continues', () => {
+		const result = HistoryFixture.knockoutWithoutOutcomeTurn();
+		const recorded = HistoryFixture.history().recordTurn(result);
+
+		expect(result.resolution.outcome).toBeUndefined();
+		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint']);
+		expect(recorded.entries().at(-1)?.faint).toEqual({ combatantId: OPPONENT });
+		expect(recorded.entries().at(-1)?.combat).toEqual(result.resolution.combat.toPrimitives());
+	});
+
+	it('adds no faint for a miss, an immune hit, or an action that leaves the target standing', () => {
+		for (const result of [
+			HistoryFixture.missedKnockoutTurn(),
+			HistoryFixture.immuneKnockoutTurn(),
+			HistoryFixture.damageWithoutFaintTurn(),
+		]) {
+			const recorded = HistoryFixture.history().recordTurn(result);
+
+			expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action']);
+			expect(recorded.entries().some(entry => entry.kind === 'faint')).toBe(false);
+		}
+	});
+
+	it('does not duplicate a faint the history already contains', () => {
+		const result = HistoryFixture.knockoutTurn();
+		const [start] = HistoryFixture.history().entries();
+
+		if (!start) {
+			throw new Error('Missing start entry');
+		}
+
+		const previous = DuelmonCombatHistory.fromPrimitives({
+			entries: [
+				start.toPrimitives(),
+				DuelmonCombatHistoryEntry.faint(HistoryFixture.combatWithHp(99, 0), {
+					combatantId: OPPONENT,
+				}).toPrimitives(),
+			],
+		});
+		const recorded = previous.recordTurn(result);
+		const faints = recorded.entries().filter(entry => entry.kind === 'faint');
+
+		expect(faints).toHaveLength(1);
+		expect(faints[0]?.faint).toEqual({ combatantId: OPPONENT });
+		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'faint', 'action', 'result']);
+	});
+
+	it('round-trips a complete history and keeps its final snapshot coherent', () => {
+		const result = HistoryFixture.knockoutTurn();
+		const recorded = HistoryFixture.history().recordTurn(result);
+		const primitives = recorded.toPrimitives();
+		const hydrated = DuelmonCombatHistory.fromPrimitives(primitives);
+
+		expect(hydrated.toPrimitives()).toEqual(primitives);
+		expect(hydrated.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint', 'result']);
+		expect(hydrated.entries().at(-1)?.combat).toEqual(result.resolution.combat.toPrimitives());
+		expect(hydrated.entries().at(-1)?.combat).toEqual(recorded.entries().at(-1)?.combat);
 	});
 });

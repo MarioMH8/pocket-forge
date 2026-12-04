@@ -1,9 +1,13 @@
 import type { Combat } from '@pocket-forge/combat/domain';
+import type { CombatOutcome } from '@pocket-forge/combat-engine/domain';
 
+import { DuelmonCombat } from '../combat/duelmon-combat';
+import type { DuelmonCombatTurnAction } from '../turn/duelmon-combat-turn-action';
 import type { DuelmonCombatTurnResult } from '../turn/duelmon-combat-turn-result';
 import type {
 	DuelmonCombatHistoryActionPrimitives,
 	DuelmonCombatHistoryEntryPrimitives,
+	DuelmonCombatHistoryResultPrimitives,
 } from './duelmon-combat-history-entry';
 import { DuelmonCombatHistoryEntry } from './duelmon-combat-history-entry';
 
@@ -53,6 +57,40 @@ class DuelmonCombatHistory {
 	}
 
 	/**
+	 * Whether the action records a faint for its target.
+	 *
+	 * The faint is read from the real successor snapshot and the real damage of
+	 * the action, never from a manually supplied flag. A miss has no damage, an
+	 * immune hit deals zero damage, and an action that leaves the target above
+	 * zero hit points cannot faint it. A combatant the history already recorded
+	 * as fainted is never recorded twice.
+	 *
+	 * @param action - Action the turn actually resolved.
+	 * @param fainted - Combatants already recorded as fainted, including this turn.
+	 * @returns Whether a faint entry belongs immediately after the action.
+	 */
+	private static faints(action: DuelmonCombatTurnAction, fainted: ReadonlySet<string>): boolean {
+		if (action.damage === undefined || action.damage <= 0 || fainted.has(action.targetId)) {
+			return false;
+		}
+
+		return DuelmonCombat.fromCombat(action.combat)
+			.groups()
+			.flatMap(group => group.combatants())
+			.some(combatant => combatant.id === action.targetId && combatant.isFainted);
+	}
+
+	/**
+	 * Maps the engine outcome to the public result payload.
+	 *
+	 * @param outcome - Reached outcome of the resolution.
+	 * @returns A victory with its winning group, or a draw with only its status.
+	 */
+	private static resultOf(outcome: CombatOutcome): DuelmonCombatHistoryResultPrimitives {
+		return outcome.isVictory() ? { status: 'victory', winnerGroupId: outcome.winnerGroupId } : { status: 'draw' };
+	}
+
+	/**
 	 * Entries in the order they were recorded.
 	 *
 	 * @returns The history entries.
@@ -62,18 +100,24 @@ class DuelmonCombatHistory {
 	}
 
 	/**
-	 * Appends one action entry per action the turn actually resolved.
+	 * Appends the real events of one resolved turn.
 	 *
-	 * Entries follow the real resolution order of the turn result, and each one
-	 * keeps the successor snapshot produced by its action. A declaration the turn
+	 * Entries follow strict chronological order: one action entry per action the
+	 * turn actually resolved, a faint entry immediately after the action whose
+	 * real damage leaves its target at zero hit points or below, and one final
+	 * result entry when the resolution carries an outcome. A declaration the turn
 	 * skipped or never reached has no action in the result, so it cannot add an
+	 * entry. A combat that is still active has no outcome and therefore no result
 	 * entry. The returned history is new; the receiver is never mutated.
 	 *
 	 * @param turn - Result of resolving one turn.
-	 * @returns A new history with the action entries appended.
+	 * @returns A new history with the real events appended.
 	 */
 	recordTurn(turn: DuelmonCombatTurnResult): DuelmonCombatHistory {
-		const recorded = turn.actions.map(action => {
+		const recorded: DuelmonCombatHistoryEntry[] = [];
+		const fainted = new Set(this.list.flatMap(entry => (entry.faint ? [entry.faint.combatantId] : [])));
+
+		for (const action of turn.actions) {
 			const actionPrimitives: DuelmonCombatHistoryActionPrimitives = {
 				actorId: action.actorId,
 				...(action.damage !== undefined && { damage: action.damage }),
@@ -84,8 +128,23 @@ class DuelmonCombatHistory {
 				tieBreak: action.tieBreak,
 			};
 
-			return DuelmonCombatHistoryEntry.action(action.combat, actionPrimitives);
-		});
+			recorded.push(DuelmonCombatHistoryEntry.action(action.combat, actionPrimitives));
+
+			if (!DuelmonCombatHistory.faints(action, fainted)) {
+				continue;
+			}
+
+			recorded.push(DuelmonCombatHistoryEntry.faint(action.combat, { combatantId: action.targetId }));
+			fainted.add(action.targetId);
+		}
+
+		const { outcome } = turn.resolution;
+
+		if (outcome) {
+			recorded.push(
+				DuelmonCombatHistoryEntry.result(turn.resolution.combat, DuelmonCombatHistory.resultOf(outcome))
+			);
+		}
 
 		return new DuelmonCombatHistory([...this.list, ...recorded]);
 	}

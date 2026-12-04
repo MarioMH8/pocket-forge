@@ -75,7 +75,10 @@ const actionPrimitives: DuelmonCombatHistoryActionPrimitives = {
 
 The history entry format keeps its existing invariant: damage and effectiveness
 travel together, and a miss leaves both absent. Recording never duplicates an
-action or adds a value that the resolution did not produce.
+action or adds a value that the resolution did not produce. The same real damage
+now drives the faint entry that
+[task #149](./149-history-faint-result.md) records immediately after an action
+that leaves its target at zero hit points or below.
 
 ## Readable text
 

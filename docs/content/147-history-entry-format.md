@@ -161,8 +161,9 @@ Combat "combat-1"
   round-trip as before.
 - Hydrating an action entry now also requires the damage/effectiveness pair to be
   complete when either field is present.
-- Recording turns still appends only action entries; faint and result entries are
-  format capabilities that #149 will wire to the real resolution.
+- Recording a turn appends its action entries followed by the real faint and
+  result entries. See
+  [Recording faint and final result in the history](./149-history-faint-result.md).
 
 ## Tests
 

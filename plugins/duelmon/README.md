@@ -222,11 +222,57 @@ completed the battle, has no action in the turn result and therefore no history
 entry. Recording always returns a new history; the receiver is never mutated.
 See [Recording the turn order in the history](../../docs/content/127-order-history.md).
 
-Each entry exposes `kind` (`start` or `action`), the serialized `combat`
-primitives, the readable `text`, and `action` for an action entry, which
-identifies the actor, Move, target, Speed, and tie-break flag. The history
+Each entry exposes `kind` (`start`, `action`, `faint`, or `result`), the
+serialized `combat` primitives, and the readable `text`. An action entry also
+exposes its action identity and optional damage and effectiveness. The history
 hydrates back through `DuelmonCombatHistory.fromPrimitives`, keeps its entries in
 record order, and never keeps a manual copy of the battle state.
+
+## Recording faint and final result
+
+`recordTurn` also appends the real faint and final result events in strict
+chronological order. Immediately after an action whose real damage leaves its
+target at zero hit points or below, the history records one `faint` entry with
+the affected combatant:
+
+```text
+opponent-aquafin fainted.
+
+Combat "combat-1"
+...
+```
+
+The faint is detected from the real successor snapshot of the action and the
+real damage of its `move-used` event, never from a manually supplied flag. A
+miss, an immune hit with zero damage, or an action that leaves the target above
+zero records no faint. A faint the history already contains is never recorded
+twice.
+
+When the resolution carries an outcome, the history appends one final `result`
+entry after every action and faint. A victory keeps its winning group and a draw
+keeps only its status:
+
+```text
+Group "player" wins.
+
+Combat "combat-1"
+...
+```
+
+```text
+The combat ended in a draw.
+
+Combat "combat-1"
+...
+```
+
+A combat that is still active has no outcome, so it records no result and no
+winner is inferred. The result entry keeps the final combat snapshot, so the
+history never contradicts the final state. A first action that ends the battle
+therefore records `[start, action, faint, result]`; a continuing knockout
+without a completion rule records `[start, action, faint]`; and a draw records
+`[start, action, result]`. See
+[Recording faint and final result in the history](../../docs/content/149-history-faint-result.md).
 
 The end-to-end product scenarios for different Speed, equal Speed, a knockout in
 the first action, invalid declarations, and the recorded order live in
@@ -281,12 +327,12 @@ Combat "combat-1"
 ```
 
 The payload fields are present exactly when their `kind` matches, and hydration
-rejects a mismatch with `InvalidArgumentError`. Recording turns still appends only
-action entries; wiring faint and result entries to the real resolution is a later
-slice. See
-[Basic combat history entry format](../../docs/content/147-history-entry-format.md)
+rejects a mismatch with `InvalidArgumentError`. Recording a turn appends the real
+faint and result entries through these factories after its action entries. See
+[Basic combat history entry format](../../docs/content/147-history-entry-format.md),
+[Recording damage and effectiveness in the history](../../docs/content/148-history-damage-effectiveness.md),
 and
-[Recording damage and effectiveness in the history](../../docs/content/148-history-damage-effectiveness.md).
+[Recording faint and final result in the history](../../docs/content/149-history-faint-result.md).
 
 ## Use Move action
 

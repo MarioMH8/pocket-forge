@@ -3,10 +3,16 @@ import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import type { CombatRule } from '@pocket-forge/combat-engine/domain';
 import { CombatEngine as CombatEngineEntity, CombatSetup } from '@pocket-forge/combat-engine/domain';
 import {
+	COMPLETION_CONFIG_DEFINITIONS,
+	COMPLETION_CONFIG_KEYS,
+	ThresholdCombatCompletionRule,
+} from '@pocket-forge/combat-engine/rules';
+import {
 	DuelmonCombatHistory,
 	DuelmonCombatReport,
 	DuelmonCombatStart,
 	DuelmonCombatTurn,
+	Gen1BattleStats,
 } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
@@ -22,19 +28,25 @@ const RULES: readonly CombatRule[] = [DuelmonCombatMother.compositionRule()];
 
 interface CombatOverrides {
 	readonly opponentHp?: number;
+	readonly playerHp?: number;
 }
 
 class TurnHistoryFixture {
 	static combat(overrides: CombatOverrides = {}): Combat {
 		const primitives: CombatPrimitives = this.startCombat().toPrimitives();
+		const player = primitives.groups.find(group => group.id === 'player')?.combatants[0];
 		const opponent = primitives.groups.find(group => group.id === 'opponent')?.combatants[0];
 
-		if (!opponent) {
-			throw new Error('Started combat is missing the opponent combatant');
+		if (!player || !opponent) {
+			throw new Error('Started combat is missing a combatant');
 		}
 
 		if (overrides.opponentHp !== undefined) {
 			opponent.attributes['hp'] = overrides.opponentHp;
+		}
+
+		if (overrides.playerHp !== undefined) {
+			player.attributes['hp'] = overrides.playerHp;
 		}
 
 		return CombatEntity.fromPrimitives(primitives);
@@ -42,6 +54,24 @@ class TurnHistoryFixture {
 
 	static declarations() {
 		return [this.input(PLAYER, PLAYER_MOVE, OPPONENT), this.input(OPPONENT, OPPONENT_MOVE, PLAYER)];
+	}
+
+	static drawRules(): readonly CombatRule[] {
+		return [
+			DuelmonCombatMother.compositionRule(),
+			ThresholdCombatCompletionRule.create(
+				{
+					attributes: {
+						[COMPLETION_CONFIG_KEYS.attributeKey]: 'hp',
+						[COMPLETION_CONFIG_KEYS.comparison]: 'lte',
+						[COMPLETION_CONFIG_KEYS.threshold]: 50,
+						[COMPLETION_CONFIG_KEYS.winnerPolicy]: 'threshold-group',
+					},
+				},
+				[...COMPLETION_CONFIG_DEFINITIONS],
+				[...Gen1BattleStats.DEFINITIONS]
+			).getRight(),
+		];
 	}
 
 	static engine(rules: readonly CombatRule[] = RULES): CombatEngineEntity {
@@ -230,7 +260,59 @@ describe('Turn history', () => {
 		expect(actions).toHaveLength(1);
 		expect(actions[0]?.action?.actorId).toBe(PLAYER);
 		expect(actions.some(entry => entry.action?.actorId === OPPONENT)).toBe(false);
-		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action']);
+		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint', 'result']);
+		expect(recorded.entries()[2]?.faint).toEqual({ combatantId: OPPONENT });
+		expect(recorded.entries()[3]?.result).toEqual({ status: 'victory', winnerGroupId: 'player' });
+		expect(recorded.entries().at(-1)?.combat).toEqual(turnResult.resolution.combat.toPrimitives());
+	});
+
+	it('records a faint without a result while the combat continues', () => {
+		const combatState = TurnHistoryFixture.combat({ opponentHp: 1 });
+		const result = TurnHistoryFixture.turn().resolve(combatState, TurnHistoryFixture.declarations());
+
+		expect(result.isRight()).toBe(true);
+
+		if (result.isLeft()) {
+			return;
+		}
+
+		const turnResult = result.getRight();
+		const recorded = DuelmonCombatHistory.start(combatState).recordTurn(turnResult);
+		const faints = recorded.entries().filter(entry => entry.kind === 'faint');
+
+		expect(turnResult.resolution.outcome).toBeUndefined();
+		expect(turnResult.resolution.combat.status).toBe('active');
+		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint']);
+		expect(faints).toHaveLength(1);
+		expect(faints[0]?.faint).toEqual({ combatantId: OPPONENT });
+		expect(faints[0]?.combat).toEqual(turnResult.actions[0]?.combat.toPrimitives());
+	});
+
+	it('records a draw result without inventing a winner', () => {
+		const combatState = TurnHistoryFixture.combat({ opponentHp: 40, playerHp: 40 });
+		const result = TurnHistoryFixture.turn(TurnHistoryFixture.drawRules()).resolve(
+			combatState,
+			TurnHistoryFixture.declarations()
+		);
+
+		expect(result.isRight()).toBe(true);
+
+		if (result.isLeft()) {
+			return;
+		}
+
+		const turnResult = result.getRight();
+		const recorded = DuelmonCombatHistory.start(combatState).recordTurn(turnResult);
+		const [, actionEntry, resultEntry] = recorded.entries();
+
+		expect(turnResult.resolution.outcome?.isDraw()).toBe(true);
+		expect(turnResult.resolution.outcome?.isVictory()).toBe(false);
+		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'result']);
+		expect(recorded.entries().some(entry => entry.kind === 'faint')).toBe(false);
+		expect(actionEntry?.action?.actorId).toBe(PLAYER);
+		expect(resultEntry?.result).toEqual({ status: 'draw' });
+		expect(resultEntry?.result).not.toHaveProperty('winnerGroupId');
+		expect(resultEntry?.combat).toEqual(turnResult.resolution.combat.toPrimitives());
 	});
 
 	it('does not duplicate an action', () => {

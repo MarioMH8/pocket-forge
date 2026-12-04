@@ -349,7 +349,9 @@ describe('Phase 1 turn order product scenarios', () => {
 		expect(resolution.events.map(event => event.type)).toEqual(['move-used', 'combat-completed']);
 		expect(resolution.events.map(event => event.sequence)).toEqual([1, 2]);
 		expect(resolution.events.some(event => event.payload['attackerId'] === OPPONENT)).toBe(false);
-		expect(history.entries().map(entry => entry.kind)).toEqual(['start', 'action']);
+		expect(history.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint', 'result']);
+		expect(history.entries()[2]?.faint).toEqual({ combatantId: OPPONENT });
+		expect(history.entries()[3]?.result).toEqual({ status: 'victory', winnerGroupId: 'player' });
 		expect(history.entries()[1]?.action).toEqual({
 			actorId: PLAYER,
 			damage: 15,
@@ -426,7 +428,7 @@ describe('Phase 1 turn order product scenarios', () => {
 		 * so no attribute of the skipped actor changes.
 		 */
 		expect(result.getRight().actions).toHaveLength(1);
-		expect(TurnOrderProductFixture.recorded(combatState, result).entries()).toHaveLength(2);
+		expect(TurnOrderProductFixture.recorded(combatState, result).entries()).toHaveLength(4);
 		expect(
 			CombatEntity.fromPrimitives(resolution.combat.toPrimitives())
 				.toPrimitives()
@@ -461,11 +463,11 @@ describe('Phase 1 turn order product scenarios', () => {
 			TurnOrderProductFixture.hpOf(resolution.combat, PLAYER),
 			TurnOrderProductFixture.hpOf(resolution.combat, OPPONENT),
 		]).toEqual([0, 104]);
-		expect(
-			TurnOrderProductFixture.recorded(combatState, result)
-				.entries()
-				.map(entry => entry.kind)
-		).toEqual(['start', 'action']);
+		const history = TurnOrderProductFixture.recorded(combatState, result);
+
+		expect(history.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint', 'result']);
+		expect(history.entries()[2]?.faint).toEqual({ combatantId: PLAYER });
+		expect(history.entries()[3]?.result).toEqual({ status: 'victory', winnerGroupId: 'opponent' });
 	});
 
 	it('skips the second action when the first leaves the other at zero HP without a completion rule', () => {
@@ -488,8 +490,9 @@ describe('Phase 1 turn order product scenarios', () => {
 		expect(TurnOrderProductFixture.hpOf(resolution.combat, OPPONENT)).toBe(0);
 		expect(TurnOrderProductFixture.moveUsedPairs(resolution.events)).toEqual([`${PLAYER}:${PLAYER_MOVE}`]);
 		expect(resolution.events.some(event => event.payload['attackerId'] === OPPONENT)).toBe(false);
-		expect(history.entries().map(entry => entry.kind)).toEqual(['start', 'action']);
+		expect(history.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint']);
 		expect(history.entries()[1]?.action?.actorId).toBe(PLAYER);
+		expect(history.entries().at(-1)?.faint).toEqual({ combatantId: OPPONENT });
 		expect(history.entries().at(-1)?.combat).toEqual(resolution.combat.toPrimitives());
 
 		const [only] = actions;
