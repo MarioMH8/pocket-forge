@@ -129,8 +129,8 @@ describe('Basic combat history reconstruction product scenarios', () => {
 		const text = HistoryReconstructionBuilder.play().history.toString();
 		const fragments = [
 			`${OPPONENT} (aquafin) [Water] HP 104/104`,
-			`${PLAYER} acted first with ${PLAYER_MOVE} on ${OPPONENT} (Speed 70 > 48)\nIt dealt 15 damage. It was not very effective.`,
-			`${OPPONENT} acted second with ${OPPONENT_MOVE} on ${PLAYER} (Speed 48 < 70)\nIt dealt 42 damage. It was super effective.`,
+			`${PLAYER} acted first with ${PLAYER_MOVE} on ${OPPONENT} (Priority 0, Speed 70 > 48)\nIt dealt 15 damage. It was not very effective.`,
+			`${OPPONENT} acted second with ${OPPONENT_MOVE} on ${PLAYER} (Priority 0, Speed 48 < 70)\nIt dealt 42 damage. It was super effective.`,
 			'It dealt 44 damage. It was super effective.',
 			`${PLAYER} fainted.`,
 			'Group "opponent" wins.',
@@ -151,7 +151,6 @@ describe('Basic combat history reconstruction product scenarios', () => {
 		for (const excluded of [
 			'PP',
 			'accuracy',
-			'priority',
 			'status',
 			'stat stage',
 			'seed',
@@ -191,6 +190,8 @@ describe('Basic combat history reconstruction product scenarios', () => {
 			damage: 15,
 			effectiveness: 0.5,
 			moveId: PLAYER_MOVE,
+			order: 0,
+			priority: 0,
 			speed: 70,
 			targetId: OPPONENT,
 			tieBreak: false,

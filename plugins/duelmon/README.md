@@ -191,15 +191,15 @@ console.log(entry?.text);
 
 `DuelmonCombatHistory.recordTurn(result)` appends one `action` entry per action
 the turn actually resolved, in the real resolution order. Each entry keeps the
-actor, Move, target, Speed, and tie-break flag, the successor `Combat` snapshot
-of the action, and readable text that reuses `DuelmonCombatReport` for that
-snapshot. The first line explains the order with both Speeds, or with the fixed
-combat order when the tie-break decided the action:
+actor, Move, target, zero-based turn order, declared Move priority, Speed, and
+random tie-break flag, the successor `Combat` snapshot of the action, and
+readable text that reuses `DuelmonCombatReport` for that snapshot. The first line
+explains the position with the priority, both Speeds, and the random tie:
 
 ```text
-player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 > 48)
-opponent-aquafin acted second with aqua-burst on player-emberling (Speed 48 < 70)
-player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 = 70, fixed combat order)
+player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)
+opponent-aquafin acted second with aqua-burst on player-emberling (Priority 0, Speed 48 < 70)
+player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 = 70, random tie-break)
 ```
 
 When the action dealt damage, one outcome line follows the order line and
@@ -207,7 +207,7 @@ precedes the report. It explains the real damage and type effectiveness without
 naming internal formulas or multipliers:
 
 ```text
-player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 > 48)
+player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)
 It dealt 15 damage. It was not very effective.
 
 Combat "combat-1"
@@ -299,7 +299,7 @@ console.log(history.toString());
 Combat "combat-1"
 ...
 
-player-emberling acted first with ember-burst on opponent-aquafin (Speed 70 > 48)
+player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)
 It dealt 20 damage. It was super effective.
 
 Combat "combat-1"

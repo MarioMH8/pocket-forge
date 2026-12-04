@@ -89,7 +89,7 @@ describe('Turn history', () => {
 		}
 
 		expect(entry.text.startsWith('player-emberling acted first with ember-burst on opponent-aquafin')).toBe(true);
-		expect(entry.text).toContain('(Speed 70 > 48)');
+		expect(entry.text).toContain('(Priority 0, Speed 70 > 48)');
 		expect(entry.text).toContain(
 			DuelmonCombatReport.fromCombat(CombatEntity.fromPrimitives(entry.combat)).toString()
 		);

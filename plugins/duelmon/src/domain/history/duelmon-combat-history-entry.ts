@@ -40,6 +40,14 @@ interface DuelmonCombatHistoryActionPrimitives {
 	 */
 	readonly moveId: string;
 	/**
+	 * Zero-based position of the action in the resolved turn.
+	 */
+	readonly order: number;
+	/**
+	 * Move priority read from the declared Move.
+	 */
+	readonly priority: number;
+	/**
 	 * Actor Speed read from the state used to order the turn.
 	 */
 	readonly speed: number;
@@ -48,7 +56,7 @@ interface DuelmonCombatHistoryActionPrimitives {
 	 */
 	readonly targetId: string;
 	/**
-	 * Whether the fixed combat order decided an equal-Speed tie.
+	 * Whether a random tie-break decided the action position.
 	 */
 	readonly tieBreak: boolean;
 }
@@ -264,9 +272,11 @@ class DuelmonCombatHistoryEntry {
 	/**
 	 * Builds the readable explanation of why the action ran in its position.
 	 *
-	 * Phase 1 actions do not modify Speed, so the successor snapshot keeps the
-	 * same Speed values the turn used to order it. The line therefore names both
-	 * Speeds and, on an equal-Speed tie, the fixed combat order that decided it.
+	 * The line uses the recorded order, priority, and Speed. It names the other
+	 * Speed from the same successor snapshot so the reader can compare the
+	 * combatants, and it marks a random tie-break explicitly. The successor
+	 * snapshot keeps the same Speed values the turn used to order the action,
+	 * because Phase 2 actions do not modify Speed.
 	 *
 	 * @param combat - Successor combat snapshot of the action.
 	 * @param action - Recorded action with its order information.
@@ -276,25 +286,22 @@ class DuelmonCombatHistoryEntry {
 		const combatants = DuelmonCombat.fromCombat(combat)
 			.groups()
 			.flatMap(group => group.combatants());
-		const actorPosition = combatants.findIndex(combatant => combatant.id === action.actorId);
 		const other =
 			combatants.find(combatant => combatant.id === action.targetId) ??
 			combatants.find(combatant => combatant.id !== action.actorId);
-		const otherPosition = other ? combatants.findIndex(combatant => combatant.id === other.id) : -1;
 		const otherSpeed = other?.speed;
-		const isActorGoesFirst =
-			otherSpeed === undefined || action.speed !== otherSpeed
-				? otherSpeed === undefined || action.speed > otherSpeed
-				: actorPosition < otherPosition;
-		const order = isActorGoesFirst ? 'first' : 'second';
-		const relation =
+		const order = action.order === 0 ? 'first' : 'second';
+		const priority = action.priority > 0 ? `+${String(action.priority)}` : String(action.priority);
+		const speed = `Speed ${String(action.speed)}${
 			otherSpeed === undefined
-				? `Speed ${String(action.speed)}`
-				: action.tieBreak
-					? `Speed ${String(action.speed)} = ${String(otherSpeed)}, fixed combat order`
-					: `Speed ${String(action.speed)} ${action.speed > otherSpeed ? '>' : '<'} ${String(otherSpeed)}`;
+				? ''
+				: action.speed === otherSpeed
+					? ` = ${String(otherSpeed)}`
+					: ` ${action.speed > otherSpeed ? '>' : '<'} ${String(otherSpeed)}`
+		}`;
+		const tie = action.tieBreak ? ', random tie-break' : '';
 
-		return `${action.actorId} acted ${order} with ${action.moveId} on ${action.targetId} (${relation})`;
+		return `${action.actorId} acted ${order} with ${action.moveId} on ${action.targetId} (Priority ${priority}, ${speed}${tie})`;
 	}
 
 	/**
