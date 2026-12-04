@@ -393,6 +393,35 @@ describe('Turn history', () => {
 		expect(DuelmonCombatHistory.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 
+	it('shows the complete battle in chronological order through the real plugin', () => {
+		const combatState = TurnHistoryFixture.combat({ opponentHp: 1 });
+		const result = TurnHistoryFixture.turn(TurnHistoryFixture.knockoutRules()).resolve(
+			combatState,
+			TurnHistoryFixture.declarations()
+		);
+
+		expect(result.isRight()).toBe(true);
+
+		if (result.isLeft()) {
+			return;
+		}
+
+		const history = DuelmonCombatHistory.start(combatState).recordTurn(result.getRight());
+		const text = history.toString();
+		const fragments = [
+			'Group "opponent" (active: opponent-aquafin)',
+			'player-emberling acted first with ember-burst on opponent-aquafin',
+			'opponent-aquafin fainted.',
+			'Group "player" wins.',
+		];
+		const positions = fragments.map(fragment => text.indexOf(fragment));
+
+		expect(positions.every(position => position >= 0)).toBe(true);
+		expect(positions).toEqual(positions.toSorted((first, second) => first - second));
+		expect(history.lines()).toEqual(text.split('\n'));
+		expect(result.getRight().resolution.combat.status).toBe('completed');
+	});
+
 	it('is reproducible from the same starting point', () => {
 		const first = TurnHistoryFixture.turn().resolve(
 			TurnHistoryFixture.startCombat(),

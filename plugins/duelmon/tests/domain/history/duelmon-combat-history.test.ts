@@ -340,4 +340,91 @@ describe('DuelmonCombatHistory', () => {
 		expect(hydrated.entries().at(-1)?.combat).toEqual(result.resolution.combat.toPrimitives());
 		expect(hydrated.entries().at(-1)?.combat).toEqual(recorded.entries().at(-1)?.combat);
 	});
+
+	it('renders a start-only history as its start entry text', () => {
+		const history = HistoryFixture.history();
+		const [start] = history.entries();
+
+		if (!start) {
+			throw new Error('Missing start entry');
+		}
+
+		expect(history.lines()).toEqual(start.text.split('\n'));
+		expect(history.toString()).toBe(start.text);
+	});
+
+	it('renders the complete history in chronological order', () => {
+		const history = HistoryFixture.history().recordTurn(HistoryFixture.knockoutTurn());
+		const text = history.toString();
+		const fragments = [
+			'Group "opponent" (active: opponent-aquafin)',
+			'player-emberling acted first with ember-burst on opponent-aquafin',
+			'It dealt 20 damage. It was super effective.',
+			'opponent-aquafin fainted.',
+			'Group "player" wins.',
+		];
+		const positions = fragments.map(fragment => text.indexOf(fragment));
+
+		expect(positions.every(position => position >= 0)).toBe(true);
+		expect(positions).toEqual(positions.toSorted((first, second) => first - second));
+	});
+
+	it('separates every entry with exactly one blank line and freezes the lines', () => {
+		const history = HistoryFixture.history().recordTurn(HistoryFixture.knockoutTurn());
+		const lines = history.lines();
+		let cursor = 0;
+
+		expect(Object.isFrozen(lines)).toBe(true);
+
+		for (const [index, entry] of history.entries().entries()) {
+			const expected = entry.text.split('\n');
+
+			expect(lines.slice(cursor, cursor + expected.length)).toEqual(expected);
+			cursor += expected.length;
+
+			if (index === history.entries().length - 1) {
+				continue;
+			}
+
+			expect(lines[cursor]).toBe('');
+			expect(lines[cursor + 1]).not.toBe('');
+			cursor += 1;
+		}
+
+		expect(cursor).toBe(lines.length);
+	});
+
+	it('joins the lines into a readable text', () => {
+		const history = HistoryFixture.history().recordTurn(HistoryFixture.knockoutTurn());
+
+		expect(history.toString()).toBe(history.lines().join('\n'));
+	});
+
+	it('does not expose information outside Phase 1', () => {
+		const text = HistoryFixture.history().recordTurn(HistoryFixture.knockoutTurn()).toString();
+
+		for (const excluded of [
+			'PP',
+			'accuracy',
+			'priority',
+			'status',
+			'stat stage',
+			'seed',
+			'formula',
+			'multiplier',
+			'level',
+		]) {
+			expect(text).not.toContain(excluded);
+		}
+	});
+
+	it('is deterministic and keeps the history itself immutable', () => {
+		const history = HistoryFixture.history().recordTurn(HistoryFixture.knockoutTurn());
+		const before = history.toPrimitives();
+
+		expect(history.lines()).toEqual(history.lines());
+		expect(history.toString()).toBe(history.toString());
+		expect(history.toPrimitives()).toEqual(before);
+		expect(history.entries().map(entry => entry.kind)).toEqual(['start', 'action', 'faint', 'result']);
+	});
 });
