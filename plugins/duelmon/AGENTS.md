@@ -26,6 +26,7 @@ This package is a private implementation outside the neutral Combat core. It may
 - `src/domain/start/` — initial combat state contract, Phase 1 move-support policy, and content-to-state resolution.
 - `src/catalog/` — neutral dataset bridge. It is a separate public entrypoint (`@pocket-forge/duelmon/catalog`) because the catalog is assembled from the private dataset and reused by the plugin.
 - `mother/domain/` — plugin test fixtures. Dataset fixtures live in `@pocket-forge/duelmon-dataset/mother/domain`.
+- `tests/support/` — shared test scaffolding for the plugin: `fixtures/`, `doubles/`, `assertions/` and `helpers/`. Internal: no barrel, not published, see [package conventions](../../docs/agents/package-conventions/testing.md#test-support).
 
 ## Dataset
 

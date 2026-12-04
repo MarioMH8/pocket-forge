@@ -38,6 +38,126 @@ export default class MockEntityRepository extends EntityRepository {
 }
 ```
 
+Use a mock when the test only needs to record calls or return a fixed value. When the double needs hand-written state or scripted behaviour, use a double in `tests/support/doubles/` instead.
+
+## Test support
+
+`tests/support/` is the internal home for reusable test scaffolding in one package or plugin. `mother/` keeps the Object Mother data factories and `mock/` keeps the `vi.fn` doubles; everything else lives here.
+
+```text
+tests/
+├── domain/          # mirrors src, contains only test cases
+├── application/
+├── infrastructure/
+└── support/         # internal: no package export, no barrel, not published
+    ├── assertions/  # static EitherAssertions methods
+    ├── doubles/     # hand-written Fake*/Stub* port doubles (no vi.fn)
+    ├── fixtures/    # static scenario fixture classes
+    └── helpers/     # static CombatAccessors methods
+```
+
+### Decision table
+
+| Piece | Home |
+| --- | --- |
+| Domain data factory with faker, reusable across packages | `mother/<layer>/` |
+| `vi.fn` implementation of an abstract repository or port | `mock/<layer>/` |
+| Scenario builder with defaults and overrides | `tests/support/fixtures/` |
+| Hand-written stateful or scripted port double | `tests/support/doubles/` |
+| Assertion helper (`errorsOf`, `expectError`, `expectRejected`) | `tests/support/assertions/` as static `EitherAssertions` methods |
+| Data accessor (`combatantPower`, `hpOf`, `eventAttackerIds`) | `tests/support/helpers/` as static `CombatAccessors` methods |
+
+Choose the smallest home that fits. A factory that only one package uses does not belong in `mother/` unless a Mother already exists for that entity, and a helper that only one test file uses stays in that file.
+
+### Rules
+
+- **Static class methods only.** Every fixture, double, assertion and accessor is a `static` method on an exported class, called as `Class.method(...)`. Never export a loose function, an arrow constant or a module-level singleton.
+- **No barrel.** `tests/support/` and its subfolders have no `index.ts`. Import the file directly by relative path so the dependency graph stays explicit.
+- **Internal.** No `package.json` export, no `tsconfig` path, no `files` entry: the folder is excluded because packages publish `files: ["dist"]`. It is not published and never imported through `@pocket-forge/<package>/...`.
+- **No cross-package imports.** A package's tests never import another package's `tests/support/`. If reuse appears later, promote pure data to `mother/` or add an explicit export entrypoint.
+- **`bun:test` is confined to `assertions/`.** Fixtures, doubles and helpers must not import `bun:test`; only assertion helpers call `expect`.
+
+### Naming
+
+| Kind | File | Class |
+| --- | --- | --- |
+| Fixture | `tests/support/fixtures/<slug>.fixtures.ts` | `<Thing>Fixture`, static methods |
+| Double | `tests/support/doubles/<slug>.fakes.ts` | `Fake<Port>` or `Stub<Port>` |
+| Assertion | `tests/support/assertions/<topic>.assertions.ts` | `EitherAssertions` or `<Topic>Assertions` |
+| Helper | `tests/support/helpers/<topic>.accessors.ts` | `CombatAccessors` or `<Topic>Accessors` |
+
+A file may export several classes when they are the same kind and serve one purpose. A file with a single class uses the default export.
+
+```typescript
+// tests/support/fixtures/combat-start.fixtures.ts
+import { Combat } from '@pocket-forge/combat/domain';
+import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
+
+export default class CombatStartFixture {
+  static combat(overrides?: { opponentHp?: number; playerHp?: number }): Combat {
+    const primitives = DuelmonCombatStartMother.primitives();
+
+    primitives.groups[0].combatants[0].attributes.hp = overrides?.playerHp ?? 100;
+    primitives.groups[1].combatants[0].attributes.hp = overrides?.opponentHp ?? 100;
+
+    return Combat.fromPrimitives(primitives);
+  }
+
+  static declaration(
+    actorId: string,
+    moveId: string,
+    targetId: string
+  ): {
+    actorId: string;
+    moveId: string;
+    target: { id: string; scope: 'combatant' };
+  } {
+    return { actorId, moveId, target: { id: targetId, scope: 'combatant' } };
+  }
+}
+```
+
+```typescript
+// tests/support/helpers/combat.accessors.ts
+import type { Combat } from '@pocket-forge/combat/domain';
+import { DuelmonCombat } from '@pocket-forge/duelmon/domain';
+
+export default class CombatAccessors {
+  static eventAttackerIds(events: readonly { payload: Record<string, unknown>; type: string }[]): string[] {
+    return events.filter(event => event.type === 'move-used').map(event => String(event.payload.attackerId));
+  }
+
+  static hpOf(combat: Combat, combatantId: string): number {
+    const combatant = DuelmonCombat.fromCombat(combat)
+      .groups()
+      .flatMap(group => group.combatants())
+      .find(candidate => candidate.id === combatantId);
+
+    if (!combatant) {
+      throw new Error(`Missing combatant "${combatantId}"`);
+    }
+
+    return combatant.hp;
+  }
+}
+```
+
+```typescript
+// tests/support/assertions/either.assertions.ts
+import { expect } from 'bun:test';
+
+export default class EitherAssertions {
+  static expectError(errors: readonly { reason: string }[], expected: { path?: string; reason: string }): void {
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.reason).toBe(expected.reason);
+
+    if (expected.path !== undefined) {
+      expect(errors[0]?.path).toBe(expected.path);
+    }
+  }
+}
+```
+
 ## Test structure
 
 - **Domain tests**: no mocks — test entities, value objects, and events directly.
