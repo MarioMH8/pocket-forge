@@ -217,16 +217,20 @@ class DuelmonCombatTurn {
 
 			current = resolved.combat;
 			actions.push(
-				DuelmonCombatTurnAction.create(
-					declaration.actor.id,
-					declaration.moveId,
-					declaration.target.id,
-					resolved.combat,
-					orderedDeclaration.speed,
-					orderedDeclaration.tieBreak,
-					moveUsed?.payload.damage,
-					moveUsed?.payload.effectiveness
-				)
+				DuelmonCombatTurnAction.create({
+					actorId: declaration.actor.id,
+					combat: resolved.combat,
+					...(moveUsed?.payload.damage !== undefined && { damage: moveUsed.payload.damage }),
+					...(moveUsed?.payload.effectiveness !== undefined && {
+						effectiveness: moveUsed.payload.effectiveness,
+					}),
+					moveId: declaration.moveId,
+					order: actions.length,
+					priority: orderedDeclaration.priority,
+					speed: orderedDeclaration.speed,
+					targetId: declaration.target.id,
+					tieBreak: orderedDeclaration.tieBreak,
+				})
 			);
 			events.push(...DuelmonCombatTurn.renumber(resolved.events, events.length));
 

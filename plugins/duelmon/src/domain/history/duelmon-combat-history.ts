@@ -129,10 +129,11 @@ class DuelmonCombatHistory {
 	 * Entries follow strict chronological order: one action entry per action the
 	 * turn actually resolved, a faint entry immediately after the action whose
 	 * real damage leaves its target at zero hit points or below, and one final
-	 * result entry when the resolution carries an outcome. A declaration the turn
-	 * skipped or never reached has no action in the result, so it cannot add an
-	 * entry. A combat that is still active has no outcome and therefore no result
-	 * entry. The returned history is new; the receiver is never mutated.
+	 * result entry when the resolution carries an outcome. Each action entry
+	 * keeps its zero-based turn order and declared Move priority. A declaration
+	 * the turn skipped or never reached has no action in the result, so it cannot
+	 * add an entry. A combat that is still active has no outcome and therefore no
+	 * result entry. The returned history is new; the receiver is never mutated.
 	 *
 	 * @param turn - Result of resolving one turn.
 	 * @returns A new history with the real events appended.
@@ -147,6 +148,8 @@ class DuelmonCombatHistory {
 				...(action.damage !== undefined && { damage: action.damage }),
 				...(action.effectiveness !== undefined && { effectiveness: action.effectiveness }),
 				moveId: action.moveId,
+				order: action.order,
+				priority: action.priority,
 				speed: action.speed,
 				targetId: action.targetId,
 				tieBreak: action.tieBreak,

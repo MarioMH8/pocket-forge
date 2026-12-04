@@ -209,6 +209,8 @@ describe('Phase 1 turn order product scenarios', () => {
 			damage: 15,
 			effectiveness: 0.5,
 			moveId: PLAYER_MOVE,
+			order: 0,
+			priority: 0,
 			speed: 70,
 			targetId: OPPONENT,
 			tieBreak: false,
@@ -489,6 +491,8 @@ describe('Phase 1 turn order product scenarios', () => {
 			damage: 15,
 			effectiveness: 0.5,
 			moveId: PLAYER_MOVE,
+			order: 0,
+			priority: 0,
 			speed: 70,
 			targetId: OPPONENT,
 			tieBreak: false,
@@ -498,6 +502,8 @@ describe('Phase 1 turn order product scenarios', () => {
 			damage: 42,
 			effectiveness: 2,
 			moveId: OPPONENT_MOVE,
+			order: 1,
+			priority: 0,
 			speed: 48,
 			targetId: PLAYER,
 			tieBreak: false,
@@ -505,8 +511,8 @@ describe('Phase 1 turn order product scenarios', () => {
 
 		const explanation = [first?.text ?? '', second?.text ?? ''].join('\n');
 
-		expect(explanation).toContain('(Speed 70 > 48)');
-		expect(explanation).toContain('(Speed 48 < 70)');
+		expect(explanation).toContain('(Priority 0, Speed 70 > 48)');
+		expect(explanation).toContain('(Priority 0, Speed 48 < 70)');
 		expect(first?.text.startsWith(`${PLAYER} acted first with ${PLAYER_MOVE} on ${OPPONENT}`)).toBe(true);
 		expect(second?.text.startsWith(`${OPPONENT} acted second with ${OPPONENT_MOVE} on ${PLAYER}`)).toBe(true);
 	});
@@ -528,6 +534,8 @@ describe('Phase 1 turn order product scenarios', () => {
 			damage: 14,
 			effectiveness: 0.5,
 			moveId: PLAYER_MOVE,
+			order: 0,
+			priority: 0,
 			speed: 70,
 			targetId: OPPONENT,
 			tieBreak: true,
@@ -537,12 +545,14 @@ describe('Phase 1 turn order product scenarios', () => {
 			damage: 42,
 			effectiveness: 2,
 			moveId: OPPONENT_MOVE,
+			order: 1,
+			priority: 0,
 			speed: 70,
 			targetId: PLAYER,
 			tieBreak: true,
 		});
-		expect(first?.text).toContain('(Speed 70 = 70, fixed combat order)');
-		expect(second?.text).toContain('(Speed 70 = 70, fixed combat order)');
+		expect(first?.text).toContain('(Priority 0, Speed 70 = 70, random tie-break)');
+		expect(second?.text).toContain('(Priority 0, Speed 70 = 70, random tie-break)');
 	});
 
 	it('records the real order, identity, and successor snapshot of every action', () => {
@@ -566,6 +576,8 @@ describe('Phase 1 turn order product scenarios', () => {
 			damage: 15,
 			effectiveness: 0.5,
 			moveId: PLAYER_MOVE,
+			order: 0,
+			priority: 0,
 			speed: 70,
 			targetId: OPPONENT,
 			tieBreak: false,
@@ -575,6 +587,8 @@ describe('Phase 1 turn order product scenarios', () => {
 			damage: 42,
 			effectiveness: 2,
 			moveId: OPPONENT_MOVE,
+			order: 1,
+			priority: 0,
 			speed: 48,
 			targetId: PLAYER,
 			tieBreak: false,
@@ -607,10 +621,10 @@ describe('Phase 1 turn order product scenarios', () => {
 		expect(CombatAccessors.hpOf(CombatEntity.fromPrimitives(second.combat), OPPONENT)).toBe(89);
 
 		expect(first.text.startsWith(`${PLAYER} acted first with ${PLAYER_MOVE} on ${OPPONENT}`)).toBe(true);
-		expect(first.text).toContain('(Speed 70 > 48)');
+		expect(first.text).toContain('(Priority 0, Speed 70 > 48)');
 		expect(first.text).toContain('opponent-aquafin (aquafin) [Water] HP 89/104');
 		expect(second.text.startsWith(`${OPPONENT} acted second with ${OPPONENT_MOVE} on ${PLAYER}`)).toBe(true);
-		expect(second.text).toContain('(Speed 48 < 70)');
+		expect(second.text).toContain('(Priority 0, Speed 48 < 70)');
 		expect(second.text).toContain('player-emberling (emberling) [Fire] HP 57/99');
 		expect(second.text).toContain('opponent-aquafin (aquafin) [Water] HP 89/104');
 

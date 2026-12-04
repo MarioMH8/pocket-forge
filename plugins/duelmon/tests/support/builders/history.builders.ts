@@ -61,6 +61,8 @@ interface ResolvedTurn {
 const ACTION = {
 	actorId: PLAYER,
 	moveId: 'ember-burst',
+	order: 0,
+	priority: 0,
 	speed: 70,
 	targetId: OPPONENT,
 	tieBreak: false,
@@ -113,7 +115,18 @@ class HistoryBuilder {
 		const combat = this.combatWithHp(99, 84);
 
 		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
-			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 20, 2),
+			DuelmonCombatTurnAction.create({
+				actorId: PLAYER,
+				combat,
+				damage: 20,
+				effectiveness: 2,
+				moveId: 'ember-burst',
+				order: 0,
+				priority: 0,
+				speed: 70,
+				targetId: OPPONENT,
+				tieBreak: false,
+			}),
 		]);
 	}
 
@@ -126,7 +139,18 @@ class HistoryBuilder {
 		const combat = this.combatWithHp(40, 25);
 
 		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, [], CombatOutcome.draw()), [
-			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 15, 0.5),
+			DuelmonCombatTurnAction.create({
+				actorId: PLAYER,
+				combat,
+				damage: 15,
+				effectiveness: 0.5,
+				moveId: 'ember-burst',
+				order: 0,
+				priority: 0,
+				speed: 70,
+				targetId: OPPONENT,
+				tieBreak: false,
+			}),
 		]);
 	}
 
@@ -148,7 +172,18 @@ class HistoryBuilder {
 		const combat = this.combatWithHp(99, 0);
 
 		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
-			DuelmonCombatTurnAction.create(PLAYER, 'shade', OPPONENT, combat, 70, false, 0, 0),
+			DuelmonCombatTurnAction.create({
+				actorId: PLAYER,
+				combat,
+				damage: 0,
+				effectiveness: 0,
+				moveId: 'shade',
+				order: 0,
+				priority: 0,
+				speed: 70,
+				targetId: OPPONENT,
+				tieBreak: false,
+			}),
 		]);
 	}
 
@@ -161,7 +196,18 @@ class HistoryBuilder {
 		const combat = this.combatWithHp(99, 0);
 
 		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, [], CombatOutcome.victory('player')), [
-			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 20, 2),
+			DuelmonCombatTurnAction.create({
+				actorId: PLAYER,
+				combat,
+				damage: 20,
+				effectiveness: 2,
+				moveId: 'ember-burst',
+				order: 0,
+				priority: 0,
+				speed: 70,
+				targetId: OPPONENT,
+				tieBreak: false,
+			}),
 		]);
 	}
 
@@ -174,7 +220,18 @@ class HistoryBuilder {
 		const combat = this.combatWithHp(99, 0);
 
 		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
-			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 20, 2),
+			DuelmonCombatTurnAction.create({
+				actorId: PLAYER,
+				combat,
+				damage: 20,
+				effectiveness: 2,
+				moveId: 'ember-burst',
+				order: 0,
+				priority: 0,
+				speed: 70,
+				targetId: OPPONENT,
+				tieBreak: false,
+			}),
 		]);
 	}
 
@@ -187,7 +244,16 @@ class HistoryBuilder {
 		const combat = this.combatWithHp(99, 0);
 
 		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
-			DuelmonCombatTurnAction.create(PLAYER, 'gamble', OPPONENT, combat, 70, false),
+			DuelmonCombatTurnAction.create({
+				actorId: PLAYER,
+				combat,
+				moveId: 'gamble',
+				order: 0,
+				priority: 0,
+				speed: 70,
+				targetId: OPPONENT,
+				tieBreak: false,
+			}),
 		]);
 	}
 
@@ -201,8 +267,26 @@ class HistoryBuilder {
 		const second = this.combatWithHp(94, 84);
 
 		return DuelmonCombatTurnResult.create(CombatResolution.create(second, []), [
-			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, first, 70, false),
-			DuelmonCombatTurnAction.create(OPPONENT, 'aqua-burst', PLAYER, second, 48, false),
+			DuelmonCombatTurnAction.create({
+				actorId: PLAYER,
+				combat: first,
+				moveId: 'ember-burst',
+				order: 0,
+				priority: 0,
+				speed: 70,
+				targetId: OPPONENT,
+				tieBreak: false,
+			}),
+			DuelmonCombatTurnAction.create({
+				actorId: OPPONENT,
+				combat: second,
+				moveId: 'aqua-burst',
+				order: 1,
+				priority: 0,
+				speed: 48,
+				targetId: PLAYER,
+				tieBreak: false,
+			}),
 		]);
 	}
 }

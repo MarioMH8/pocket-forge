@@ -81,7 +81,7 @@ opponent-aquafin acted second with aqua-burst on player-emberling (Priority 0, S
 On an exact tie the line states that the order came from the random state:
 
 ```text
-player-emberling acted first with ember-burst on opponent-aquafin (Priority 0 = 0, Speed 70 = 70, random tie-break)
+player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 = 70, random tie-break)
 ```
 
 The recorded order is the real resolution order. The history never recomputes

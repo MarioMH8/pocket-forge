@@ -174,6 +174,8 @@ describe('DuelmonCombatHistory', () => {
 			damage: 20,
 			effectiveness: 2,
 			moveId: 'ember-burst',
+			order: 0,
+			priority: 0,
 			speed: 70,
 			targetId: OPPONENT,
 			tieBreak: false,
@@ -320,20 +322,10 @@ describe('DuelmonCombatHistory', () => {
 		expect(history.toString()).toBe(history.lines().join('\n'));
 	});
 
-	it('does not expose information outside Phase 1', () => {
+	it('does not expose internal formulas or later-phase state', () => {
 		const text = HistoryBuilder.history().recordTurn(HistoryBuilder.knockoutTurn()).toString();
 
-		for (const excluded of [
-			'PP',
-			'accuracy',
-			'priority',
-			'status',
-			'stat stage',
-			'seed',
-			'formula',
-			'multiplier',
-			'level',
-		]) {
+		for (const excluded of ['PP', 'accuracy', 'status', 'stat stage', 'seed', 'formula', 'multiplier', 'level']) {
 			expect(text).not.toContain(excluded);
 		}
 	});
