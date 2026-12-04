@@ -21,7 +21,7 @@ packages/<name>/
 │   └── support/          # Internal test scaffolding: no barrel, not published
 │       ├── assertions/   # Static `EitherAssertions` methods
 │       ├── doubles/      # Hand-written fakes and stubs of ports
-│       ├── fixtures/     # Static scenario fixtures
+│       ├── builders/     # Static scenario and data builders
 │       └── helpers/      # Static accessor classes (e.g. `CombatAccessors`)
 ├── mother/               # Object Mother factories for tests
 │   ├── domain/
@@ -42,7 +42,7 @@ packages/<name>/
 
 `tests/support/` holds reusable test scaffolding for a single package or plugin. It is **internal**: no barrel `index.ts`, no `package.json` export, not published, and never imported from another package's tests. Files are imported by relative path so the dependency graph stays explicit.
 
-- `fixtures/` holds static classes that build a scenario with defaults and per-test overrides.
+- `builders/` holds static classes that build data or a scenario with defaults and per-test overrides.
 - `doubles/` holds hand-written fakes and stubs of ports, with no `vi.fn`.
 - `assertions/` holds static `EitherAssertions` methods such as `errorsOf`, `expectError` and `expectRejected`.
 - `helpers/` holds static accessor classes such as `CombatAccessors` with `combatantPower`, `hpOf` and `eventAttackerIds`.

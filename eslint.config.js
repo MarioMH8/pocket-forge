@@ -48,7 +48,7 @@ export default hexadrop(
 		},
 	},
 	{
-		// Flat config replaces rule options, so the base selectors are kept alongside the fixture guard.
+		// Flat config replaces rule options, so the base selectors are kept alongside the builder guard.
 		files: ['**/tests/**/*.test.ts'],
 		rules: {
 			'no-restricted-syntax': [
@@ -59,8 +59,8 @@ export default hexadrop(
 				'TSEnumDeclaration[const=true]',
 				'TSExportAssignment',
 				{
-					message: 'Move reusable fixtures to tests/support/fixtures.',
-					selector: 'ClassDeclaration[id.name=/Fixture$/]',
+					message: 'Move reusable builders to tests/support/builders.',
+					selector: 'ClassDeclaration[id.name=/Fixture$/], ClassDeclaration[id.name=/Builder$/]',
 				},
 			],
 		},
@@ -73,7 +73,7 @@ export default hexadrop(
 	},
 	{
 		// Flat config replaces rule options, so the package-internal pattern is repeated here.
-		files: ['**/tests/support/fixtures/**/*.ts', '**/tests/support/helpers/**/*.ts'],
+		files: ['**/tests/support/builders/**/*.ts', '**/tests/support/helpers/**/*.ts'],
 		rules: {
 			'typescript/no-restricted-imports': [
 				'error',

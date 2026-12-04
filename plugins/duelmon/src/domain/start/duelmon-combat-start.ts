@@ -71,7 +71,7 @@ class DuelmonCombatStart {
 	 * @returns The initial combat, or every validation failure.
 	 * @example
 	 * ```ts
-	 * const result = DuelmonCombatStart.create(primitives, DuelmonCombatStartMother.DEFINITIONS);
+	 * const result = DuelmonCombatStart.create(primitives, DuelmonCombatStartBuilder.DEFINITIONS);
 	 * ```
 	 */
 	static create(
