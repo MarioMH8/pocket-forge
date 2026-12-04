@@ -1,6 +1,6 @@
 import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
-import type { CombatEngine, CombatRule } from '@pocket-forge/combat-engine/domain';
+import type { CombatEngine, CombatEvent, CombatRule } from '@pocket-forge/combat-engine/domain';
 import { CombatEngine as CombatEngineEntity, CombatOutcome, CombatSetup } from '@pocket-forge/combat-engine/domain';
 import {
 	COMPLETION_CONFIG_DEFINITIONS,
@@ -10,6 +10,8 @@ import {
 import { DuelmonCombatStart, DuelmonCombatTurn, Gen1BattleStats } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
+
+import CombatAccessors from '../support/helpers/combat.accessors';
 
 const CATALOG = DuelmonCombatStartMother.catalog();
 const PLUGIN = DuelmonCombatMother.plugin();
@@ -107,10 +109,8 @@ class TurnResolutionFixture {
 		return [DuelmonCombatMother.compositionRule(), DuelmonCombatMother.hpCompletionRule()];
 	}
 
-	static moveUsedPairs(events: readonly { payload: Record<string, unknown>; type: string }[]): readonly string[] {
-		return events
-			.filter(event => event.type === 'move-used')
-			.map(event => `${String(event.payload['attackerId'])}:${String(event.payload['moveId'])}`);
+	static moveUsedPairs(events: readonly CombatEvent[]): readonly string[] {
+		return CombatAccessors.moveUsedPairs(events);
 	}
 
 	static startCombat(): Combat {

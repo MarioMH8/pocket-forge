@@ -5,6 +5,8 @@ import { DuelmonCombatStart } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import EitherAssertions from '../support/assertions/either.assertions';
+
 const PLUGIN = DuelmonCombatMother.plugin();
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
@@ -36,13 +38,7 @@ class TurnDeclarationFixture {
 		result: DeclarationResult,
 		expected: { path: string; reason: CombatResolutionErrorReason }
 	): void {
-		expect(result.isLeft()).toBe(true);
-
-		const errors = result.getLeft();
-
-		expect(errors).toHaveLength(1);
-		expect(errors[0]?.reason).toBe(expected.reason);
-		expect(errors[0]?.path).toBe(expected.path);
+		EitherAssertions.expectRejected(result, expected);
 	}
 
 	/**

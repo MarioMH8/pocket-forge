@@ -1,18 +1,9 @@
-import { DuelmonCombatInput } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
-const DECLARATION = {
-	actorId: 'player-emberling',
-	moveId: 'ember-burst',
-	target: { id: 'opponent-aquafin', scope: 'combatant' },
-} as const;
+import CombatInputFixture from '../../support/fixtures/combat-input.fixtures';
 
-class CombatInputFixture {
-	static parse(value: unknown) {
-		return DuelmonCombatInput.parse(value);
-	}
-}
+const DECLARATION = CombatInputFixture.input('player-emberling', 'ember-burst', 'opponent-aquafin');
 
 describe('DuelmonCombatInput', () => {
 	it('parses one actor, one move, and one Phase 1 target', () => {

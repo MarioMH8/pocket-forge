@@ -1,10 +1,12 @@
-import type { AttributeValue, AttributeValues } from '@pocket-forge/attribute/domain';
+import type { AttributeValues } from '@pocket-forge/attribute/domain';
 import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { CombatantGroupMother } from '@pocket-forge/combat/mother/domain';
 import { UseMoveAction } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
+
+import CombatAccessors from '../../../support/helpers/combat.accessors';
 
 const PLUGIN = DuelmonCombatMother.plugin();
 const ATTACKER_ID = 'combatant-a';
@@ -47,13 +49,6 @@ class UseMoveFixture {
 		});
 	}
 
-	static combatantHp(combat: Combat, combatantId: string): AttributeValue | undefined {
-		return combat.groups
-			.flatMap(group => group.combatants)
-			.find(combatant => combatant.id === combatantId)
-			?.attributes.toPrimitives()['hp'];
-	}
-
 	static stats(overrides: AttributeValues = {}): AttributeValues {
 		return {
 			attack: 100,
@@ -88,7 +83,7 @@ describe('UseMoveAction', () => {
 
 		const transition = result.getRight();
 
-		expect(UseMoveFixture.combatantHp(transition.combat, TARGET_ID)).toBe(31);
+		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(31);
 		expect(transition.events).toEqual([
 			{
 				payload: {
@@ -125,7 +120,7 @@ describe('UseMoveAction', () => {
 
 		const transition = result.getRight();
 
-		expect(UseMoveFixture.combatantHp(transition.combat, TARGET_ID)).toBe(84);
+		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(84);
 		expect(transition.events[0]?.payload).toMatchObject({ damage: 16, effectiveness: 1 });
 		expect(transition.combat.randomPocket.toPrimitives()).toEqual(expectedRandomPocket.toPrimitives());
 	});
@@ -147,7 +142,7 @@ describe('UseMoveAction', () => {
 		});
 
 		expect(result.isRight()).toBe(true);
-		expect(UseMoveFixture.combatantHp(result.getRight().combat, TARGET_ID)).toBe(0);
+		expect(CombatAccessors.combatantHp(result.getRight().combat, TARGET_ID)).toBe(0);
 	});
 
 	it('emits a miss event and leaves HP unchanged when accuracy fails', () => {
@@ -169,7 +164,7 @@ describe('UseMoveAction', () => {
 
 		const transition = result.getRight();
 
-		expect(UseMoveFixture.combatantHp(transition.combat, TARGET_ID)).toBe(100);
+		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(100);
 		expect(transition.events).toEqual([
 			{
 				payload: {
@@ -206,7 +201,7 @@ describe('UseMoveAction', () => {
 
 		const transition = result.getRight();
 
-		expect(UseMoveFixture.combatantHp(transition.combat, TARGET_ID)).toBe(100);
+		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(100);
 		expect(transition.events).toEqual([
 			{
 				payload: {
@@ -257,7 +252,7 @@ describe('UseMoveAction', () => {
 
 		const transition = result.getRight();
 
-		expect(UseMoveFixture.combatantHp(transition.combat, TARGET_ID)).toBe(99);
+		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(99);
 		expect(transition.events[0]?.type).toBe('move-used');
 	});
 

@@ -1,92 +1,13 @@
-import type { DuelmonCombatantGroup, DuelmonCombatStartRequest } from '@pocket-forge/duelmon/domain';
-import {
-	DuelmonCombat,
-	DuelmonCombatHistory,
-	DuelmonCombatReport,
-	DuelmonCombatStart,
-} from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
+import { DuelmonCombat, DuelmonCombatHistory, DuelmonCombatReport } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
-type DeepMutable<T> = T extends readonly (infer U)[]
-	? DeepMutable<U>[]
-	: T extends object
-		? { -readonly [K in keyof T]: DeepMutable<T[K]> }
-		: T;
-
-type MutableRequest = DeepMutable<DuelmonCombatStartRequest>;
+import { CombatStartContentFixture, CombatStartFixture } from '../support/fixtures/combat-start.fixtures';
 
 const PHASE_1_ATTRIBUTE_KEYS = ['attack', 'defense', 'hp', 'level', 'maxHp', 'special', 'speed'];
 
-class CombatStartFixture {
-	static combatant(request: MutableRequest, groupIndex: number, combatantIndex = 0) {
-		const value = this.group(request, groupIndex).combatants[combatantIndex];
-
-		if (!value) {
-			throw new Error(`Missing combatant at index ${String(combatantIndex)}`);
-		}
-
-		return value;
-	}
-
-	static group(request: MutableRequest, index: number) {
-		const value = request.groups[index];
-
-		if (!value) {
-			throw new Error(`Missing group at index ${String(index)}`);
-		}
-
-		return value;
-	}
-
-	static requireActiveCombatant(combatantGroup: DuelmonCombatantGroup) {
-		const [value] = combatantGroup.activeCombatants();
-
-		if (!value) {
-			throw new Error(`Group "${combatantGroup.id}" has no active combatant`);
-		}
-
-		return value;
-	}
-
-	static requireGroup(combat: DuelmonCombat, id: string): DuelmonCombatantGroup {
-		const value = combat.group(id);
-
-		if (!value) {
-			throw new Error(`Missing combat group "${id}"`);
-		}
-
-		return value;
-	}
-
-	static start(request: DuelmonCombatStartRequest = DuelmonCombatStartMother.request()) {
-		return DuelmonCombatStart.fromContent(
-			request,
-			DuelmonCombatStartMother.catalog(),
-			DuelmonCombatStartMother.DEFINITIONS
-		);
-	}
-
-	static startCombat() {
-		const result = this.start();
-
-		expect(result.isRight()).toBe(true);
-
-		return result.getRight();
-	}
-
-	static started() {
-		return DuelmonCombat.fromCombat(this.startCombat());
-	}
-
-	static valid(): MutableRequest {
-		return structuredClone(DuelmonCombatStartMother.request()) as MutableRequest;
-	}
-}
-
 describe('Phase 1 combat start product scenarios', () => {
 	it('starts a valid one-on-one combat with two minimum-set creatures', () => {
-		const combat = CombatStartFixture.started();
+		const combat = DuelmonCombat.fromCombat(CombatStartFixture.started());
 
 		expect(combat.id).toBe('combat-1');
 		expect(combat.groups().map(combatGroup => combatGroup.id)).toEqual(['player', 'opponent']);
@@ -113,7 +34,7 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('renders the started state as readable text', () => {
-		const text = DuelmonCombatReport.fromCombat(CombatStartFixture.startCombat()).toString();
+		const text = DuelmonCombatReport.fromCombat(CombatStartFixture.started()).toString();
 
 		expect(text).toContain('player-emberling (emberling) [Fire] HP 99/99');
 		expect(text).toContain('opponent-aquafin (aquafin) [Water] HP 104/104');
@@ -123,11 +44,11 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('rejects incomplete content with a clear message and no combat', () => {
-		const request = CombatStartFixture.valid();
+		const request = CombatStartFixture.validRequest();
 
-		CombatStartFixture.combatant(request, 0).moveIds = ['ember-burst', 'missing'];
+		CombatStartContentFixture.combatant(request, 0).moveIds = ['ember-burst', 'missing'];
 
-		const result = CombatStartFixture.start(request);
+		const result = CombatStartFixture.fromContent(request);
 
 		expect(result.isLeft()).toBe(true);
 
@@ -139,11 +60,11 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('rejects a loadout without moves', () => {
-		const request = CombatStartFixture.valid();
+		const request = CombatStartFixture.validRequest();
 
-		CombatStartFixture.combatant(request, 0).moveIds = [];
+		CombatStartContentFixture.combatant(request, 0).moveIds = [];
 
-		const result = CombatStartFixture.start(request);
+		const result = CombatStartFixture.fromContent(request);
 
 		expect(result.isLeft()).toBe(true);
 
@@ -160,11 +81,11 @@ describe('Phase 1 combat start product scenarios', () => {
 			['flare', 'secondary effect'],
 			['quick-jab', 'priority'],
 		] as const) {
-			const request = CombatStartFixture.valid();
+			const request = CombatStartFixture.validRequest();
 
-			CombatStartFixture.combatant(request, 0).moveIds = [moveId];
+			CombatStartContentFixture.combatant(request, 0).moveIds = [moveId];
 
-			const result = CombatStartFixture.start(request);
+			const result = CombatStartFixture.fromContent(request);
 
 			expect(result.isLeft()).toBe(true);
 
@@ -179,7 +100,7 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('exposes only the Phase 1 state surface', () => {
-		const combat = CombatStartFixture.started();
+		const combat = DuelmonCombat.fromCombat(CombatStartFixture.started());
 		const combatants = combat.groups().flatMap(combatGroup => combatGroup.combatants());
 
 		expect(combatants).toHaveLength(2);
@@ -208,7 +129,7 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('does not expose information outside Phase 1 in the readable text', () => {
-		const combat = CombatStartFixture.startCombat();
+		const combat = CombatStartFixture.started();
 		const text = DuelmonCombatReport.fromCombat(combat).toString();
 		const historyText = DuelmonCombatHistory.start(combat).entries()[0]?.text;
 
@@ -219,7 +140,7 @@ describe('Phase 1 combat start product scenarios', () => {
 	});
 
 	it('records the start in the history from the same combat', () => {
-		const combat = CombatStartFixture.startCombat();
+		const combat = CombatStartFixture.started();
 		const history = DuelmonCombatHistory.start(combat);
 		const entries = history.entries();
 

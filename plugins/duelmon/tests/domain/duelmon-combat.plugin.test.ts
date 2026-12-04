@@ -1,10 +1,12 @@
-import type { AttributeValue, AttributeValues } from '@pocket-forge/attribute/domain';
-import type { Combat } from '@pocket-forge/combat/domain';
+import type { AttributeValues } from '@pocket-forge/attribute/domain';
 import type { CombatActionBindingSet } from '@pocket-forge/combat-engine/domain';
 import { CombatActionBindingSet as CombatActionBindingSetEntity } from '@pocket-forge/combat-engine/domain';
 import { ModifyAttributeAction, ModifyAttributeConfig } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
+
+import CombatInputFixture from '../support/fixtures/combat-input.fixtures';
+import CombatAccessors from '../support/helpers/combat.accessors';
 
 const PLUGIN = DuelmonCombatMother.plugin();
 const ACTOR_ID = 'combatant-a';
@@ -15,17 +17,6 @@ class PluginFixture {
 		return DuelmonCombatMother.actionBindings(this.config(overrides), moveId);
 	}
 
-	static combatPower(combat: Combat): AttributeValue | undefined {
-		return combat.attributes.toPrimitives()['power'];
-	}
-
-	static combatantPower(combat: Combat, combatantId: string): AttributeValue | undefined {
-		return combat.groups
-			.flatMap(group => group.combatants)
-			.find(combatant => combatant.id === combatantId)
-			?.attributes.toPrimitives()['power'];
-	}
-
 	static config(overrides: AttributeValues): AttributeValues {
 		return {
 			[ModifyAttributeConfig.KEYS.attributeKey]: 'power',
@@ -33,10 +24,6 @@ class PluginFixture {
 			[ModifyAttributeConfig.KEYS.scope]: 'combat',
 			...overrides,
 		};
-	}
-
-	static groupPower(combat: Combat, groupId: string): AttributeValue | undefined {
-		return combat.groups.find(group => group.id === groupId)?.attributes.toPrimitives()['power'];
 	}
 }
 
@@ -94,7 +81,7 @@ describe('DuelmonCombatPlugin', () => {
 
 			const transition = result.getRight();
 
-			expect(PluginFixture.groupPower(transition.combat, 'group-a')).toBe(55);
+			expect(CombatAccessors.groupPower(transition.combat, 'group-a')).toBe(55);
 			expect(transition.events[0]?.payload['targetId']).toBe('group-a');
 		});
 
@@ -108,11 +95,11 @@ describe('DuelmonCombatPlugin', () => {
 			const result = PLUGIN.resolve({
 				actionBindings: set,
 				combat,
-				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { id: 'combatant-a', scope: 'combatant' } },
+				input: CombatInputFixture.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
 			});
 
 			expect(result.isRight()).toBe(true);
-			expect(PluginFixture.combatantPower(result.getRight().combat, 'combatant-a')).toBe(15);
+			expect(CombatAccessors.combatantPower(result.getRight().combat, 'combatant-a')).toBe(15);
 		});
 
 		it('rejects a set value outside the definition constraints', () => {
@@ -149,7 +136,7 @@ describe('DuelmonCombatPlugin', () => {
 			});
 
 			expect(result.isRight()).toBe(true);
-			expect(PluginFixture.groupPower(result.getRight().combat, 'group-a')).toBe(55);
+			expect(CombatAccessors.groupPower(result.getRight().combat, 'group-a')).toBe(55);
 			expect(result.getRight().events[0]?.payload).toMatchObject({ after: 55, before: 40, operation: 'add' });
 		});
 
@@ -164,11 +151,11 @@ describe('DuelmonCombatPlugin', () => {
 			const result = PLUGIN.resolve({
 				actionBindings: set,
 				combat,
-				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { id: 'combatant-a', scope: 'combatant' } },
+				input: CombatInputFixture.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
 			});
 
 			expect(result.isRight()).toBe(true);
-			expect(PluginFixture.combatantPower(result.getRight().combat, 'combatant-a')).toBe(18);
+			expect(CombatAccessors.combatantPower(result.getRight().combat, 'combatant-a')).toBe(18);
 		});
 
 		it('saturates an add at the definition maximum', () => {
@@ -186,7 +173,7 @@ describe('DuelmonCombatPlugin', () => {
 			});
 
 			expect(result.isRight()).toBe(true);
-			expect(PluginFixture.groupPower(result.getRight().combat, 'group-a')).toBe(100);
+			expect(CombatAccessors.groupPower(result.getRight().combat, 'group-a')).toBe(100);
 		});
 
 		it('saturates a subtract at the definition minimum', () => {
@@ -200,11 +187,11 @@ describe('DuelmonCombatPlugin', () => {
 			const result = PLUGIN.resolve({
 				actionBindings: set,
 				combat,
-				input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { id: 'combatant-a', scope: 'combatant' } },
+				input: CombatInputFixture.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
 			});
 
 			expect(result.isRight()).toBe(true);
-			expect(PluginFixture.combatantPower(result.getRight().combat, 'combatant-a')).toBe(0);
+			expect(CombatAccessors.combatantPower(result.getRight().combat, 'combatant-a')).toBe(0);
 		});
 
 		it('rejects add and subtract on a non-numeric attribute', () => {
@@ -221,7 +208,7 @@ describe('DuelmonCombatPlugin', () => {
 				const result = PLUGIN.resolve({
 					actionBindings: set,
 					combat,
-					input: { actorId: ACTOR_ID, moveId: MOVE_ID, target: { id: 'combatant-a', scope: 'combatant' } },
+					input: CombatInputFixture.input(ACTOR_ID, MOVE_ID, 'combatant-a'),
 				});
 
 				expect(result.isLeft()).toBe(true);
@@ -467,7 +454,7 @@ describe('DuelmonCombatPlugin', () => {
 
 			const transition = result.getRight();
 
-			expect(PluginFixture.combatPower(transition.combat)).toBe(75);
+			expect(CombatAccessors.combatPower(transition.combat)).toBe(75);
 			expect(transition.combat.randomPocket.toPrimitives()).toEqual(expectedRandomPocket.toPrimitives());
 			expect(transition.events[0]?.type).toBe('attribute-modified');
 		});
@@ -491,7 +478,7 @@ describe('DuelmonCombatPlugin', () => {
 
 			const transition = result.getRight();
 
-			expect(PluginFixture.combatPower(transition.combat)).toBe(50);
+			expect(CombatAccessors.combatPower(transition.combat)).toBe(50);
 			expect(transition.combat.randomPocket.toPrimitives()).toEqual(expectedRandomPocket.toPrimitives());
 			expect(transition.events[0]).toEqual({
 				payload: {
@@ -518,7 +505,7 @@ describe('DuelmonCombatPlugin', () => {
 
 			expect(result.isRight()).toBe(true);
 			expect(result.getRight().combat.randomPocket.toPrimitives()).toEqual(combat.randomPocket.toPrimitives());
-			expect(PluginFixture.combatPower(result.getRight().combat)).toBe(75);
+			expect(CombatAccessors.combatPower(result.getRight().combat)).toBe(75);
 		});
 
 		it('replays deterministically from the same Combat and RandomPocket state', () => {

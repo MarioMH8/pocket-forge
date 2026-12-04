@@ -1,5 +1,3 @@
-import type { AttributeValue } from '@pocket-forge/attribute/domain';
-import type { Combat } from '@pocket-forge/combat/domain';
 import type {
 	CombatActionBindingPrimitives,
 	CombatRule,
@@ -11,6 +9,9 @@ import { OneVersusOneCombatRule, ThresholdCombatCompletionRule } from '@pocket-f
 import { ModifyAttributeAction, ModifyAttributeConfig } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
+
+import CombatInputFixture from '../support/fixtures/combat-input.fixtures';
+import CombatAccessors from '../support/helpers/combat.accessors';
 
 const COMPOSITION_PRIMITIVES: CombatCompositionRulePrimitives = {
 	attributes: {},
@@ -46,17 +47,6 @@ const BINDINGS: readonly CombatActionBindingPrimitives[] = [
 ];
 
 class ExtensibleCombatFixture {
-	static combatPower(combat: Combat): AttributeValue | undefined {
-		return combat.attributes.toPrimitives()['power'];
-	}
-
-	static combatantPower(combat: Combat, combatantId: string): AttributeValue | undefined {
-		return combat.groups
-			.flatMap(group => group.combatants)
-			.find(combatant => combatant.id === combatantId)
-			?.attributes.toPrimitives()['power'];
-	}
-
 	static compose() {
 		const composition = this.createCompositionRule();
 		const completion = this.createCompletionRule();
@@ -86,10 +76,6 @@ class ExtensibleCombatFixture {
 			...DuelmonCombatMother.ATTRIBUTE_DEFINITIONS,
 		]).getRight();
 	}
-
-	static groupPower(combat: Combat, groupId: string): AttributeValue | undefined {
-		return combat.groups.find(group => group.id === groupId)?.attributes.toPrimitives()['power'];
-	}
 }
 
 const MOVE_2_INPUT = {
@@ -98,11 +84,7 @@ const MOVE_2_INPUT = {
 	target: { id: 'group-a', scope: 'group' },
 } as const;
 
-const MOVE_1_INPUT = {
-	actorId: 'combatant-a',
-	moveId: 'move-1',
-	target: { id: 'combatant-a', scope: 'combatant' },
-} as const;
+const MOVE_1_INPUT = CombatInputFixture.input('combatant-a', 'move-1', 'combatant-a');
 
 describe('Extensible combat scenario', () => {
 	it('hydrates the authored rules and builds the action bindings and completion rule', () => {
@@ -166,8 +148,8 @@ describe('Extensible combat scenario', () => {
 			secondResolution.combat.randomPocket.toPrimitives()
 		);
 		expect(firstResolution.combat.randomPocket.toPrimitives()).not.toEqual(initialRandomPocket);
-		expect(ExtensibleCombatFixture.groupPower(firstResolution.combat, 'group-a')).toBe(45);
-		expect(ExtensibleCombatFixture.combatPower(firstResolution.combat)).toBe(50);
+		expect(CombatAccessors.groupPower(firstResolution.combat, 'group-a')).toBe(45);
+		expect(CombatAccessors.combatPower(firstResolution.combat)).toBe(50);
 	});
 
 	it('crosses the completion threshold with attributes at combat, group, and combatant level', () => {
@@ -192,9 +174,9 @@ describe('Extensible combat scenario', () => {
 		expect(resolution.events.map(event => event.type)).toEqual(['attribute-modified', 'combat-completed']);
 		expect(resolution.events.map(event => event.sequence)).toEqual([1, 2]);
 		expect(resolution.events[1]?.payload).toEqual({ status: 'victory', winnerGroupId: 'group-a' });
-		expect(ExtensibleCombatFixture.combatantPower(resolution.combat, 'combatant-a')).toBe(5);
-		expect(ExtensibleCombatFixture.groupPower(resolution.combat, 'group-a')).toBe(45);
-		expect(ExtensibleCombatFixture.combatPower(resolution.combat)).toBe(50);
+		expect(CombatAccessors.combatantPower(resolution.combat, 'combatant-a')).toBe(5);
+		expect(CombatAccessors.groupPower(resolution.combat, 'group-a')).toBe(45);
+		expect(CombatAccessors.combatPower(resolution.combat)).toBe(50);
 		expect(activeCombat.toPrimitives()).toEqual(before);
 	});
 

@@ -1,6 +1,6 @@
 import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
-import type { CombatRule } from '@pocket-forge/combat-engine/domain';
+import type { CombatEvent, CombatRule } from '@pocket-forge/combat-engine/domain';
 import { CombatEngine as CombatEngineEntity, CombatSetup } from '@pocket-forge/combat-engine/domain';
 import {
 	COMPLETION_CONFIG_DEFINITIONS,
@@ -16,6 +16,8 @@ import {
 } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
+
+import CombatAccessors from '../support/helpers/combat.accessors';
 
 const CATALOG = DuelmonCombatStartMother.catalog();
 const PLUGIN = DuelmonCombatMother.plugin();
@@ -84,10 +86,8 @@ class TurnHistoryFixture {
 		);
 	}
 
-	static eventAttackerIds(events: readonly { payload: Record<string, unknown>; type: string }[]): readonly string[] {
-		return events
-			.filter(event => event.type === 'move-used' || event.type === 'move-missed')
-			.map(event => String(event.payload['attackerId']));
+	static eventAttackerIds(events: readonly CombatEvent[]): readonly string[] {
+		return CombatAccessors.eventAttackerIds(events);
 	}
 
 	static input(actorId: string, moveId: string, targetId: string) {

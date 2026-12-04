@@ -9,7 +9,6 @@ import {
 } from '@pocket-forge/combat-engine/rules';
 import type { DuelmonCombatStartRequest, DuelmonCombatTurnResult } from '@pocket-forge/duelmon/domain';
 import {
-	DuelmonCombat,
 	DuelmonCombatHistory,
 	DuelmonCombatReport,
 	DuelmonCombatStart,
@@ -18,6 +17,8 @@ import {
 } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
+
+import CombatAccessors from '../support/helpers/combat.accessors';
 
 /*
  * Product tests for the basic combat history reconstruction (#151).
@@ -151,20 +152,11 @@ class HistoryReconstructionFixture {
 	static failureIds(
 		failures: readonly { message: string; path: string | undefined; reason: string }[]
 	): readonly string[] {
-		return failures.map(failure => `${failure.reason} at ${failure.path ?? '<root>'}: ${failure.message}`);
+		return CombatAccessors.failureIds(failures);
 	}
 
 	static hpOf(combat: CombatPrimitives, combatantId: string): number {
-		const combatant = DuelmonCombat.fromCombat(CombatEntity.fromPrimitives(combat))
-			.groups()
-			.flatMap(group => group.combatants())
-			.find(candidate => candidate.id === combatantId);
-
-		if (!combatant) {
-			throw new Error(`Missing combatant "${combatantId}"`);
-		}
-
-		return combatant.hp;
+		return CombatAccessors.hpOf(CombatEntity.fromPrimitives(combat), combatantId);
 	}
 
 	static input(actorId: string, moveId: string, targetId: string) {

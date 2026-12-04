@@ -1,5 +1,5 @@
 import Either from '@hexadrop/either';
-import type { AttributeRecord, AttributeValue, AttributeValues } from '@pocket-forge/attribute/domain';
+import type { AttributeRecord, AttributeValues } from '@pocket-forge/attribute/domain';
 import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import type {
@@ -7,6 +7,7 @@ import type {
 	CombatActionResolver,
 	CombatEngine,
 	CombatEngineFailure,
+	CombatEvent,
 	CombatResolution,
 	CombatResolutionError,
 	CombatRule,
@@ -23,6 +24,8 @@ import type { DuelmonCombatant } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombat, DuelmonCombatInput, DuelmonCombatTurn, DuelmonFailure } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
+
+import CombatAccessors from '../../support/helpers/combat.accessors';
 
 const CATALOG = DuelmonCombatStartMother.catalog();
 const PLAYER = 'player-emberling';
@@ -145,20 +148,7 @@ class CombatTurnFixture {
 	 * @returns The attributes with the Move PP decreased.
 	 */
 	static consumeMovePp(attributes: AttributeValues, moveId: string): AttributeValues {
-		const movePp = attributes['movePp'];
-
-		if (!this.isAttributeRecordArray(movePp)) {
-			return attributes;
-		}
-
-		return {
-			...attributes,
-			movePp: movePp.map(entry =>
-				entry['moveId'] === moveId && typeof entry['current'] === 'number'
-					? { ...entry, current: Math.max(0, entry['current'] - 1) }
-					: entry
-			),
-		};
+		return CombatAccessors.consumeMovePp(attributes, moveId);
 	}
 
 	static declaration(actorId: string, moveId: string, targetId: string) {
@@ -190,25 +180,11 @@ class CombatTurnFixture {
 	}
 
 	static movePpCurrent(state: Combat, combatantId: string, moveId: string): number | undefined {
-		const combatant = state
-			.toPrimitives()
-			.groups.flatMap(group => group.combatants)
-			.find(candidate => candidate.id === combatantId);
-		const movePp = combatant?.attributes['movePp'];
-
-		if (!this.isAttributeRecordArray(movePp)) {
-			return undefined;
-		}
-
-		const current = movePp.find(entry => entry['moveId'] === moveId)?.['current'];
-
-		return typeof current === 'number' ? current : undefined;
+		return CombatAccessors.movePpCurrent(state, combatantId, moveId);
 	}
 
-	static moveUsedPairs(events: readonly { payload: Record<string, unknown>; type: string }[]): readonly string[] {
-		return events
-			.filter(event => event.type === 'move-used')
-			.map(event => `${String(event.payload['attackerId'])}:${String(event.payload['moveId'])}`);
+	static moveUsedPairs(events: readonly CombatEvent[]): readonly string[] {
+		return CombatAccessors.moveUsedPairs(events);
 	}
 
 	static turnWith(
@@ -240,14 +216,6 @@ class CombatTurnFixture {
 				}),
 			})),
 		});
-	}
-
-	private static isAttributeRecord(value: AttributeValue | undefined): value is AttributeRecord {
-		return typeof value === 'object' && !Array.isArray(value);
-	}
-
-	private static isAttributeRecordArray(value: AttributeValue | undefined): value is AttributeRecord[] {
-		return Array.isArray(value) && value.every(entry => this.isAttributeRecord(entry));
 	}
 }
 
