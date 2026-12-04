@@ -5,5 +5,5 @@ export { DuelmonCatalogError } from './duelmon-catalog.error';
 export { DuelmonCatalogMapper } from './duelmon-catalog.mapper';
 export type { TypeChartPrimitives } from './duelmon-type-chart';
 export { DuelmonTypeChart } from './duelmon-type-chart';
-export type { DuelmonMoveCategory, DuelmonType } from '@pocket-forge/duelmon-dataset';
+export type { DuelmonMoveCategory, DuelmonMoveTarget, DuelmonType } from '@pocket-forge/duelmon-dataset';
 export { DuelmonTypes } from '@pocket-forge/duelmon-dataset';

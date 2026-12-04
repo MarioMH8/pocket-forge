@@ -31,6 +31,7 @@ class MoveFixture {
 					power: 40,
 					pp: 35,
 					priority: 0,
+					target: 'singleOpponent',
 					type: 'Normal',
 					...overrides,
 				},
@@ -51,8 +52,10 @@ describe('DuelmonMove', () => {
 			power: 35,
 			pp: 35,
 			priority: 0,
+			target: 'singleOpponent',
 			type: 'Normal',
 		});
+		expect(move.target).toBe('singleOpponent');
 		expect(move.isDamaging).toBe(true);
 		expect(move.isStatus).toBe(false);
 		expect(move.hasPrimaryStatus).toBe(false);

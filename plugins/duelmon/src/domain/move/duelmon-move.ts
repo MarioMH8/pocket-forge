@@ -1,6 +1,6 @@
 import InvalidArgumentError from '@hexadrop/error/invalid-argument';
 import type { AttributeValue, AttributeValues } from '@pocket-forge/attribute/domain';
-import type { DuelmonMoveCategory, DuelmonType } from '@pocket-forge/duelmon-dataset';
+import type { DuelmonMoveCategory, DuelmonMoveTarget, DuelmonType } from '@pocket-forge/duelmon-dataset';
 import { DuelmonTypes } from '@pocket-forge/duelmon-dataset';
 import type { Move, MovePrimitives } from '@pocket-forge/move/domain';
 
@@ -269,6 +269,13 @@ class DuelmonMove {
 	}
 
 	/**
+	 * Neutral target selected by the Move.
+	 */
+	get target(): DuelmonMoveTarget {
+		return this.attributes.target;
+	}
+
+	/**
 	 * Move type.
 	 */
 	get type(): DuelmonType {
@@ -343,6 +350,7 @@ class DuelmonMove {
 			power: DuelmonAttributeReader.number(this.values, 'power', `DuelmonMove "${this.id}"`),
 			pp: DuelmonAttributeReader.number(this.values, 'pp', `DuelmonMove "${this.id}"`),
 			priority: DuelmonAttributeReader.number(this.values, 'priority', `DuelmonMove "${this.id}"`),
+			target: this.readTarget(),
 			type: this.readType(),
 			...(boosts !== undefined && { boosts }),
 			...(critRatio !== undefined && { critRatio }),
@@ -465,6 +473,16 @@ class DuelmonMove {
 		return boosts === undefined ? {} : { boosts };
 	}
 
+	private readTarget(): DuelmonMoveTarget {
+		const value = this.values['target'];
+
+		if (!DuelmonTypes.isMoveTarget(value)) {
+			throw this.invalid('target');
+		}
+
+		return value;
+	}
+
 	private readType(): DuelmonType {
 		const value = this.values['type'];
 
@@ -494,6 +512,7 @@ interface DuelmonMoveAttributes {
 	readonly recoil?: readonly [number, number];
 	readonly secondary?: DuelmonSecondaryEffect;
 	readonly status?: string;
+	readonly target: DuelmonMoveTarget;
 	readonly type: DuelmonType;
 	readonly volatileStatus?: string;
 }
@@ -502,3 +521,5 @@ export type { DuelmonBoost, DuelmonFlag, DuelmonMoveAttributes, DuelmonSecondary
 export { DuelmonMove };
 
 export default DuelmonMove;
+
+export { type DuelmonMoveCategory, type DuelmonMoveTarget, type DuelmonType } from '@pocket-forge/duelmon-dataset';

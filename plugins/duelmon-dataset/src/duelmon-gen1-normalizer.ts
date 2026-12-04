@@ -1,6 +1,6 @@
 import InvalidArgumentError from '@hexadrop/error/invalid-argument';
 
-import type { DuelmonMoveCategory, DuelmonType } from './duelmon-types';
+import type { DuelmonMoveCategory, DuelmonMoveTarget, DuelmonType } from './duelmon-types';
 import { DuelmonTypes } from './duelmon-types';
 
 const FAIRY_TYPE = 'Fairy';
@@ -37,6 +37,52 @@ class DuelmonGen1Normalizer {
 	 */
 	static category(category: string, type: DuelmonType): DuelmonMoveCategory {
 		return category === STATUS_CATEGORY ? STATUS_CATEGORY : PHYSICAL_TYPES.has(type) ? 'Physical' : 'Special';
+	}
+
+	/**
+	 * Maps a raw Showdown target selector to the neutral Duelmon move target.
+	 *
+	 * The neutral taxonomy keeps the behavior a Phase 1 combat can understand
+	 * separate from the raw selector spelling, so the catalog and actions never
+	 * handle a Showdown target string.
+	 *
+	 * @param target - Raw Showdown target selector.
+	 * @returns The neutral move target.
+	 * @throws {InvalidArgumentError} When the selector is not supported.
+	 */
+	static moveTarget(target: string): DuelmonMoveTarget {
+		switch (target) {
+			case 'all': {
+				return 'allOpponents';
+			}
+			case 'allAdjacent': {
+				return 'allAdjacent';
+			}
+			case 'allAdjacentFoes': {
+				return 'allOpponents';
+			}
+			case 'allySide':
+			case 'allyTeam': {
+				return 'ownSide';
+			}
+			case 'any': {
+				return 'anyOpponent';
+			}
+			case 'normal': {
+				return 'singleOpponent';
+			}
+			case 'randomNormal': {
+				return 'randomOpponent';
+			}
+			case 'scripted': {
+				return 'scripted';
+			}
+			case 'self': {
+				return 'self';
+			}
+		}
+
+		throw new InvalidArgumentError(`Unknown Duelmon move target "${target}"`);
 	}
 
 	/**

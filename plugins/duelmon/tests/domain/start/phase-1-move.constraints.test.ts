@@ -23,7 +23,7 @@ class MoveFixture {
 	static move(overrides: AttributeValues = {}): DuelmonMove {
 		return DuelmonMove.fromMove(
 			MoveEntity.create(
-				'test-move',
+				'tackle',
 				{
 					accuracy: 100,
 					alwaysHits: true,
@@ -31,6 +31,7 @@ class MoveFixture {
 					power: 40,
 					pp: 35,
 					priority: 0,
+					target: 'singleOpponent',
 					type: 'Normal',
 					...overrides,
 				},

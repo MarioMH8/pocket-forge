@@ -55,8 +55,10 @@ describe('DuelmonCatalog.fromDataset', () => {
 			power: 40,
 			pp: 25,
 			priority: 0,
+			target: 'singleOpponent',
 			type: 'Fire',
 		});
+		expect(current.findMove('oath')?.attributes.toPrimitives()['target']).toBe('self');
 	});
 
 	it('maps numeric accuracy to a hit check', () => {
