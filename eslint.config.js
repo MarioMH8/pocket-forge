@@ -1,5 +1,19 @@
 import hexadrop from '@hexadrop/eslint-config';
 
+/**
+ * tests/support is package-internal: no package or plugin may import another one's support code.
+ * The TypeScript rule is used because flat config replaces `no-restricted-imports` options, and the
+ * Combat and Combat Engine boundary blocks below must keep applying to their own tests/support.
+ *
+ * @type {{ group: [string, ...string[]]; message: string }[]}
+ */
+const testsSupportImportPatterns = [
+	{
+		group: ['@pocket-forge/*/tests/*', '@pocket-forge/*/tests/**'],
+		message: 'tests/support is package-internal; promote pure data to mother/ instead.',
+	},
+];
+
 export default hexadrop(
 	{
 		rules: {
@@ -31,6 +45,45 @@ export default hexadrop(
 		files: ['**/mock/**/index.ts', '**/mother/**/index.ts'],
 		rules: {
 			'import/prefer-default-export': 'off',
+		},
+	},
+	{
+		// Flat config replaces rule options, so the base selectors are kept alongside the fixture guard.
+		files: ['**/tests/**/*.test.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				'DebuggerStatement',
+				'LabeledStatement',
+				'WithStatement',
+				'TSEnumDeclaration[const=true]',
+				'TSExportAssignment',
+				{
+					message: 'Move reusable fixtures to tests/support/fixtures.',
+					selector: 'ClassDeclaration[id.name=/Fixture$/]',
+				},
+			],
+		},
+	},
+	{
+		files: ['**/tests/support/**/*.ts'],
+		rules: {
+			'typescript/no-restricted-imports': ['error', { patterns: testsSupportImportPatterns }],
+		},
+	},
+	{
+		// Flat config replaces rule options, so the package-internal pattern is repeated here.
+		files: ['**/tests/support/fixtures/**/*.ts', '**/tests/support/helpers/**/*.ts'],
+		rules: {
+			'typescript/no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						...testsSupportImportPatterns,
+						{ group: ['bun:test'], message: 'Assertions belong in tests/support/assertions.' },
+					],
+				},
+			],
 		},
 	},
 	{

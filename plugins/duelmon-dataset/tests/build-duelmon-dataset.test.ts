@@ -4,7 +4,7 @@ import { describe, expect, it } from 'bun:test';
 
 const EXCLUDED_ATTACK_TYPES = ['Dark', 'Steel', 'Fairy', 'Stellar'] as const;
 
-class DatasetFixture {
+class TablesBuilder {
 	static damageTaken(overrides: Record<string, number> = {}): Record<string, number> {
 		return {
 			...this.gen1Damage(),
@@ -209,11 +209,11 @@ class DatasetFixture {
 
 describe('DuelmonDatasetBuilder.build', () => {
 	it('keeps only the 151 Gen 1 species and merges inherited stats', () => {
-		const dataset = DuelmonDatasetBuilder.build({ commit: 'fixture-commit', tables: DatasetFixture.tables() });
+		const dataset = DuelmonDatasetBuilder.build({ commit: 'fixture-commit', tables: TablesBuilder.tables() });
 
 		expect(dataset.species.map(species => species.id)).toEqual(['emberling', 'aquafin', 'stonelet']);
 		expect(dataset.species[0]).toEqual({
-			baseStats: DatasetFixture.stats({ atk: 77 }),
+			baseStats: TablesBuilder.stats({ atk: 77 }),
 			id: 'emberling',
 			name: 'Emberling',
 			num: 1,
@@ -223,7 +223,7 @@ describe('DuelmonDatasetBuilder.build', () => {
 	});
 
 	it('keeps only Gen 1 moves, merges overrides, and derives the category', () => {
-		const dataset = DuelmonDatasetBuilder.build({ commit: 'fixture-commit', tables: DatasetFixture.tables() });
+		const dataset = DuelmonDatasetBuilder.build({ commit: 'fixture-commit', tables: TablesBuilder.tables() });
 		const moves = new Map(dataset.moves.map(move => [move.id, move]));
 
 		expect(dataset.moves.map(move => move.id)).toEqual(['strike', 'spark', 'oath', 'ward', 'wild']);
@@ -244,7 +244,7 @@ describe('DuelmonDatasetBuilder.build', () => {
 	});
 
 	it('uses the base category and the merged type to classify a move', () => {
-		const dataset = DuelmonDatasetBuilder.build({ commit: 'fixture-commit', tables: DatasetFixture.tables() });
+		const dataset = DuelmonDatasetBuilder.build({ commit: 'fixture-commit', tables: TablesBuilder.tables() });
 		const moves = new Map(dataset.moves.map(move => [move.id, move]));
 
 		expect(moves.get('spark')).toMatchObject({
@@ -261,7 +261,7 @@ describe('DuelmonDatasetBuilder.build', () => {
 	});
 
 	it('drops Fairy and falls back to Normal when no Gen 1 type remains', () => {
-		const fixture = DatasetFixture.tables();
+		const fixture = TablesBuilder.tables();
 		const dataset = DuelmonDatasetBuilder.build({
 			commit: 'fixture-commit',
 			tables: {
@@ -286,7 +286,7 @@ describe('DuelmonDatasetBuilder.build', () => {
 	});
 
 	it('normalizes ??? move types to Normal', () => {
-		const fixture = DatasetFixture.tables();
+		const fixture = TablesBuilder.tables();
 		const dataset = DuelmonDatasetBuilder.build({
 			commit: 'fixture-commit',
 			tables: {
@@ -314,19 +314,19 @@ describe('DuelmonDatasetBuilder.build', () => {
 	});
 
 	it('drops non-Gen 1 types from the chart and from every damage table', () => {
-		const dataset = DuelmonDatasetBuilder.build({ commit: 'fixture-commit', tables: DatasetFixture.tables() });
+		const dataset = DuelmonDatasetBuilder.build({ commit: 'fixture-commit', tables: TablesBuilder.tables() });
 
 		expect(Object.keys(dataset.typechart)).toHaveLength(15);
 		expect(dataset.typechart).not.toHaveProperty('dark');
 		expect(dataset.typechart).not.toHaveProperty('fairy');
 		expect(dataset.typechart).not.toHaveProperty('steel');
 		expect(Object.keys(dataset.typechart['Bug'] ?? {})).toHaveLength(15);
-		expect(dataset.typechart['Bug']).toEqual(DatasetFixture.gen1Damage({ Bug: 2, Ghost: 3, Poison: 1 }));
-		expect(dataset.typechart['Fire']).toEqual(DatasetFixture.gen1Damage({ Fire: 2, Water: 1 }));
+		expect(dataset.typechart['Bug']).toEqual(TablesBuilder.gen1Damage({ Bug: 2, Ghost: 3, Poison: 1 }));
+		expect(dataset.typechart['Fire']).toEqual(TablesBuilder.gen1Damage({ Fire: 2, Water: 1 }));
 	});
 
 	it('pins the source and omits Gen 1 abilities', () => {
-		const dataset = DuelmonDatasetBuilder.build({ commit: 'fixture-commit', tables: DatasetFixture.tables() });
+		const dataset = DuelmonDatasetBuilder.build({ commit: 'fixture-commit', tables: TablesBuilder.tables() });
 
 		expect(dataset).toMatchObject({
 			abilities: [],
@@ -336,7 +336,7 @@ describe('DuelmonDatasetBuilder.build', () => {
 	});
 
 	it('rejects an empty commit', () => {
-		expect(() => DuelmonDatasetBuilder.build({ commit: ' ', tables: DatasetFixture.tables() })).toThrow(
+		expect(() => DuelmonDatasetBuilder.build({ commit: ' ', tables: TablesBuilder.tables() })).toThrow(
 			'Showdown commit'
 		);
 	});
