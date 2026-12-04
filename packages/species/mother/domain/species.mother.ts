@@ -15,10 +15,7 @@ export default class SpeciesMother {
 	}
 
 	static fromPrimitives(overrides?: Partial<SpeciesPrimitives>): Species {
-		return Species.fromPrimitives({
-			attributes: overrides?.attributes ?? {},
-			id: overrides?.id ?? faker.string.ulid(),
-		});
+		return Species.fromPrimitives(this.primitives(overrides));
 	}
 
 	static primitives(overrides?: Partial<SpeciesPrimitives>): SpeciesPrimitives {

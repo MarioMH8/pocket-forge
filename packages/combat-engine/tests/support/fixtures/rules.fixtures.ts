@@ -2,7 +2,7 @@ import type { AttributeDefinition, AttributeValue, AttributeValues } from '@pock
 import { AttributeDefinitionMother } from '@pocket-forge/attribute/mother/domain';
 import type { Combat, CombatantGroup, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
-import { CombatantGroupMother, CombatantMother } from '@pocket-forge/combat/mother/domain';
+import { CombatantGroupMother, CombatantMother, CombatMother } from '@pocket-forge/combat/mother/domain';
 import { CombatRuleMother } from '@pocket-forge/combat-engine/mother/domain';
 import type { CombatCompositionRulePrimitives, ThresholdCombatCompletionRule } from '@pocket-forge/combat-engine/rules';
 import {
@@ -12,6 +12,7 @@ import {
 	ThresholdCombatCompletionRule as ThresholdRule,
 	ThresholdCompletionConfig,
 } from '@pocket-forge/combat-engine/rules';
+import { RandomPocketMother } from '@pocket-forge/rng/mother/domain';
 
 const POWER = AttributeDefinitionMother.number({
 	constraints: { max: 100, min: 0 },
@@ -46,7 +47,7 @@ class RulesFixture {
 	}
 
 	static combatPrimitives(overrides?: Partial<CombatPrimitives>, powers?: PowerOverrides): CombatPrimitives {
-		return {
+		return CombatMother.primitives({
 			attributes: { power: powers?.combat ?? 50 },
 			groups: [
 				CombatantGroupMother.primitives({
@@ -73,10 +74,10 @@ class RulesFixture {
 				}),
 			],
 			id: 'combat-1',
-			randomPocket: { seed: 42, state: 42 },
+			randomPocket: RandomPocketMother.fixed().toPrimitives(),
 			status: 'active',
 			...overrides,
-		};
+		});
 	}
 
 	static completionRule(attributes: AttributeValues = DEFAULT_COMPLETION_ATTRIBUTES): ThresholdCombatCompletionRule {
