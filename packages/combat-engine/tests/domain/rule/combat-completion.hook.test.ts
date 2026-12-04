@@ -1,46 +1,8 @@
-import { AttributeMap } from '@pocket-forge/attribute/domain';
-import type { Combat } from '@pocket-forge/combat/domain';
 import { CombatMother } from '@pocket-forge/combat/mother/domain';
-import type { CombatCompletionHook, CombatRuleData } from '@pocket-forge/combat-engine/domain';
-import { CombatOutcome, CombatRule } from '@pocket-forge/combat-engine/domain';
+import { CombatOutcome } from '@pocket-forge/combat-engine/domain';
 import { describe, expect, it } from 'bun:test';
 
-const RULE_DATA: CombatRuleData = {
-	attributes: AttributeMap.fromPrimitives({}),
-	definitions: [],
-};
-
-class LastGroupRule extends CombatRule implements CombatCompletionHook {
-	constructor() {
-		super(RULE_DATA);
-	}
-
-	evaluateCompletion(combat: Combat): CombatOutcome | undefined {
-		const last = combat.groups.at(-1);
-
-		return last ? CombatOutcome.victory(last.id) : undefined;
-	}
-}
-
-class DrawRule extends CombatRule implements CombatCompletionHook {
-	constructor() {
-		super(RULE_DATA);
-	}
-
-	evaluateCompletion(_combat: Combat): CombatOutcome {
-		return CombatOutcome.draw();
-	}
-}
-
-class NoOutcomeRule extends CombatRule implements CombatCompletionHook {
-	constructor() {
-		super(RULE_DATA);
-	}
-
-	evaluateCompletion(_combat: Combat): CombatOutcome | undefined {
-		return undefined;
-	}
-}
+import { DrawRule, LastGroupRule, NoOutcomeRule } from '../../support/doubles/completion-rule.fakes';
 
 describe('CombatCompletionHook', () => {
 	it('returns a victory outcome for the last group', () => {

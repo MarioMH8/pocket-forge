@@ -2,7 +2,6 @@ import Either from '@hexadrop/either';
 import { AttributeMap } from '@pocket-forge/attribute/domain';
 import type { Combat, CombatantGroup } from '@pocket-forge/combat/domain';
 import type {
-	CombatActionBindingSetPrimitives,
 	CombatActionCatalog,
 	CombatActionContext,
 	CombatActionDescriptor,
@@ -13,7 +12,7 @@ import type {
 	CombatRuleError,
 	CombatTransition,
 } from '@pocket-forge/combat-engine/domain';
-import { CombatActionBindingSet, CombatResolutionError, CombatRule } from '@pocket-forge/combat-engine/domain';
+import { CombatResolutionError, CombatRule } from '@pocket-forge/combat-engine/domain';
 import { CombatCompositionRule } from '@pocket-forge/combat-engine/rules';
 
 const GROUP_CONSTRAINTS = {
@@ -73,18 +72,6 @@ class FakeActionCatalog implements CombatActionCatalog {
 	}
 }
 
-class EngineFakes {
-	static actionBindings(overrides?: Partial<CombatActionBindingSetPrimitives>): CombatActionBindingSet {
-		return CombatActionBindingSet.create(
-			{
-				bindings: [{ actionId: 'tackle', config: {}, moveId: 'move-1' }],
-				...overrides,
-			},
-			new FakeActionCatalog()
-		).getRight();
-	}
-}
-
 type ResolveBehavior = (context: CombatActionContext) => Either<CombatResolutionError[], CombatTransition>;
 
 /**
@@ -105,4 +92,4 @@ class FakeActionResolver implements CombatActionResolver {
 	}
 }
 
-export { EngineFakes, FakeActionResolver, FakeCompletionRule, FakeCompositionRule };
+export { FakeActionCatalog, FakeActionResolver, FakeCompletionRule, FakeCompositionRule };

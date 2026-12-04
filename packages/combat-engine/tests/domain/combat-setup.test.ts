@@ -1,7 +1,8 @@
 import { CombatSetup } from '@pocket-forge/combat-engine/domain';
 import { describe, expect, it } from 'bun:test';
 
-import { EngineFakes, FakeActionResolver, FakeCompletionRule, FakeCompositionRule } from './engine.fakes';
+import { FakeActionResolver, FakeCompletionRule, FakeCompositionRule } from '../support/doubles/engine.fakes';
+import { EngineFakes } from '../support/fixtures/engine.fixtures';
 
 describe('CombatEngineSetup', () => {
 	it('creates a setup from its collaborators and exposes them unchanged', () => {

@@ -1,11 +1,10 @@
 import { AttributeDefinitionMother } from '@pocket-forge/attribute/mother/domain';
-import type {
-	CombatActionBindingSetPrimitives,
-	CombatActionCatalog,
-	CombatActionDescriptor,
-} from '@pocket-forge/combat-engine/domain';
+import type { CombatActionDescriptor } from '@pocket-forge/combat-engine/domain';
 import { CombatActionBindingSet } from '@pocket-forge/combat-engine/domain';
 import { describe, expect, it } from 'bun:test';
+
+import { TestActionCatalog } from '../../support/doubles/action.fakes';
+import { BindingSetFixture } from '../../support/fixtures/action-binding.fixtures';
 
 const POWER = AttributeDefinitionMother.number({
 	constraints: { max: 100, min: 0 },
@@ -25,24 +24,7 @@ const TACKLE: CombatActionDescriptor = {
 	id: 'tackle',
 };
 
-class TestActionCatalog implements CombatActionCatalog {
-	constructor(private readonly descriptors: readonly CombatActionDescriptor[]) {}
-
-	find(actionId: string): CombatActionDescriptor | undefined {
-		return this.descriptors.find(descriptor => descriptor.id === actionId);
-	}
-}
-
 const CATALOG = new TestActionCatalog([TACKLE]);
-
-class BindingSetFixture {
-	static primitives(overrides?: Partial<CombatActionBindingSetPrimitives>): CombatActionBindingSetPrimitives {
-		return {
-			bindings: [{ actionId: 'tackle', config: { power: 40 }, moveId: 'move-1' }],
-			...overrides,
-		};
-	}
-}
 
 describe('CombatActionBindingSet', () => {
 	describe('create', () => {

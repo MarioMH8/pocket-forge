@@ -1,32 +1,7 @@
-import type { CombatantGroup } from '@pocket-forge/combat/domain';
-import { CombatantGroupMother, CombatantMother } from '@pocket-forge/combat/mother/domain';
-import { CombatRuleMother } from '@pocket-forge/combat-engine/mother/domain';
-import type { CombatCompositionRulePrimitives } from '@pocket-forge/combat-engine/rules';
 import { OneVersusOneCombatRule, TwoVersusTwoCombatRule } from '@pocket-forge/combat-engine/rules';
 import { describe, expect, it } from 'bun:test';
 
-import { ATTRIBUTE_DEFINITIONS } from './rules.fixtures';
-
-class CompositionFixture {
-	static group(id: string, combatants: number): CombatantGroup {
-		return CombatantGroupMother.create({
-			combatants: Array.from({ length: combatants }, (_, index) =>
-				CombatantMother.primitives({ groupId: id, id: `${id}-combatant-${String(index)}` })
-			),
-			id,
-		});
-	}
-
-	static primitives(
-		groupConstraints: CombatCompositionRulePrimitives['groupConstraints'],
-		overrides?: Partial<CombatCompositionRulePrimitives>
-	): CombatCompositionRulePrimitives {
-		return CombatRuleMother.primitives({
-			groupConstraints: { ...groupConstraints },
-			...overrides,
-		});
-	}
-}
+import { ATTRIBUTE_DEFINITIONS, CompositionFixture } from '../support/fixtures/rules.fixtures';
 
 describe('OneVersusOneCombatRule', () => {
 	it('declares its composition constraints', () => {

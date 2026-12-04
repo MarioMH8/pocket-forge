@@ -1,56 +1,9 @@
-import type { AttributeValue } from '@pocket-forge/attribute/domain';
-import type { Combat } from '@pocket-forge/combat/domain';
-import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { CombatOutcome } from '@pocket-forge/combat-engine/domain';
-import type { ThresholdCompletionConfig } from '@pocket-forge/combat-engine/rules';
-import { COMPLETION_CONFIG_KEYS, ThresholdCombatCompletionRule } from '@pocket-forge/combat-engine/rules';
 import { describe, expect, it } from 'bun:test';
 
-import { DEFAULT_COMPLETION_ATTRIBUTES, RulesFixture } from './rules.fixtures';
+import { CompletionFixture, RulesFixture } from '../support/fixtures/rules.fixtures';
 
 const BOUNDARY = 30;
-
-class CompletionFixture {
-	static rule(overrides?: Partial<ThresholdCompletionConfig>): ThresholdCombatCompletionRule {
-		return RulesFixture.completionRule({
-			...DEFAULT_COMPLETION_ATTRIBUTES,
-			[COMPLETION_CONFIG_KEYS.attributeKey]: overrides?.attributeKey ?? 'power',
-			[COMPLETION_CONFIG_KEYS.comparison]: overrides?.comparison ?? 'lte',
-			[COMPLETION_CONFIG_KEYS.threshold]: overrides?.threshold ?? 10,
-			[COMPLETION_CONFIG_KEYS.winnerPolicy]: overrides?.winnerPolicy ?? 'threshold-group',
-		});
-	}
-
-	static withCombatantPower(
-		combat: Combat,
-		values: Record<string, AttributeValue>,
-		missingCombatantId?: string
-	): Combat {
-		const primitives = combat.toPrimitives();
-
-		return CombatEntity.fromPrimitives({
-			...primitives,
-			groups: primitives.groups.map(group => ({
-				...group,
-				combatants: group.combatants.map(combatant => {
-					const attributes = { ...combatant.attributes };
-
-					if (combatant.id === missingCombatantId) {
-						delete attributes['power'];
-					}
-
-					const value = values[combatant.id];
-
-					if (value !== undefined) {
-						attributes['power'] = value;
-					}
-
-					return { ...combatant, attributes };
-				}),
-			})),
-		});
-	}
-}
 
 describe('ThresholdCombatCompletionRule.evaluateCompletion', () => {
 	it('returns no outcome before the boundary', () => {

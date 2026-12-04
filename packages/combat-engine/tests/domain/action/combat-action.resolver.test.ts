@@ -1,75 +1,10 @@
-import Either from '@hexadrop/either';
 import { CombatMother } from '@pocket-forge/combat/mother/domain';
-import type {
-	CombatActionBindingSetPrimitives,
-	CombatActionCatalog,
-	CombatActionContext,
-	CombatActionDescriptor,
-	CombatActionResolver,
-} from '@pocket-forge/combat-engine/domain';
-import { CombatActionBindingSet, CombatResolutionError, CombatTransition } from '@pocket-forge/combat-engine/domain';
 import { describe, expect, it } from 'bun:test';
 
-const TACKLE: CombatActionDescriptor = {
-	configDefinitions: [],
-	id: 'tackle',
-};
-
-class TestActionCatalog implements CombatActionCatalog {
-	find(actionId: string): CombatActionDescriptor | undefined {
-		return actionId === TACKLE.id ? TACKLE : undefined;
-	}
-}
-
-class TestActionResolver implements CombatActionResolver {
-	readonly actions: CombatActionCatalog = new TestActionCatalog();
-
-	resolve(context: CombatActionContext): Either<CombatResolutionError[], CombatTransition> {
-		const binding = context.actionBindings.find('move-1');
-
-		if (!binding) {
-			return Either.left([
-				new CombatResolutionError('invalid-action', 'No action is bound to move-1', 'actionBindings.bindings'),
-			]);
-		}
-
-		if (context.input !== 'resolve') {
-			return Either.left([new CombatResolutionError('invalid-input', 'Expected the resolve input', 'input')]);
-		}
-
-		const [roll, nextRandomPocket] = context.combat.randomPocket.nextInt(1, 20);
-		const applied = context.combat.apply({
-			groups: context.combat.groups,
-			randomPocket: nextRandomPocket,
-			status: 'active',
-		});
-
-		if (applied.isLeft()) {
-			return Either.left(
-				applied.getLeft().map(error => new CombatResolutionError('rejected', error.message, error.path))
-			);
-		}
-
-		return Either.right(
-			CombatTransition.create(applied.getRight(), [
-				{ payload: { actionId: binding.actionId, roll }, sequence: 1, type: 'action-resolved' },
-			])
-		);
-	}
-}
+import { TestActionResolver } from '../../support/doubles/action.fakes';
+import { ResolverFixture } from '../../support/fixtures/action-binding.fixtures';
 
 const RESOLVER = new TestActionResolver();
-
-class ResolverFixture {
-	static actionBindings(overrides?: Partial<CombatActionBindingSetPrimitives>): CombatActionBindingSet {
-		const primitives: CombatActionBindingSetPrimitives = {
-			bindings: [{ actionId: 'tackle', config: {}, moveId: 'move-1' }],
-			...overrides,
-		};
-
-		return CombatActionBindingSet.create(primitives, RESOLVER.actions).getRight();
-	}
-}
 
 describe('CombatActionResolver', () => {
 	describe('resolve', () => {
