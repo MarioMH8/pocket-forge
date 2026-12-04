@@ -3,6 +3,8 @@ import { DuelmonCombatHistoryEntry, DuelmonCombatReport, DuelmonCombatStart } fr
 import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { HistoryEntryFixture } from '../../support/fixtures/history.fixtures';
+
 const EXPECTED_TEXT = [
 	'Combat "combat-1"',
 	'',
@@ -51,55 +53,6 @@ const FAINT = { combatantId: 'opponent-aquafin' };
 const VICTORY = { status: 'victory', winnerGroupId: 'player' } as const;
 
 const DRAW = { status: 'draw' } as const;
-
-class HistoryEntryFixture {
-	static actionEntry(): DuelmonCombatHistoryEntry {
-		return DuelmonCombatHistoryEntry.action(this.combatAfterHit(), ACTION);
-	}
-
-	static actionEntryWithDamage(): DuelmonCombatHistoryEntry {
-		return DuelmonCombatHistoryEntry.action(this.combatAfterHit(), ACTION_WITH_DAMAGE);
-	}
-
-	static combatAfterFaint(): Combat {
-		return this.combatWithHp(99, 0);
-	}
-
-	static combatAfterHit(): Combat {
-		return this.combatWithHp(99, 84);
-	}
-
-	static combatWithHp(playerHp: number, opponentHp: number): Combat {
-		const primitives = DuelmonCombatStartMother.primitives();
-		const player = primitives.groups.find(group => group.id === 'player')?.combatants[0];
-		const opponent = primitives.groups.find(group => group.id === 'opponent')?.combatants[0];
-
-		if (!player || !opponent) {
-			throw new Error('Start fixture is missing a combatant');
-		}
-
-		player.attributes['hp'] = playerHp;
-		opponent.attributes['hp'] = opponentHp;
-
-		return Combat.fromPrimitives(primitives);
-	}
-
-	static drawEntry(): DuelmonCombatHistoryEntry {
-		return DuelmonCombatHistoryEntry.result(this.combatAfterFaint(), DRAW);
-	}
-
-	static entry(): DuelmonCombatHistoryEntry {
-		return DuelmonCombatHistoryEntry.start(DuelmonCombatStartMother.combat());
-	}
-
-	static faintEntry(): DuelmonCombatHistoryEntry {
-		return DuelmonCombatHistoryEntry.faint(this.combatAfterFaint(), FAINT);
-	}
-
-	static victoryEntry(): DuelmonCombatHistoryEntry {
-		return DuelmonCombatHistoryEntry.result(this.combatAfterFaint(), VICTORY);
-	}
-}
 
 describe('DuelmonCombatHistoryEntry', () => {
 	it('records a start entry', () => {

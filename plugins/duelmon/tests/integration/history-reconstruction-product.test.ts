@@ -1,23 +1,8 @@
-import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
-import type { CombatOutcome, CombatRule } from '@pocket-forge/combat-engine/domain';
-import { CombatEngine as CombatEngineEntity, CombatSetup } from '@pocket-forge/combat-engine/domain';
-import {
-	COMPLETION_CONFIG_DEFINITIONS,
-	COMPLETION_CONFIG_KEYS,
-	ThresholdCombatCompletionRule,
-} from '@pocket-forge/combat-engine/rules';
-import type { DuelmonCombatStartRequest, DuelmonCombatTurnResult } from '@pocket-forge/duelmon/domain';
-import {
-	DuelmonCombatHistory,
-	DuelmonCombatReport,
-	DuelmonCombatStart,
-	DuelmonCombatTurn,
-	Gen1BattleStats,
-} from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatMother, DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
+import { DuelmonCombatReport } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { HistoryReconstructionFixture } from '../support/fixtures/history.fixtures';
 import CombatAccessors from '../support/helpers/combat.accessors';
 
 /*
@@ -35,236 +20,11 @@ import CombatAccessors from '../support/helpers/combat.accessors';
  * explain the history.
  */
 
-const CATALOG = DuelmonCombatStartMother.catalog();
-const PLUGIN = DuelmonCombatMother.plugin();
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
 const PLAYER_MOVE = 'ember-burst';
 const OPPONENT_MOVE = 'aqua-burst';
 const TACKLE = 'tackle';
-const BINDINGS = DuelmonCombatMother.useMoveBindings([PLAYER_MOVE, OPPONENT_MOVE, TACKLE]);
-const BATTLE_RULES: readonly CombatRule[] = [DuelmonCombatMother.compositionRule()];
-const MAX_TURNS = 10;
-
-type DeepMutable<T> = T extends readonly (infer U)[]
-	? DeepMutable<U>[]
-	: T extends object
-		? { -readonly [K in keyof T]: DeepMutable<T[K]> }
-		: T;
-
-type MutableRequest = DeepMutable<DuelmonCombatStartRequest>;
-
-interface CombatOverrides {
-	readonly opponentHp?: number;
-	readonly opponentMoveIds?: readonly string[];
-	readonly opponentSpeciesId?: string;
-	readonly playerHp?: number;
-	readonly playerMoveIds?: readonly string[];
-}
-
-interface PlayOptions {
-	readonly combat?: Combat;
-	readonly opponentMove?: string;
-	readonly playerMove?: string;
-	readonly rules?: readonly CombatRule[];
-}
-
-interface PlayedBattle {
-	readonly combat: Combat;
-	readonly history: DuelmonCombatHistory;
-	readonly outcome: CombatOutcome;
-	readonly start: Combat;
-	readonly turns: readonly DuelmonCombatTurnResult[];
-}
-
-interface ResolvedTurn {
-	readonly combat: Combat;
-	readonly history: DuelmonCombatHistory;
-	readonly outcome: CombatOutcome | undefined;
-	readonly start: Combat;
-	readonly turnResult: DuelmonCombatTurnResult;
-}
-
-class HistoryReconstructionFixture {
-	static combat(overrides: CombatOverrides = {}): Combat {
-		const primitives = this.start(overrides).toPrimitives();
-		const player = this.combatant(primitives, PLAYER);
-		const opponent = this.combatant(primitives, OPPONENT);
-
-		if (overrides.playerHp !== undefined) {
-			player.attributes['hp'] = overrides.playerHp;
-		}
-
-		if (overrides.opponentHp !== undefined) {
-			opponent.attributes['hp'] = overrides.opponentHp;
-		}
-
-		return CombatEntity.fromPrimitives(primitives);
-	}
-
-	static combatant(
-		primitives: CombatPrimitives,
-		combatantId: string
-	): CombatPrimitives['groups'][number]['combatants'][number] {
-		for (const group of primitives.groups) {
-			const combatant = group.combatants.find(candidate => candidate.id === combatantId);
-
-			if (combatant) {
-				return combatant;
-			}
-		}
-
-		throw new Error(`Missing combatant "${combatantId}"`);
-	}
-
-	static declarations(playerMove = PLAYER_MOVE, opponentMove = OPPONENT_MOVE) {
-		return [this.input(PLAYER, playerMove, OPPONENT), this.input(OPPONENT, opponentMove, PLAYER)];
-	}
-
-	static drawRules(): readonly CombatRule[] {
-		return [
-			DuelmonCombatMother.compositionRule(),
-			ThresholdCombatCompletionRule.create(
-				{
-					attributes: {
-						[COMPLETION_CONFIG_KEYS.attributeKey]: 'hp',
-						[COMPLETION_CONFIG_KEYS.comparison]: 'lte',
-						[COMPLETION_CONFIG_KEYS.threshold]: 50,
-						[COMPLETION_CONFIG_KEYS.winnerPolicy]: 'threshold-group',
-					},
-				},
-				[...COMPLETION_CONFIG_DEFINITIONS],
-				[...Gen1BattleStats.DEFINITIONS]
-			).getRight(),
-		];
-	}
-
-	static engine(rules: readonly CombatRule[]): CombatEngineEntity {
-		return new CombatEngineEntity(
-			CombatSetup.create({
-				actionBindings: BINDINGS,
-				actions: PLUGIN,
-				rules,
-			})
-		);
-	}
-
-	static failureIds(
-		failures: readonly { message: string; path: string | undefined; reason: string }[]
-	): readonly string[] {
-		return CombatAccessors.failureIds(failures);
-	}
-
-	static hpOf(combat: CombatPrimitives, combatantId: string): number {
-		return CombatAccessors.hpOf(CombatEntity.fromPrimitives(combat), combatantId);
-	}
-
-	static input(actorId: string, moveId: string, targetId: string) {
-		return {
-			actorId,
-			moveId,
-			target: { id: targetId, scope: 'combatant' as const },
-		};
-	}
-
-	static knockoutRules(): readonly CombatRule[] {
-		return [DuelmonCombatMother.compositionRule(), DuelmonCombatMother.hpCompletionRule()];
-	}
-
-	static play(options: PlayOptions = {}): PlayedBattle {
-		const start = options.combat ?? this.combat();
-		const turn = this.turn(options.rules ?? this.knockoutRules());
-		const turns: DuelmonCombatTurnResult[] = [];
-		let combat = start;
-		let history = DuelmonCombatHistory.start(start);
-
-		for (let index = 0; index < MAX_TURNS; index += 1) {
-			const result = turn.resolve(combat, this.declarations(options.playerMove, options.opponentMove));
-
-			if (result.isLeft()) {
-				throw new Error(`Turn ${String(index + 1)} failed: ${this.failureIds(result.getLeft()).join('; ')}`);
-			}
-
-			const turnResult = result.getRight();
-
-			turns.push(turnResult);
-			history = history.recordTurn(turnResult);
-			combat = turnResult.resolution.combat;
-
-			if (turnResult.resolution.outcome) {
-				return { combat, history, outcome: turnResult.resolution.outcome, start, turns };
-			}
-		}
-
-		throw new Error(`The combat did not complete within ${String(MAX_TURNS)} turns`);
-	}
-
-	static request(overrides: CombatOverrides = {}): DuelmonCombatStartRequest {
-		const request = structuredClone(DuelmonCombatStartMother.request()) as MutableRequest;
-		const player = request.groups[0]?.combatants[0];
-		const opponent = request.groups[1]?.combatants[0];
-
-		if (!player || !opponent) {
-			throw new Error('Start fixture is missing a combatant');
-		}
-
-		if (overrides.playerMoveIds !== undefined) {
-			player.moveIds = [...overrides.playerMoveIds];
-		}
-
-		if (overrides.opponentMoveIds !== undefined) {
-			opponent.moveIds = [...overrides.opponentMoveIds];
-		}
-
-		if (overrides.opponentSpeciesId !== undefined) {
-			opponent.speciesId = overrides.opponentSpeciesId;
-		}
-
-		return request;
-	}
-
-	static resolveTurn(options: PlayOptions = {}): ResolvedTurn {
-		const start = options.combat ?? this.combat();
-		const result = this.turn(options.rules ?? BATTLE_RULES).resolve(
-			start,
-			this.declarations(options.playerMove, options.opponentMove)
-		);
-
-		if (result.isLeft()) {
-			throw new Error(`Turn failed: ${this.failureIds(result.getLeft()).join('; ')}`);
-		}
-
-		const turnResult = result.getRight();
-
-		return {
-			combat: turnResult.resolution.combat,
-			history: DuelmonCombatHistory.start(start).recordTurn(turnResult),
-			outcome: turnResult.resolution.outcome,
-			start,
-			turnResult,
-		};
-	}
-
-	static start(overrides: CombatOverrides = {}): Combat {
-		const result = DuelmonCombatStart.fromContent(
-			this.request(overrides),
-			CATALOG,
-			DuelmonCombatStartMother.DEFINITIONS
-		);
-
-		expect(result.isRight()).toBe(true);
-
-		if (result.isLeft()) {
-			throw new Error('Expected a valid combat start');
-		}
-
-		return result.getRight();
-	}
-
-	static turn(rules: readonly CombatRule[] = BATTLE_RULES): DuelmonCombatTurn {
-		return new DuelmonCombatTurn(CATALOG, this.engine(rules));
-	}
-}
 
 describe('Basic combat history reconstruction product scenarios', () => {
 	it('reconstructs a complete battle from the history alone', () => {
@@ -323,8 +83,8 @@ describe('Basic combat history reconstruction product scenarios', () => {
 				throw new Error(`Missing resolved action before action entry ${String(index)}`);
 			}
 
-			const before = HistoryReconstructionFixture.hpOf(previous.combat, entry.action.targetId);
-			const after = HistoryReconstructionFixture.hpOf(entry.combat, entry.action.targetId);
+			const before = CombatAccessors.hpOf(CombatEntity.fromPrimitives(previous.combat), entry.action.targetId);
+			const after = CombatAccessors.hpOf(CombatEntity.fromPrimitives(entry.combat), entry.action.targetId);
 
 			expect(after).toBe(Math.max(0, before - (entry.action.damage ?? 0)));
 			expect(after).toBeGreaterThanOrEqual(0);
@@ -339,7 +99,7 @@ describe('Basic combat history reconstruction product scenarios', () => {
 		expect(beforeFaint?.kind).toBe('action');
 		expect(beforeFaint?.action?.targetId).toBe(faint?.faint?.combatantId);
 		expect(faint?.faint).toEqual({ combatantId: PLAYER });
-		expect(faint ? HistoryReconstructionFixture.hpOf(faint.combat, PLAYER) : undefined).toBe(0);
+		expect(faint ? CombatAccessors.hpOf(CombatEntity.fromPrimitives(faint.combat), PLAYER) : undefined).toBe(0);
 		expect(entries.filter(entry => entry.faint)).toHaveLength(1);
 
 		const resultEntry = entries.at(-1);
@@ -350,12 +110,10 @@ describe('Basic combat history reconstruction product scenarios', () => {
 		expect(resultEntry?.combat).toEqual(battle.combat.toPrimitives());
 		expect(entries.at(-2)?.kind).toBe('faint');
 
-		expect(HistoryReconstructionFixture.hpOf(entries.at(-1)?.combat ?? battle.combat.toPrimitives(), PLAYER)).toBe(
-			0
-		);
-		expect(
-			HistoryReconstructionFixture.hpOf(entries.at(-1)?.combat ?? battle.combat.toPrimitives(), OPPONENT)
-		).toBe(61);
+		const finalCombat = CombatEntity.fromPrimitives(entries.at(-1)?.combat ?? battle.combat.toPrimitives());
+
+		expect(CombatAccessors.hpOf(finalCombat, PLAYER)).toBe(0);
+		expect(CombatAccessors.hpOf(finalCombat, OPPONENT)).toBe(61);
 		expect(battle.combat.status).toBe('completed');
 
 		const finalTurn = battle.turns.at(-1);
@@ -488,6 +246,9 @@ describe('Basic combat history reconstruction product scenarios', () => {
 		expect(playerAction?.effectiveness).toBe(0);
 		expect(resolved.history.entries().some(entry => entry.kind === 'faint')).toBe(false);
 		expect(resolved.history.entries()[1]?.text).toContain('It had no effect.');
-		expect(HistoryReconstructionFixture.hpOf(resolved.combat.toPrimitives(), OPPONENT)).toBe(110);
+
+		const finalCombat = CombatEntity.fromPrimitives(resolved.combat.toPrimitives());
+
+		expect(CombatAccessors.hpOf(finalCombat, OPPONENT)).toBe(110);
 	});
 });

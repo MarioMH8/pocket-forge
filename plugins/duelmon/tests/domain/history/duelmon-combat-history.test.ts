@@ -1,97 +1,17 @@
-import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
-import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
-import { CombatOutcome, CombatResolution } from '@pocket-forge/combat-engine/domain';
+import { CombatResolution } from '@pocket-forge/combat-engine/domain';
 import {
 	DuelmonCombatHistory,
 	DuelmonCombatHistoryEntry,
 	DuelmonCombatStart,
-	DuelmonCombatTurnAction,
 	DuelmonCombatTurnResult,
 } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombatStartMother } from '@pocket-forge/duelmon/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { HistoryFixture } from '../../support/fixtures/history.fixtures';
+
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
-
-class HistoryFixture {
-	static combatWithHp(playerHp: number, opponentHp: number): Combat {
-		const primitives: CombatPrimitives = DuelmonCombatStartMother.primitives();
-		const player = primitives.groups.find(group => group.id === 'player')?.combatants[0];
-		const opponent = primitives.groups.find(group => group.id === 'opponent')?.combatants[0];
-
-		if (!player || !opponent) {
-			throw new Error('Start fixture is missing a combatant');
-		}
-
-		player.attributes['hp'] = playerHp;
-		opponent.attributes['hp'] = opponentHp;
-
-		return CombatEntity.fromPrimitives(primitives);
-	}
-
-	static damageWithoutFaintTurn(): DuelmonCombatTurnResult {
-		const combat = this.combatWithHp(99, 84);
-
-		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
-			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 20, 2),
-		]);
-	}
-
-	static drawTurn(): DuelmonCombatTurnResult {
-		const combat = this.combatWithHp(40, 25);
-
-		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, [], CombatOutcome.draw()), [
-			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 15, 0.5),
-		]);
-	}
-
-	static history(): DuelmonCombatHistory {
-		return DuelmonCombatHistory.start(DuelmonCombatStartMother.combat());
-	}
-
-	static immuneKnockoutTurn(): DuelmonCombatTurnResult {
-		const combat = this.combatWithHp(99, 0);
-
-		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
-			DuelmonCombatTurnAction.create(PLAYER, 'shade', OPPONENT, combat, 70, false, 0, 0),
-		]);
-	}
-
-	static knockoutTurn(): DuelmonCombatTurnResult {
-		const combat = this.combatWithHp(99, 0);
-
-		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, [], CombatOutcome.victory('player')), [
-			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 20, 2),
-		]);
-	}
-
-	static knockoutWithoutOutcomeTurn(): DuelmonCombatTurnResult {
-		const combat = this.combatWithHp(99, 0);
-
-		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
-			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, combat, 70, false, 20, 2),
-		]);
-	}
-
-	static missedKnockoutTurn(): DuelmonCombatTurnResult {
-		const combat = this.combatWithHp(99, 0);
-
-		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
-			DuelmonCombatTurnAction.create(PLAYER, 'gamble', OPPONENT, combat, 70, false),
-		]);
-	}
-
-	static turnResult(): DuelmonCombatTurnResult {
-		const first = this.combatWithHp(99, 84);
-		const second = this.combatWithHp(94, 84);
-
-		return DuelmonCombatTurnResult.create(CombatResolution.create(second, []), [
-			DuelmonCombatTurnAction.create(PLAYER, 'ember-burst', OPPONENT, first, 70, false),
-			DuelmonCombatTurnAction.create(OPPONENT, 'aqua-burst', PLAYER, second, 48, false),
-		]);
-	}
-}
 
 describe('DuelmonCombatHistory', () => {
 	it('records the start as its first entry', () => {
