@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 
 const directories: string[] = [];
 
-class DefinitionsFixture {
+class DefinitionsFile {
 	static async write(entries: unknown): Promise<string> {
 		const directory = await mkdtemp(path.join(tmpdir(), 'pocket-forge-attribute-'));
 		directories.push(directory);
@@ -65,7 +65,7 @@ afterEach(async () => {
 
 describe('JsonAttributeDefinitionRepository', () => {
 	it('loads flat definitions', async () => {
-		const filePath = await DefinitionsFixture.write([
+		const filePath = await DefinitionsFile.write([
 			{ constraints: { max: 255, min: 1 }, defaultValue: 10, key: 'power', required: true, type: 'number' },
 		]);
 
@@ -77,7 +77,7 @@ describe('JsonAttributeDefinitionRepository', () => {
 	});
 
 	it('loads record definitions and arrays of records', async () => {
-		const filePath = await DefinitionsFixture.write(recordDefinitions);
+		const filePath = await DefinitionsFile.write(recordDefinitions);
 
 		const definitions = await new JsonAttributeDefinitionRepository(filePath).search();
 
@@ -90,7 +90,7 @@ describe('JsonAttributeDefinitionRepository', () => {
 	});
 
 	it('rejects record definitions whose fields are not an array', async () => {
-		const filePath = await DefinitionsFixture.write([
+		const filePath = await DefinitionsFile.write([
 			{ constraints: { fields: 'status' }, key: 'secondary', type: 'record' },
 		]);
 
@@ -99,7 +99,7 @@ describe('JsonAttributeDefinitionRepository', () => {
 	});
 
 	it('rejects definitions with an unknown type', async () => {
-		const filePath = await DefinitionsFixture.write([{ constraints: {}, key: 'secondary', type: 'table' }]);
+		const filePath = await DefinitionsFile.write([{ constraints: {}, key: 'secondary', type: 'table' }]);
 
 		// eslint-disable-next-line typescript/await-thenable -- bun:test rejects is thenable
 		await expect(new JsonAttributeDefinitionRepository(filePath).search()).rejects.toThrow();
