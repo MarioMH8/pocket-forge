@@ -32,7 +32,9 @@ items, berries, or resource Moves.
   `DuelmonMovePp.fromPrimitives` rejects both before the state is used.
 - **Serialization returns detached plain records.** `toPrimitives()` copies the
   records, so callers cannot mutate the value through the returned array. The
-  state is plain data and survives a `Combat.toPrimitives()` round trip.
+  state is plain data, so the combat snapshot that carries it stays serializable.
+- **Uses are whole numbers.** The attribute range accepts any number, so the
+  value object rejects fractional `current` or `max` before the state is used.
 
 ## Fixture and scenarios
 
@@ -47,7 +49,8 @@ The domain test uses two literal records: `ember-burst` at `25/25` and `tackle` 
 6. isolation from returned primitives;
 7. a repeated Move rejection;
 8. `current` above `max` rejection;
-9. a malformed record and a missing attribute rejection.
+9. fractional uses rejection;
+10. a malformed record and a missing attribute rejection.
 
 ## Results
 
@@ -55,7 +58,7 @@ Executed on 2026-12-05:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/domain/combat/duelmon-move-pp.test.ts --conditions=development` | 9 pass, 0 fail, 16 expect() calls |
+| `bun test plugins/duelmon/tests/domain/combat/duelmon-move-pp.test.ts --conditions=development` | 10 pass, 0 fail, 17 expect() calls |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 

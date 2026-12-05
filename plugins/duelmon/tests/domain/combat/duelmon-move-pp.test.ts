@@ -34,7 +34,7 @@ describe('DuelmonMovePp', () => {
 	it('reads one Move record', () => {
 		const state = DuelmonMovePp.fromPrimitives(ENTRIES);
 
-		expect(state.entry('tackle')).toEqual({ current: 17, max: 35, moveId: 'tackle' });
+		expect(state.entry('tackle')).toEqual(ENTRIES[1]);
 		expect(state.entry('shade')).toBeUndefined();
 	});
 
@@ -80,8 +80,14 @@ describe('DuelmonMovePp', () => {
 		);
 	});
 
+	it('rejects fractional uses', () => {
+		expect(() => DuelmonMovePp.fromPrimitives([{ current: 1.5, max: 2, moveId: 'tackle' }])).toThrow(
+			'whole current and maximum uses'
+		);
+	});
+
 	it('rejects malformed records and a missing attribute', () => {
-		expect(() => DuelmonMovePp.fromPrimitives([{ current: 25, max: 25, moveId: '' }] as never)).toThrow();
+		expect(() => DuelmonMovePp.fromPrimitives([{ current: 25, max: 25, moveId: '' }] as never)).toThrow('moveId');
 
 		expect(() => DuelmonMovePp.fromValues({}, 'DuelmonCombatant "player"')).toThrow('movePp');
 	});

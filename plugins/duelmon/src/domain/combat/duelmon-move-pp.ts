@@ -5,6 +5,9 @@ import { AttributeDefinition } from '@pocket-forge/attribute/domain';
 import type { DuelmonMove } from '../move/duelmon-move';
 import { DuelmonAttributeReader } from '../support/duelmon-attribute-reader';
 
+const MAX_MOVES = 4;
+const MAX_PP = 64;
+
 const MOVE_PP_ENTRY = AttributeDefinition.create({
 	constraints: {
 		fields: [
@@ -15,13 +18,13 @@ const MOVE_PP_ENTRY = AttributeDefinition.create({
 				type: 'string',
 			}),
 			AttributeDefinition.create({
-				constraints: { max: 64, min: 0 },
+				constraints: { max: MAX_PP, min: 0 },
 				key: 'current',
 				required: true,
 				type: 'number',
 			}),
 			AttributeDefinition.create({
-				constraints: { max: 64, min: 1 },
+				constraints: { max: MAX_PP, min: 1 },
 				key: 'max',
 				required: true,
 				type: 'number',
@@ -36,8 +39,8 @@ const MOVE_PP_ENTRY = AttributeDefinition.create({
 /**
  * One persisted Move PP record.
  *
- * The record is plain data: the catalog `pp` remains the maximum and the
- * record only adds the current uses of one known Move.
+ * The record is plain data: it adds the current uses to the maximum the catalog
+ * already declares for the Move.
  */
 interface DuelmonMovePpEntry {
 	/**
@@ -66,11 +69,11 @@ class DuelmonMovePp {
 	/**
 	 * Attribute definition that governs the records in a combatant.
 	 *
-	 * A combatant knows at most four Moves, and no Move declares more than 64
-	 * base PP, so the definition bounds both the list and each record.
+	 * A combatant knows at most four Moves, and no Move declares more than the
+	 * Gen 1 PP ceiling, so the definition bounds both the list and each record.
 	 */
 	static readonly DEFINITION = AttributeDefinition.create({
-		constraints: { itemDefinition: MOVE_PP_ENTRY, maxLength: 4, minLength: 1 },
+		constraints: { itemDefinition: MOVE_PP_ENTRY, maxLength: MAX_MOVES, minLength: 1 },
 		key: 'movePp',
 		required: true,
 		type: 'array',
@@ -114,7 +117,13 @@ class DuelmonMovePp {
 	 * @param entries - Plain records to hydrate.
 	 * @param context - Combatant description used in the error message.
 	 * @returns The Move PP state.
-	 * @throws {InvalidArgumentError} When a record is malformed, a Move repeats, or `current` exceeds `max`.
+	 * @throws {InvalidArgumentError} When a record is malformed, a Move repeats, a value is not a whole number, or `current` exceeds `max`.
+	 * @example
+	 * ```ts
+	 * const state = DuelmonMovePp.fromPrimitives([{ current: 17, max: 35, moveId: 'tackle' }]);
+	 *
+	 * state.entry('tackle')?.current; // 17
+	 * ```
 	 */
 	static fromPrimitives(entries: readonly DuelmonMovePpEntry[], context = 'DuelmonMovePp'): DuelmonMovePp {
 		const invalid = this.DEFINITION.validateValue(entries);
@@ -129,6 +138,13 @@ class DuelmonMovePp {
 			if (seen.has(entry.moveId)) {
 				throw new InvalidArgumentError(
 					`${context} declares Move "${entry.moveId}" more than once`,
+					'DuelmonMovePp'
+				);
+			}
+
+			if (!Number.isSafeInteger(entry.current) || !Number.isSafeInteger(entry.max)) {
+				throw new InvalidArgumentError(
+					`${context} requires whole current and maximum uses for Move "${entry.moveId}"`,
 					'DuelmonMovePp'
 				);
 			}
@@ -153,6 +169,13 @@ class DuelmonMovePp {
 	 * @param context - Combatant description used in the error message.
 	 * @returns The Move PP state.
 	 * @throws {InvalidArgumentError} When the attribute is missing, malformed, or inconsistent.
+	 * @example
+	 * ```ts
+	 * const state = DuelmonMovePp.fromValues(
+	 * 	{ movePp: [{ current: 25, max: 25, moveId: 'ember-burst' }] },
+	 * 	'DuelmonCombatant "player"'
+	 * );
+	 * ```
 	 */
 	static fromValues(values: AttributeValues, context: string): DuelmonMovePp {
 		const entries = DuelmonAttributeReader.array(
