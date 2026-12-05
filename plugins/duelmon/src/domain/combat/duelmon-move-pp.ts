@@ -1,7 +1,6 @@
 import InvalidArgumentError from '@hexadrop/error/invalid-argument';
-import type { AttributeRecord, AttributeValues } from '@pocket-forge/attribute/domain';
+import type { AttributeValues } from '@pocket-forge/attribute/domain';
 import { AttributeDefinition } from '@pocket-forge/attribute/domain';
-import type { CombatPrimitives } from '@pocket-forge/combat/domain';
 
 import type { DuelmonMove } from '../move/duelmon-move';
 import { DuelmonAttributeReader } from '../support/duelmon-attribute-reader';
@@ -92,62 +91,6 @@ class DuelmonMovePp {
 
 	private constructor(entries: readonly DuelmonMovePpEntry[]) {
 		this.entries = Object.freeze(entries.map(entry => Object.freeze({ ...entry })));
-	}
-
-	/**
-	 * Spends one use of a Move on a combatant.
-	 *
-	 * The transform is pure: it returns a new primitives snapshot and never
-	 * mutates the receiver. A combatant without the attribute or the Move record
-	 * keeps its state. Current uses clamp at zero so this story never produces a
-	 * negative count; blocking a Move without uses belongs to the next story.
-	 *
-	 * @param primitives - Combat snapshot to transform.
-	 * @param combatantId - Combatant paying for the Move.
-	 * @param moveId - Move being used.
-	 * @returns A new snapshot with one use spent, or the same state when there is nothing to spend.
-	 * @example
-	 * ```ts
-	 * const next = DuelmonMovePp.consume(combat.toPrimitives(), 'player-emberling', 'ember-burst');
-	 * ```
-	 */
-	static consume(primitives: CombatPrimitives, combatantId: string, moveId: string): CombatPrimitives {
-		return {
-			...primitives,
-			groups: primitives.groups.map(group => ({
-				...group,
-				combatants: group.combatants.map(combatant => {
-					if (combatant.id !== combatantId) {
-						return combatant;
-					}
-
-					const rawMovePp = combatant.attributes[this.KEY];
-
-					if (!Array.isArray(rawMovePp)) {
-						return combatant;
-					}
-
-					const entries = rawMovePp as unknown as readonly DuelmonMovePpEntry[];
-					const entry = entries.find(candidate => candidate.moveId === moveId);
-
-					if (!entry || !Number.isSafeInteger(entry.current) || entry.current <= 0) {
-						return combatant;
-					}
-
-					return {
-						...combatant,
-						attributes: {
-							...combatant.attributes,
-							[this.KEY]: entries.map(candidate =>
-								candidate.moveId === moveId
-									? { ...candidate, current: candidate.current - 1 }
-									: candidate
-							) as unknown as AttributeRecord[],
-						},
-					};
-				}),
-			})),
-		};
 	}
 
 	/**

@@ -1,12 +1,44 @@
-import type { AttributeDefinition, AttributeValue } from '@pocket-forge/attribute/domain';
+import type { AttributeDefinition, AttributeValue, AttributeValues } from '@pocket-forge/attribute/domain';
 import type { CombatPrimitives } from '@pocket-forge/combat/domain';
 
+import { DuelmonMovePp } from '../combat/duelmon-move-pp';
 import type { ResolvedDuelmonTarget } from './duelmon-target';
 
 /**
  * Numeric attribute writes shared by Duelmon actions.
  */
 class DuelmonCombatAttributes {
+	/**
+	 * Spends one use of a Move on a combatant.
+	 *
+	 * The transform is pure: it returns a new primitives snapshot and never
+	 * mutates the receiver. A combatant without the attribute or the Move record
+	 * keeps its state. Current uses clamp at zero so this story never produces a
+	 * negative count; blocking a Move without uses belongs to the next story.
+	 *
+	 * @param primitives - Combat snapshot to transform.
+	 * @param combatantId - Combatant paying for the Move.
+	 * @param moveId - Move being used.
+	 * @returns A new snapshot with one use spent, or the same state when there is nothing to spend.
+	 * @example
+	 * ```ts
+	 * const next = DuelmonCombatAttributes.consumeMovePp(combat.toPrimitives(), 'player-emberling', 'ember-burst');
+	 * ```
+	 */
+	static consumeMovePp(primitives: CombatPrimitives, combatantId: string, moveId: string): CombatPrimitives {
+		return {
+			...primitives,
+			groups: primitives.groups.map(group => ({
+				...group,
+				combatants: group.combatants.map(combatant =>
+					combatant.id === combatantId
+						? { ...combatant, attributes: this.spendMovePp(combatant.attributes, moveId) }
+						: combatant
+				),
+			})),
+		};
+	}
+
 	/**
 	 * Resolves the numeric value currently stored for an attribute.
 	 *
@@ -46,6 +78,35 @@ class DuelmonCombatAttributes {
 		}
 
 		return result;
+	}
+
+	/**
+	 * Spends one use of a Move in a combatant attribute map.
+	 *
+	 * @param attributes - Combatant attributes.
+	 * @param moveId - Move being used.
+	 * @returns The attributes with one use spent, or the same attributes when there is nothing to spend.
+	 */
+	static spendMovePp(attributes: AttributeValues, moveId: string): AttributeValues {
+		const rawMovePp = attributes[DuelmonMovePp.KEY];
+
+		if (!Array.isArray(rawMovePp)) {
+			return attributes;
+		}
+
+		const entries = rawMovePp as unknown as readonly { current: number; max: number; moveId: string }[];
+		const entry = entries.find(candidate => candidate.moveId === moveId);
+
+		if (!entry || !Number.isSafeInteger(entry.current) || entry.current <= 0) {
+			return attributes;
+		}
+
+		return {
+			...attributes,
+			[DuelmonMovePp.KEY]: entries.map(candidate =>
+				candidate.moveId === moveId ? { ...candidate, current: candidate.current - 1 } : candidate
+			),
+		};
 	}
 
 	/**

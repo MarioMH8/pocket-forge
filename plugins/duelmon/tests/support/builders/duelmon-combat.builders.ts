@@ -229,6 +229,13 @@ export default class DuelmonCombatBuilder {
 		return CombatEntity.fromPrimitives(this.primitives(overrides, powers));
 	}
 
+	/**
+	 * Builds the creature snapshot referenced by a combatant.
+	 *
+	 * @param speciesId - Species identifier from the dataset.
+	 * @param moveIds - Loadout move identifiers from the dataset.
+	 * @returns Creature primitives.
+	 */
 	static creature(speciesId: string, moveIds: readonly string[] = []): CombatantPrimitives['creature'] {
 		const catalog = this.catalog();
 
@@ -465,6 +472,47 @@ export default class DuelmonCombatBuilder {
 			randomPocket: RandomPocketMother.fixed().toPrimitives(),
 			status: 'active',
 			...overrides,
+		});
+	}
+
+	/**
+	 * Replaces the current uses of one Move known by one combatant.
+	 *
+	 * @param combat - Combat snapshot.
+	 * @param combatantId - Combatant that knows the Move.
+	 * @param moveId - Move identifier.
+	 * @param current - Replacement current uses.
+	 * @returns The combat snapshot with the replacement.
+	 */
+	static withMovePpCurrent(combat: Combat, combatantId: string, moveId: string, current: number): Combat {
+		const primitives = combat.toPrimitives();
+
+		return CombatEntity.fromPrimitives({
+			...primitives,
+			groups: primitives.groups.map(group => ({
+				...group,
+				combatants: group.combatants.map(combatant => {
+					if (combatant.id !== combatantId) {
+						return combatant;
+					}
+
+					const rawMovePp = combatant.attributes['movePp'];
+
+					if (!Array.isArray(rawMovePp)) {
+						return combatant;
+					}
+
+					return {
+						...combatant,
+						attributes: {
+							...combatant.attributes,
+							movePp: (rawMovePp as AttributeRecord[]).map(record =>
+								record['moveId'] === moveId ? { ...record, current } : record
+							),
+						},
+					};
+				}),
+			})),
 		});
 	}
 }

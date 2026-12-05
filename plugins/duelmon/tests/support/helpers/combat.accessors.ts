@@ -1,7 +1,7 @@
 import type { AttributeRecord, AttributeValue, AttributeValues } from '@pocket-forge/attribute/domain';
 import type { Combat } from '@pocket-forge/combat/domain';
 import type { CombatEvent } from '@pocket-forge/combat-engine/domain';
-import { DuelmonCombat } from '@pocket-forge/duelmon/domain';
+import { DuelmonCombat, DuelmonCombatAttributes } from '@pocket-forge/duelmon/domain';
 
 /**
  * Reads values out of a Combat snapshot and its ordered events.
@@ -57,20 +57,7 @@ class CombatAccessors {
 	 * @returns The attributes with the Move PP decreased, or the same attributes when there is no PP entry.
 	 */
 	static consumeMovePp(attributes: AttributeValues, moveId: string): AttributeValues {
-		const movePp = attributes['movePp'];
-
-		if (!this.isAttributeRecordArray(movePp)) {
-			return attributes;
-		}
-
-		return {
-			...attributes,
-			movePp: movePp.map(entry =>
-				entry['moveId'] === moveId && typeof entry['current'] === 'number'
-					? { ...entry, current: Math.max(0, entry['current'] - 1) }
-					: entry
-			),
-		};
+		return DuelmonCombatAttributes.spendMovePp(attributes, moveId);
 	}
 
 	/**

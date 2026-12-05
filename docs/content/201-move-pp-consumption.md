@@ -25,9 +25,10 @@ resource Moves.
   explicitly.
 - **Current uses clamp at zero.** This story does not block a Move without uses,
   so using one at zero leaves it at zero instead of producing a negative value.
-- **The transform is pure and scoped.** `DuelmonMovePp.consume` returns a new
-  primitives snapshot, touches only the acting combatant and the used Move, and
-  leaves the input untouched.
+- **The transform is pure and scoped.** `DuelmonCombatAttributes.consumeMovePp`
+  returns a new primitives snapshot, touches only the acting combatant and the
+  used Move, and leaves the input untouched. The live-state transform lives in
+  the support layer, not in the Move PP value view.
 - **A missing record is a no-op.** Synthetic combats outside the start contract
   may not model PP; the action still resolves. Started combats always have one
   record per known Move (#199).

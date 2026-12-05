@@ -1,4 +1,3 @@
-import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonMove, UseMoveAction } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
@@ -200,26 +199,12 @@ describe('UseMoveAction', () => {
 	});
 
 	it('clamps a Move with zero uses at zero instead of blocking it', () => {
-		const primitives = DuelmonCombatBuilder.useMoveCombat().toPrimitives();
-		const attacker = primitives.groups
-			.flatMap(group => group.combatants)
-			.find(combatant => combatant.id === ATTACKER_ID);
-		const movePp = attacker?.attributes['movePp'];
-
-		if (!Array.isArray(movePp)) {
-			throw new TypeError('Missing Move PP records');
-		}
-
-		const records = movePp as { current: number; moveId: string }[];
-		const entry = records.find(record => record.moveId === 'ember-burst');
-
-		if (!entry) {
-			throw new Error('Missing Move PP record');
-		}
-
-		entry.current = 0;
-
-		const combat = CombatEntity.fromPrimitives(primitives);
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatBuilder.useMoveCombat(),
+			ATTACKER_ID,
+			'ember-burst',
+			0
+		);
 		const result = PLUGIN.resolve({
 			actionBindings: DuelmonCombatBuilder.useMoveBindings(),
 			combat,
