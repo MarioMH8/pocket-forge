@@ -80,6 +80,19 @@ describe('DuelmonCombatHistoryEntry', () => {
 		);
 	});
 
+	it('inherits the unavailable marker in an action entry report', () => {
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatStartBuilder.combat(),
+			'player-emberling',
+			'ember-burst',
+			0
+		);
+
+		expect(DuelmonCombatHistoryEntry.action(combat, ACTION).text).toContain(
+			'ember-burst (Fire / Special / 40 power, PP 0/25, no uses left)'
+		);
+	});
+
 	it('does not expose internal details in the start text', () => {
 		const text = HistoryEntryBuilder.entry().text;
 
