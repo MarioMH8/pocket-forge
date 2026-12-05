@@ -136,6 +136,12 @@ class CombatBuilder {
 					combatant.id === combatantId
 						? {
 								...combatant,
+								attributes: {
+									...combatant.attributes,
+									movePp: DuelmonCombatBuilder.movePp([
+										...new Set([...combatant.creature.moves.map(move => move.id), ...moveIds]),
+									]),
+								},
 								creature: { ...combatant.creature, moves: [...combatant.creature.moves, ...moves] },
 							}
 						: combatant
@@ -306,7 +312,14 @@ class TurnOrderScenarioBuilder {
 					const creatureMoves = moves.get(combatant.id);
 
 					return creatureMoves
-						? { ...combatant, creature: { ...combatant.creature, moves: [...creatureMoves] } }
+						? {
+								...combatant,
+								attributes: {
+									...combatant.attributes,
+									movePp: DuelmonCombatBuilder.movePp(creatureMoves.map(move => move.id)),
+								},
+								creature: { ...combatant.creature, moves: [...creatureMoves] },
+							}
 						: combatant;
 				}),
 			})),
