@@ -1,25 +1,13 @@
-import type { AttributeRecord } from '@pocket-forge/attribute/domain';
-import type { DuelmonCombatant } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
+import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders';
 import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 import { CombatantBuilder } from '../../support/builders/view.builders';
+import CombatAccessors from '../../support/helpers/combat.accessors';
 
-const viewWithUses = (current: number, moveId = 'ember-burst'): DuelmonCombatant => {
-	const primitives = DuelmonCombatStartBuilder.primitives();
-	const attributes = { ...CombatantBuilder.firstCombatant(primitives).attributes };
-	const movePp = attributes['movePp'];
-
-	if (!Array.isArray(movePp)) {
-		throw new TypeError('The start combatant is missing its Move PP');
-	}
-
-	attributes['movePp'] = (movePp as AttributeRecord[]).map(record =>
-		record['moveId'] === moveId ? { ...record, current } : record
-	);
-
-	return CombatantBuilder.view(CombatantBuilder.withAttributes(attributes));
-};
+const PLAYER = 'player-emberling';
+const PLAYER_MOVE = 'ember-burst';
+const OTHER_MOVE = 'tackle';
 
 describe('DuelmonCombatant', () => {
 	it('exposes the battle attributes as typed getters', () => {
@@ -62,33 +50,41 @@ describe('DuelmonCombatant', () => {
 	});
 
 	it('excludes a Move with no uses left from the available Moves', () => {
-		const combatant = viewWithUses(0);
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatStartBuilder.combat(),
+			PLAYER,
+			PLAYER_MOVE,
+			0
+		);
+		const combatant = CombatAccessors.combatant(combat, PLAYER);
 
-		expect(combatant.availableMoves().map(move => move.id)).toEqual(['tackle']);
-		expect(combatant.isMoveAvailable('ember-burst')).toBe(false);
-		expect(combatant.isMoveAvailable('tackle')).toBe(true);
+		expect(combatant.availableMoves().map(move => move.id)).toEqual([OTHER_MOVE]);
+		expect(combatant.isMoveAvailable(PLAYER_MOVE)).toBe(false);
+		expect(combatant.isMoveAvailable(OTHER_MOVE)).toBe(true);
 	});
 
 	it('keeps the unavailable Move in the full Move list', () => {
-		const combatant = viewWithUses(0);
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatStartBuilder.combat(),
+			PLAYER,
+			PLAYER_MOVE,
+			0
+		);
+		const combatant = CombatAccessors.combatant(combat, PLAYER);
 
-		expect(combatant.moves().map(move => move.id)).toEqual(['ember-burst', 'tackle']);
+		expect(combatant.moves().map(move => move.id)).toEqual([PLAYER_MOVE, OTHER_MOVE]);
 	});
 
 	it('has no default Move when every known Move is unavailable', () => {
-		const primitives = DuelmonCombatStartBuilder.primitives();
-		const attributes = { ...CombatantBuilder.firstCombatant(primitives).attributes };
-		const movePp = attributes['movePp'];
+		const withoutPlayerMove = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatStartBuilder.combat(),
+			PLAYER,
+			PLAYER_MOVE,
+			0
+		);
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(withoutPlayerMove, PLAYER, OTHER_MOVE, 0);
 
-		if (!Array.isArray(movePp)) {
-			throw new TypeError('The start combatant is missing its Move PP');
-		}
-
-		attributes['movePp'] = (movePp as AttributeRecord[]).map(record => ({ ...record, current: 0 }));
-
-		const combatant = CombatantBuilder.view(CombatantBuilder.withAttributes(attributes));
-
-		expect(combatant.availableMoves()).toEqual([]);
+		expect(CombatAccessors.combatant(combat, PLAYER).availableMoves()).toEqual([]);
 	});
 
 	it('keeps every Move available when the snapshot does not track Move PP', () => {
