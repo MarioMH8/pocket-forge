@@ -216,7 +216,7 @@ describe('DuelmonCombatHistory', () => {
 
 	it('adds no faint for a miss, an immune hit, or an action that leaves the target standing', () => {
 		for (const result of [
-			HistoryBuilder.missedKnockoutTurn(),
+			HistoryBuilder.missedTurn(),
 			HistoryBuilder.immuneKnockoutTurn(),
 			HistoryBuilder.damageWithoutFaintTurn(),
 		]) {
@@ -228,7 +228,7 @@ describe('DuelmonCombatHistory', () => {
 	});
 
 	it('records and explains a missed action without damage or a faint', () => {
-		const recorded = HistoryBuilder.history().recordTurn(HistoryBuilder.missedKnockoutTurn());
+		const recorded = HistoryBuilder.history().recordTurn(HistoryBuilder.missedTurn());
 		const action = recorded.entries()[1];
 
 		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action']);

@@ -302,9 +302,10 @@ the first action, invalid declarations, and the recorded order live in
 
 `DuelmonCombatHistory.lines()` projects the recorded entries into a readable
 chronological text: the start, every resolved action with its damage and
-effectiveness or its miss, every faint, and the final result. It reads the entries and their
-text only, so it never keeps or builds a separate manual log. One blank line
-separates each entry from the next, and the returned array is frozen:
+effectiveness or its miss, every faint, and the final result. It reads the
+entries and their text only, so it never keeps or builds a separate manual log.
+One blank line separates each entry from the next, and the returned array is
+frozen:
 
 ```ts
 const history = DuelmonCombatHistory.start(combat).recordTurn(result.getRight());

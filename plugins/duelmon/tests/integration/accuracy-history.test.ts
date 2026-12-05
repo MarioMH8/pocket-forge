@@ -18,15 +18,12 @@ const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
 const MISSABLE_MOVE = 'ember-spark';
 const MISS_SEED = 4;
+const PLAYER_HP = 99;
+const OPPONENT_HP = 104;
 
 describe('Phase 2 accuracy history', () => {
 	it('records the real miss once and explains it without damage or effectiveness', () => {
-		const combat = TurnOrderScenarioBuilder.combat({
-			opponent: { speed: 70 },
-			player: { speed: 100 },
-			playerMoves: [MISSABLE_MOVE],
-			seed: MISS_SEED,
-		});
+		const combat = TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: MISS_SEED });
 		const turn = TurnOrderScenarioBuilder.resolved(combat, MISSABLE_MOVE);
 		const history = DuelmonCombatHistory.start(combat).recordTurn(turn);
 		const entries = history.entries();
@@ -51,19 +48,14 @@ describe('Phase 2 accuracy history', () => {
 	});
 
 	it('matches the real successor combat and round-trips through primitives', () => {
-		const combat = TurnOrderScenarioBuilder.combat({
-			opponent: { speed: 70 },
-			player: { speed: 100 },
-			playerMoves: [MISSABLE_MOVE],
-			seed: MISS_SEED,
-		});
+		const combat = TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: MISS_SEED });
 		const turn = TurnOrderScenarioBuilder.resolved(combat, MISSABLE_MOVE);
 		const history = DuelmonCombatHistory.start(combat).recordTurn(turn);
 		const miss = history.entries()[1];
 		const missCombat = CombatEntity.fromPrimitives(miss?.combat ?? combat.toPrimitives());
 
-		expect(CombatAccessors.hpOf(missCombat, OPPONENT)).toBe(104);
-		expect(CombatAccessors.hpOf(missCombat, PLAYER)).toBe(99);
+		expect(CombatAccessors.hpOf(missCombat, OPPONENT)).toBe(OPPONENT_HP);
+		expect(CombatAccessors.hpOf(missCombat, PLAYER)).toBe(PLAYER_HP);
 		expect(DuelmonCombatHistory.fromPrimitives(history.toPrimitives()).toPrimitives()).toEqual(
 			history.toPrimitives()
 		);

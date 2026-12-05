@@ -27,6 +27,10 @@ stat stages, or switching.
 - **The text says the Move missed.** `DuelmonCombatHistoryEntry` renders
   `It missed.` after the action line and before the combat report. It never
   renders a damage line, an immunity line, or an effectiveness line for a miss.
+- **The flag is `true` or absent.** The review follow-up narrows `missed` to
+  `true` so the contract matches the history glossary, documents the miss
+  invariant in `assertInvariants`, and reuses the shared accuracy scenario
+  builder.
 
 ## Fixture and scenarios
 
@@ -53,7 +57,7 @@ Executed on 2026-12-05:
 | Command | Result |
 | --- | --- |
 | `bun test plugins/duelmon/tests/domain/history plugins/duelmon/tests/integration/accuracy-history.test.ts plugins/duelmon/tests/domain/turn/duelmon-combat-turn.test.ts --conditions=development` | 102 pass, 0 fail, 341 expect() calls |
-| `bun run test` | 680 pass, 0 fail, 3345 expect() calls, 66 files |
+| `bun run test` | 681 pass, 0 fail, 3350 expect() calls, 66 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 

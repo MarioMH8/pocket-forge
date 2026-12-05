@@ -34,7 +34,7 @@ interface DuelmonCombatTurnActionData {
 	 * Present only when the action missed; a hit or an immune action leaves it
 	 * absent.
 	 */
-	readonly missed?: boolean;
+	readonly missed?: true;
 	/**
 	 * Resolved Move identifier.
 	 */
@@ -107,7 +107,7 @@ class DuelmonCombatTurnAction implements DuelmonCombatTurnActionData {
 	 * Present only when the action missed; a hit or an immune action leaves it
 	 * absent.
 	 */
-	readonly missed?: boolean;
+	readonly missed?: true;
 	/**
 	 * Resolved Move identifier.
 	 */
