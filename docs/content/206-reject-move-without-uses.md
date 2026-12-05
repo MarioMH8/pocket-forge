@@ -29,11 +29,11 @@ not restore PP, add items, berries, a resource Move, or a default Move.
   #205. The failure reason is `rejected` and the path is `input.moveId`, which
   the turn boundary prefixes with `declarations.<index>`.
 - **A rejected declaration is not "missing".** The turn set now records the
-  group of every parsed declaration before validating it, and only reports a
-  missing declaration for a group that submitted none. The old aggregation added
-  `Missing declaration for group "<id>"` next to every rejection, which is false
-  and not player language. Unparseable declarations keep the missing error
-  because their group cannot be known.
+  group of every declaration that names a known actor before parsing it, and
+  only reports a missing declaration for a group that submitted none. The old
+  aggregation added `Missing declaration for group "<id>"` next to every
+  rejection, which is false and not player language. A declaration without a
+  known `actorId` keeps the missing error because no group can be attributed.
 - **No fallback resolution.** A rejected turn returns a left result, so no other
   Move is declared or resolved and the caller keeps the original `Combat` and
   `RandomPocket`.
@@ -54,8 +54,9 @@ The fixture is the default start with `player-emberling`'s `ember-burst` set to
    missing-declaration error;
 6. the turn error list is identical on a second call (determinism);
 7. the turn does not mutate the starting combat or its random state;
-8. a declaration that still fails for another reason keeps its own error and no
-   false missing-declaration error;
+8. a declaration that still fails for another reason, including a malformed
+   shape with a known actor, keeps its own error and no false missing-declaration
+   error;
 9. the previous zero-use product and action tests assert the rejection.
 
 ## Results
@@ -64,8 +65,8 @@ Executed on 2026-12-06:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/domain/turn/duelmon-turn-declaration.test.ts plugins/duelmon/tests/integration/turn-declaration-boundary.test.ts --conditions=development` | 9 pass, 0 fail, 29 expect() calls |
-| `bun run test` | 746 pass, 0 fail, 3542 expect() calls, 70 files |
+| `bun test plugins/duelmon/tests/domain/turn/duelmon-turn-declaration.test.ts plugins/duelmon/tests/domain/turn/duelmon-turn-declarations.test.ts plugins/duelmon/tests/integration/turn-declaration-boundary.test.ts --conditions=development` | 38 pass, 0 fail, 134 expect() calls |
+| `bun run test` | 747 pass, 0 fail, 3545 expect() calls, 70 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
