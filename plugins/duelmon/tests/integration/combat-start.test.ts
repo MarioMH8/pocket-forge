@@ -5,7 +5,7 @@ import { CombatStartBuilder, CombatStartContentBuilder } from '../support/builde
 
 const COMBATANT_ATTRIBUTE_KEYS = ['attack', 'defense', 'hp', 'level', 'maxHp', 'special', 'speed'];
 
-describe('Phase 1 combat start product scenarios', () => {
+describe('Combat start product scenarios', () => {
 	it('starts a valid one-on-one combat with two minimum-set creatures', () => {
 		const combat = DuelmonCombat.fromCombat(CombatStartBuilder.started());
 
@@ -130,7 +130,7 @@ describe('Phase 1 combat start product scenarios', () => {
 		}
 	});
 
-	it('does not expose information outside Phase 1 in the readable text', () => {
+	it('does not expose information outside Phase 2 in the readable text', () => {
 		const combat = CombatStartBuilder.started();
 		const text = DuelmonCombatReport.fromCombat(combat).toString();
 		const historyText = DuelmonCombatHistory.start(combat).entries()[0]?.text;

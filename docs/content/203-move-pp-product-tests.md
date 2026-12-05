@@ -48,8 +48,7 @@ Executed on 2026-12-05:
 | Command | Result |
 | --- | --- |
 | `bun test plugins/duelmon/tests/integration/move-pp-product.test.ts --conditions=development` | 8 pass, 0 fail, 33 expect() calls |
-| `bun test plugins/duelmon/tests/domain/turn/duelmon-turn-declarations.test.ts --conditions=development` | 28 pass, 0 fail, 102 expect() calls |
-| `bun run test` | 727 pass, 0 fail, 3508 expect() calls, 69 files |
+| `bun run test` | 728 pass, 0 fail, 3511 expect() calls, 69 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
