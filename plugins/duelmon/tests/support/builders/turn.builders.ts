@@ -34,7 +34,7 @@ const QUICK_JAB = 'quick-jab';
 const MISSABLE_MOVE = 'ember-spark';
 const FULL_ACCURACY_MOVE = 'shade';
 const MOVES = [PLAYER_MOVE, OPPONENT_MOVE, TACKLE] as const;
-const TURN_ORDER_MOVES = [PLAYER_MOVE, OPPONENT_MOVE, QUICK_JAB, MISSABLE_MOVE, FULL_ACCURACY_MOVE] as const;
+const TURN_ORDER_MOVES = [PLAYER_MOVE, OPPONENT_MOVE, QUICK_JAB, MISSABLE_MOVE, FULL_ACCURACY_MOVE, TACKLE] as const;
 const RULES: readonly CombatRule[] = [DuelmonCombatBuilder.compositionRule()];
 const DRAW_RULE: CombatRule = ThresholdCombatCompletionRule.create(
 	{
@@ -132,14 +132,24 @@ class CombatBuilder {
 			...primitives,
 			groups: primitives.groups.map(group => ({
 				...group,
-				combatants: group.combatants.map(combatant =>
-					combatant.id === combatantId
-						? {
-								...combatant,
-								creature: { ...combatant.creature, moves: [...combatant.creature.moves, ...moves] },
-							}
-						: combatant
-				),
+				combatants: group.combatants.map(combatant => {
+					if (combatant.id !== combatantId) {
+						return combatant;
+					}
+
+					const existing = combatant.creature.moves;
+					const added = moves.filter(move => existing.every(existingMove => existingMove.id !== move.id));
+					const nextMoves = [...existing, ...added];
+
+					return {
+						...combatant,
+						attributes: {
+							...combatant.attributes,
+							movePp: DuelmonCombatBuilder.movePp(nextMoves.map(move => move.id)),
+						},
+						creature: { ...combatant.creature, moves: nextMoves },
+					};
+				}),
 			})),
 		});
 	}
@@ -306,7 +316,14 @@ class TurnOrderScenarioBuilder {
 					const creatureMoves = moves.get(combatant.id);
 
 					return creatureMoves
-						? { ...combatant, creature: { ...combatant.creature, moves: [...creatureMoves] } }
+						? {
+								...combatant,
+								attributes: {
+									...combatant.attributes,
+									movePp: DuelmonCombatBuilder.movePp(creatureMoves.map(move => move.id)),
+								},
+								creature: { ...combatant.creature, moves: [...creatureMoves] },
+							}
 						: combatant;
 				}),
 			})),

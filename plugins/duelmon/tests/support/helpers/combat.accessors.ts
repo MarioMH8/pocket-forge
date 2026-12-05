@@ -1,7 +1,7 @@
-import type { AttributeRecord, AttributeValue, AttributeValues } from '@pocket-forge/attribute/domain';
+import type { AttributeValue } from '@pocket-forge/attribute/domain';
 import type { Combat } from '@pocket-forge/combat/domain';
 import type { CombatEvent } from '@pocket-forge/combat-engine/domain';
-import { DuelmonCombat, DuelmonCombatAttributes } from '@pocket-forge/duelmon/domain';
+import { DuelmonCombat } from '@pocket-forge/duelmon/domain';
 
 /**
  * Reads values out of a Combat snapshot and its ordered events.
@@ -50,17 +50,6 @@ class CombatAccessors {
 	}
 
 	/**
-	 * Reduces the current PP of one Move in an attribute map.
-	 *
-	 * @param attributes - Combatant attributes.
-	 * @param moveId - Move being paid for.
-	 * @returns The attributes with the Move PP decreased, or the same attributes when there is no PP entry.
-	 */
-	static consumeMovePp(attributes: AttributeValues, moveId: string): AttributeValues {
-		return DuelmonCombatAttributes.spendMovePp(attributes, moveId);
-	}
-
-	/**
 	 * Lists the attacker of every `move-used` event, in event order.
 	 *
 	 * @param events - Ordered resolution events.
@@ -101,10 +90,7 @@ class CombatAccessors {
 	 * @returns The current hp.
 	 */
 	static hpOf(combat: Combat, combatantId: string): number {
-		const combatant = DuelmonCombat.fromCombat(combat)
-			.groups()
-			.flatMap(group => group.combatants())
-			.find(candidate => candidate.id === combatantId);
+		const combatant = DuelmonCombat.fromCombat(combat).combatant(combatantId);
 
 		if (!combatant) {
 			throw new Error(`Missing combatant "${combatantId}"`);
@@ -122,19 +108,7 @@ class CombatAccessors {
 	 * @returns The current PP, or `undefined` when there is no PP entry.
 	 */
 	static movePpCurrent(combat: Combat, combatantId: string, moveId: string): number | undefined {
-		const combatant = combat
-			.toPrimitives()
-			.groups.flatMap(group => group.combatants)
-			.find(candidate => candidate.id === combatantId);
-		const movePp = combatant?.attributes['movePp'];
-
-		if (!this.isAttributeRecordArray(movePp)) {
-			return undefined;
-		}
-
-		const current = movePp.find(entry => entry['moveId'] === moveId)?.['current'];
-
-		return typeof current === 'number' ? current : undefined;
+		return DuelmonCombat.fromCombat(combat).combatant(combatantId)?.optionalMovePp()?.entry(moveId)?.current;
 	}
 
 	/**
@@ -155,14 +129,6 @@ class CombatAccessors {
 
 	private static attackerIdOf(event: CombatEvent): string {
 		return String(this.payloadOf(event)['attackerId']);
-	}
-
-	private static isAttributeRecord(value: AttributeValue | undefined): value is AttributeRecord {
-		return typeof value === 'object' && !Array.isArray(value);
-	}
-
-	private static isAttributeRecordArray(value: AttributeValue | undefined): value is AttributeRecord[] {
-		return Array.isArray(value) && value.every(entry => this.isAttributeRecord(entry));
 	}
 
 	private static payloadOf(event: CombatEvent): Record<string, unknown> {

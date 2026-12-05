@@ -16,10 +16,9 @@ import {
 	CombatSetup,
 	CombatTransition as CombatTransitionEntity,
 } from '@pocket-forge/combat-engine/domain';
-import { DuelmonCombatInput, DuelmonFailure } from '@pocket-forge/duelmon/domain';
+import { DuelmonCombatAttributes, DuelmonCombatInput, DuelmonFailure } from '@pocket-forge/duelmon/domain';
 
 import DuelmonCombatBuilder from '../builders/duelmon-combat.builders';
-import CombatAccessors from '../helpers/combat.accessors';
 
 const PLAYER_MOVE = 'ember-burst';
 const OPPONENT_MOVE = 'aqua-burst';
@@ -121,7 +120,7 @@ class StubResolver implements CombatActionResolver {
 						combatant.id === input.actorId
 							? {
 									...combatant,
-									attributes: CombatAccessors.consumeMovePp(combatant.attributes, input.moveId),
+									attributes: DuelmonCombatAttributes.spendMovePp(combatant.attributes, input.moveId),
 								}
 							: combatant;
 

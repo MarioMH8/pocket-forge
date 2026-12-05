@@ -19,8 +19,6 @@ import {
 import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import {
 	DuelmonCombatPlugin,
-	DuelmonMove,
-	DuelmonMovePp,
 	Gen1BattleStats,
 	Gen1UseMoveMechanics,
 	ModifyAttributeAction,
@@ -29,6 +27,8 @@ import {
 } from '@pocket-forge/duelmon/domain';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
 import { RandomPocketMother } from '@pocket-forge/rng/mother/domain';
+
+import DuelmonCombatStartBuilder from './duelmon-combat-start.builders';
 
 const POWER = AttributeDefinitionMother.number({
 	constraints: { max: 100, min: 0 },
@@ -287,17 +287,7 @@ export default class DuelmonCombatBuilder {
 	 * @returns One record per Move with its catalog maximum.
 	 */
 	static movePp(moveIds: readonly string[]): AttributeRecord[] {
-		const moves = moveIds.map(moveId => {
-			const move = this.catalog().findMove(moveId);
-
-			if (!move) {
-				throw new Error(`Missing catalog move "${moveId}"`);
-			}
-
-			return DuelmonMove.fromMove(move);
-		});
-
-		return [...DuelmonMovePp.fromMoves(moves).toPrimitives()] as unknown as AttributeRecord[];
+		return DuelmonCombatStartBuilder.movePp(moveIds);
 	}
 
 	/**
