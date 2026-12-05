@@ -114,6 +114,19 @@ describe('DuelmonTurnDeclarations', () => {
 		expect(result.getLeft().some(error => error.message === 'Missing declaration for group "opponent"')).toBe(true);
 	});
 
+	it('does not report a submitted declaration with an invalid shape as missing', () => {
+		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), [
+			{ actorId: PLAYER },
+			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+		]);
+
+		TurnDeclarationsBuilder.expectRejected(result, {
+			path: 'declarations.0.input.moveId',
+			reason: 'invalid-input',
+		});
+		expect(result.getLeft().some(error => error.message === 'Missing declaration for group "player"')).toBe(false);
+	});
+
 	it('rejects a declaration list that is not an array', () => {
 		for (const input of [{ actorId: PLAYER }, 'declarations']) {
 			const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combat(), input);
