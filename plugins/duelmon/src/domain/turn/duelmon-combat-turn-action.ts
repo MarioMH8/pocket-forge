@@ -28,6 +28,14 @@ interface DuelmonCombatTurnActionData {
 	 */
 	readonly effectiveness?: number;
 	/**
+	 * Whether the action missed its accuracy check, read from its `move-missed`
+	 * event.
+	 *
+	 * Present only when the action missed; a hit or an immune action leaves it
+	 * absent.
+	 */
+	readonly missed?: boolean;
+	/**
 	 * Resolved Move identifier.
 	 */
 	readonly moveId: string;
@@ -63,10 +71,10 @@ interface DuelmonCombatTurnActionData {
  * the actor Speed read from the state used to order the turn, and whether a
  * random tie-break decided the position. When the action dealt damage, it keeps
  * the damage and effectiveness read from its real `move-used` event; a miss
- * leaves both absent.
+ * leaves both absent and sets `missed` from its real `move-missed` event.
  *
  * The turn result exposes these actions in the order they ran, so callers never
- * have to infer the order from the merged events.
+ * have to infer the order or the miss from the merged events.
  */
 class DuelmonCombatTurnAction implements DuelmonCombatTurnActionData {
 	/**
@@ -92,6 +100,14 @@ class DuelmonCombatTurnAction implements DuelmonCombatTurnActionData {
 	 * miss leaves both absent.
 	 */
 	readonly effectiveness?: number;
+	/**
+	 * Whether the action missed its accuracy check, read from its `move-missed`
+	 * event.
+	 *
+	 * Present only when the action missed; a hit or an immune action leaves it
+	 * absent.
+	 */
+	readonly missed?: boolean;
 	/**
 	 * Resolved Move identifier.
 	 */
@@ -133,6 +149,10 @@ class DuelmonCombatTurnAction implements DuelmonCombatTurnActionData {
 
 		if (data.effectiveness !== undefined) {
 			this.effectiveness = data.effectiveness;
+		}
+
+		if (data.missed !== undefined) {
+			this.missed = data.missed;
 		}
 
 		Object.freeze(this);
