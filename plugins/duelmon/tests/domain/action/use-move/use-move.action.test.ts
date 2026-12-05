@@ -30,6 +30,7 @@ describe('UseMoveAction', () => {
 		const transition = result.getRight();
 
 		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(31);
+		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'ember-burst')).toBe(24);
 		expect(transition.events).toEqual([
 			{
 				payload: {
@@ -141,6 +142,7 @@ describe('UseMoveAction', () => {
 		const transition = result.getRight();
 
 		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(100);
+		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'gamble')).toBe(4);
 		expect(transition.events).toEqual([
 			{
 				payload: {
@@ -178,6 +180,7 @@ describe('UseMoveAction', () => {
 		const transition = result.getRight();
 
 		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(100);
+		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'tackle')).toBe(34);
 		expect(transition.events).toEqual([
 			{
 				payload: {
@@ -193,6 +196,27 @@ describe('UseMoveAction', () => {
 			},
 		]);
 		expect(transition.combat.randomPocket.toPrimitives()).toEqual(combat.randomPocket.toPrimitives());
+	});
+
+	it('clamps a Move with zero uses at zero instead of blocking it', () => {
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatBuilder.useMoveCombat(),
+			ATTACKER_ID,
+			'ember-burst',
+			0
+		);
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'ember-burst',
+				target: { id: TARGET_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(result.isRight()).toBe(true);
+		expect(CombatAccessors.movePpCurrent(result.getRight().combat, ATTACKER_ID, 'ember-burst')).toBe(0);
 	});
 
 	it('reports an unknown move id as structured invalid input', () => {

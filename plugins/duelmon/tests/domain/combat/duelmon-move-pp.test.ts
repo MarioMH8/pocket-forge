@@ -1,8 +1,12 @@
 import type { AttributeValues } from '@pocket-forge/attribute/domain';
-import { DuelmonMovePp } from '@pocket-forge/duelmon/domain';
+import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
+import { DuelmonCombatAttributes, DuelmonMovePp } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
 import { MoveBuilder } from '../../support/builders/catalog.builders';
+import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders';
+import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
+import CombatAccessors from '../../support/helpers/combat.accessors';
 
 const ENTRIES = [
 	{ current: 25, max: 25, moveId: 'ember-burst' },
@@ -90,5 +94,54 @@ describe('DuelmonMovePp', () => {
 		expect(() => DuelmonMovePp.fromPrimitives([{ current: 25, max: 25, moveId: '' }] as never)).toThrow('moveId');
 
 		expect(() => DuelmonMovePp.fromValues({}, 'DuelmonCombatant "player"')).toThrow('movePp');
+	});
+});
+
+describe('DuelmonCombatAttributes.consumeMovePp', () => {
+	it('spends one use of the used Move without mutating the input', () => {
+		const primitives = DuelmonCombatStartBuilder.primitives();
+		const before = structuredClone(primitives);
+		const next = CombatEntity.fromPrimitives(
+			DuelmonCombatAttributes.consumeMovePp(primitives, 'player-emberling', 'ember-burst')
+		);
+
+		expect(CombatAccessors.movePpCurrent(next, 'player-emberling', 'ember-burst')).toBe(24);
+		expect(primitives).toEqual(before);
+	});
+
+	it('does not spend another Move or another combatant', () => {
+		const next = CombatEntity.fromPrimitives(
+			DuelmonCombatAttributes.consumeMovePp(
+				DuelmonCombatStartBuilder.primitives(),
+				'player-emberling',
+				'ember-burst'
+			)
+		);
+
+		expect(CombatAccessors.movePpCurrent(next, 'player-emberling', 'tackle')).toBe(35);
+		expect(CombatAccessors.movePpCurrent(next, 'opponent-aquafin', 'aqua-burst')).toBe(25);
+		expect(CombatAccessors.movePpCurrent(next, 'opponent-aquafin', 'tackle')).toBe(35);
+	});
+
+	it('clamps the current uses at zero', () => {
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatStartBuilder.combat(),
+			'player-emberling',
+			'ember-burst',
+			0
+		);
+		const next = CombatEntity.fromPrimitives(
+			DuelmonCombatAttributes.consumeMovePp(combat.toPrimitives(), 'player-emberling', 'ember-burst')
+		);
+
+		expect(CombatAccessors.movePpCurrent(next, 'player-emberling', 'ember-burst')).toBe(0);
+	});
+
+	it('leaves the state unchanged when the Move has no record', () => {
+		const primitives = DuelmonCombatStartBuilder.primitives();
+		const before = structuredClone(primitives);
+
+		expect(DuelmonCombatAttributes.consumeMovePp(primitives, 'player-emberling', 'shade')).toEqual(primitives);
+		expect(primitives).toEqual(before);
 	});
 });

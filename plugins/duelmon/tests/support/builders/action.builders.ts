@@ -161,6 +161,11 @@ class UseMoveBuilder {
 		targetStats: AttributeValues,
 		overrides: Partial<CombatPrimitives> = {}
 	): Combat {
+		const attackerAttributes: AttributeValues = {
+			movePp: DuelmonCombatBuilder.movePp(ATTACKER_MOVES),
+			...attackerStats,
+		};
+
 		return CombatEntity.fromPrimitives({
 			attributes: {},
 			groups: [
@@ -171,7 +176,7 @@ class UseMoveBuilder {
 							ATTACKER_ID,
 							'group-a',
 							'emberling',
-							attackerStats,
+							attackerAttributes,
 							ATTACKER_MOVES
 						),
 					],

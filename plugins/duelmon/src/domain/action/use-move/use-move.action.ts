@@ -1,6 +1,6 @@
 import Either from '@hexadrop/either';
 import type { AttributeDefinition } from '@pocket-forge/attribute/domain';
-import type { Combat } from '@pocket-forge/combat/domain';
+import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import type {
 	CombatActionBinding,
@@ -60,16 +60,23 @@ class UseMoveAction implements DuelmonAction {
 	}
 
 	/**
-	 * Rehydrates a combat with the advanced random state.
+	 * Builds a successor combat with the spent Move PP and the advanced random state.
 	 *
-	 * @param combat - Current combat snapshot.
-	 * @param randomPocket - Advanced random state.
-	 * @returns The combat with the new random state.
+	 * @param primitives - Primitives to rehydrate.
+	 * @param attackerId - Combatant paying for the Move.
+	 * @param moveId - Move being used.
+	 * @param randomPocket - Advanced random state, when the action drew from it.
+	 * @returns The successor combat with one use spent.
 	 */
-	private static combatAfter(combat: Combat, randomPocket: RandomPocket): Combat {
+	private static successor(
+		primitives: CombatPrimitives,
+		attackerId: string,
+		moveId: string,
+		randomPocket?: RandomPocket
+	): Combat {
 		return CombatEntity.fromPrimitives({
-			...combat.toPrimitives(),
-			randomPocket: randomPocket.toPrimitives(),
+			...DuelmonCombatAttributes.consumeMovePp(primitives, attackerId, moveId),
+			...(randomPocket !== undefined && { randomPocket: randomPocket.toPrimitives() }),
 		});
 	}
 
@@ -120,21 +127,20 @@ class UseMoveAction implements DuelmonAction {
 		const move = resolution.getRight();
 
 		if (move.effectiveness === 0) {
-			return Either.right(
-				CombatTransition.create(context.combat, [
-					DuelmonCombatEvents.moveUsed(
-						{
-							actionId: this.id,
-							attackerId: move.attacker.id,
-							damage: 0,
-							effectiveness: 0,
-							moveId: move.moveId,
-							targetId: move.target.id,
-						},
-						1
-					),
-				])
+			const consumed = UseMoveAction.successor(context.combat.toPrimitives(), move.attacker.id, move.moveId);
+			const event = DuelmonCombatEvents.moveUsed(
+				{
+					actionId: this.id,
+					attackerId: move.attacker.id,
+					damage: 0,
+					effectiveness: 0,
+					moveId: move.moveId,
+					targetId: move.target.id,
+				},
+				1
 			);
+
+			return Either.right(CombatTransition.create(consumed, [event]));
 		}
 
 		const hpDefinition = this.attributeDefinitions.find(entry => entry.key === HP_KEY);
@@ -167,19 +173,23 @@ class UseMoveAction implements DuelmonAction {
 		const result = outcome.getRight();
 
 		if (!result.hit) {
-			return Either.right(
-				CombatTransition.create(UseMoveAction.combatAfter(context.combat, result.randomPocket), [
-					DuelmonCombatEvents.moveMissed(
-						{
-							actionId: this.id,
-							attackerId: move.attacker.id,
-							moveId: move.moveId,
-							targetId: move.target.id,
-						},
-						1
-					),
-				])
+			const missed = UseMoveAction.successor(
+				context.combat.toPrimitives(),
+				move.attacker.id,
+				move.moveId,
+				result.randomPocket
 			);
+			const event = DuelmonCombatEvents.moveMissed(
+				{
+					actionId: this.id,
+					attackerId: move.attacker.id,
+					moveId: move.moveId,
+					targetId: move.target.id,
+				},
+				1
+			);
+
+			return Either.right(CombatTransition.create(missed, [event]));
 		}
 
 		const primitives = DuelmonCombatAttributes.update(
@@ -189,10 +199,7 @@ class UseMoveAction implements DuelmonAction {
 			DuelmonCombatAttributes.saturate(Math.max(0, currentHp - result.damage), hpDefinition)
 		);
 
-		const successor = CombatEntity.fromPrimitives({
-			...primitives,
-			randomPocket: result.randomPocket.toPrimitives(),
-		});
+		const successor = UseMoveAction.successor(primitives, move.attacker.id, move.moveId, result.randomPocket);
 		const event = DuelmonCombatEvents.moveUsed(
 			{
 				actionId: this.id,
