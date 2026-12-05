@@ -19,23 +19,18 @@ const MISSABLE_MOVE = 'ember-spark';
 const OPPONENT_MOVE = 'aqua-burst';
 const MISS_SEED = 4;
 const HIT_SEED = 42;
-
-function combatWith(
-	seed: number,
-	playerAttributes: Record<string, number> = {},
-	opponentAttributes: Record<string, number> = {}
-) {
-	return TurnOrderScenarioBuilder.combat({
-		opponent: { attributes: opponentAttributes, speed: 70 },
-		player: { attributes: playerAttributes, speed: 100 },
-		playerMoves: [MISSABLE_MOVE],
-		seed,
-	});
-}
+const MISSABLE_ACCURACY = 0.9;
+const MIN_RANDOM_FACTOR = 217;
+const MAX_RANDOM_FACTOR = 255;
+const PLAYER_HP = 99;
+const OPPONENT_HP = 104;
 
 describe('Phase 2 accuracy resolution', () => {
 	it('applies no damage or faint when the move misses', () => {
-		const turn = TurnOrderScenarioBuilder.resolved(combatWith(MISS_SEED), MISSABLE_MOVE);
+		const turn = TurnOrderScenarioBuilder.resolved(
+			TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: MISS_SEED }),
+			MISSABLE_MOVE
+		);
 		const [miss] = turn.actions;
 
 		expect(miss?.actorId).toBe(PLAYER);
@@ -43,12 +38,15 @@ describe('Phase 2 accuracy resolution', () => {
 		expect(miss?.damage).toBeUndefined();
 		expect(miss?.effectiveness).toBeUndefined();
 		expect(turn.resolution.events[0]?.type).toBe('move-missed');
-		expect(CombatAccessors.hpOf(turn.resolution.combat, OPPONENT)).toBe(104);
+		expect(CombatAccessors.hpOf(turn.resolution.combat, OPPONENT)).toBe(OPPONENT_HP);
 		expect(turn.resolution.combat.status).toBe('active');
 	});
 
 	it('resolves the other action after the first move misses', () => {
-		const turn = TurnOrderScenarioBuilder.resolved(combatWith(MISS_SEED), MISSABLE_MOVE);
+		const turn = TurnOrderScenarioBuilder.resolved(
+			TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: MISS_SEED }),
+			MISSABLE_MOVE
+		);
 		const [miss, response] = turn.actions;
 
 		expect(miss?.actorId).toBe(PLAYER);
@@ -56,25 +54,28 @@ describe('Phase 2 accuracy resolution', () => {
 		expect(response?.actorId).toBe(OPPONENT);
 		expect(response?.moveId).toBe(OPPONENT_MOVE);
 		expect(response?.damage).toBeGreaterThan(0);
-		expect(CombatAccessors.hpOf(turn.resolution.combat, PLAYER)).toBeLessThan(99);
+		expect(CombatAccessors.hpOf(turn.resolution.combat, PLAYER)).toBeLessThan(PLAYER_HP);
 		expect(turn.resolution.events.map(event => event.type)).toEqual(['move-missed', 'move-used']);
 	});
 
 	it('resolves a hit normally with the same move and content', () => {
-		const turn = TurnOrderScenarioBuilder.resolved(combatWith(HIT_SEED), MISSABLE_MOVE);
+		const turn = TurnOrderScenarioBuilder.resolved(
+			TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: HIT_SEED }),
+			MISSABLE_MOVE
+		);
 		const [hit] = turn.actions;
 
 		expect(hit?.actorId).toBe(PLAYER);
 		expect(hit?.damage).toBeGreaterThan(0);
 		expect(hit?.effectiveness).toBe(0.5);
 		expect(turn.resolution.events[0]?.type).toBe('move-used');
-		expect(CombatAccessors.hpOf(turn.resolution.combat, OPPONENT)).toBeLessThan(104);
+		expect(CombatAccessors.hpOf(turn.resolution.combat, OPPONENT)).toBeLessThan(OPPONENT_HP);
 	});
 
 	it('advances the random state for the miss and keeps it in the successor combat', () => {
-		const combat = combatWith(MISS_SEED);
-		const [accuracyHit, afterAccuracy] = combat.randomPocket.chance(0.9);
-		const [, afterOpponentDamage] = afterAccuracy.nextInt(217, 255);
+		const combat = TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: MISS_SEED });
+		const [accuracyHit, afterAccuracy] = combat.randomPocket.chance(MISSABLE_ACCURACY);
+		const [, afterOpponentDamage] = afterAccuracy.nextInt(MIN_RANDOM_FACTOR, MAX_RANDOM_FACTOR);
 		const turn = TurnOrderScenarioBuilder.resolved(combat, MISSABLE_MOVE);
 
 		expect(accuracyHit).toBe(false);
@@ -83,7 +84,7 @@ describe('Phase 2 accuracy resolution', () => {
 	});
 
 	it('produces the same result from the same start and declarations', () => {
-		const combat = combatWith(MISS_SEED);
+		const combat = TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: MISS_SEED });
 		const before = combat.toPrimitives();
 		const first = TurnOrderScenarioBuilder.resolved(combat, MISSABLE_MOVE);
 		const second = TurnOrderScenarioBuilder.resolved(combat, MISSABLE_MOVE);
@@ -95,9 +96,17 @@ describe('Phase 2 accuracy resolution', () => {
 	});
 
 	it('does not apply accuracy or evasion stages', () => {
-		const plain = TurnOrderScenarioBuilder.resolved(combatWith(MISS_SEED), MISSABLE_MOVE);
+		const plain = TurnOrderScenarioBuilder.resolved(
+			TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: MISS_SEED }),
+			MISSABLE_MOVE
+		);
 		const staged = TurnOrderScenarioBuilder.resolved(
-			combatWith(MISS_SEED, { accuracyStage: -6 }, { evasionStage: 6 }),
+			TurnOrderScenarioBuilder.accuracyCombat({
+				opponentAttributes: { evasionStage: 6 },
+				playerAttributes: { accuracyStage: -6 },
+				playerMove: MISSABLE_MOVE,
+				seed: MISS_SEED,
+			}),
 			MISSABLE_MOVE
 		);
 
