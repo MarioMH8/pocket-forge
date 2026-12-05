@@ -21,12 +21,15 @@ describe('Phase2MoveConstraints', () => {
 		expect(Phase2MoveConstraints.unsupportedReason(MoveBuilder.move({ power: 0 }))).toContain('base power');
 	});
 
-	it('rejects moves that can miss', () => {
+	it('supports moves that can miss from the content set', () => {
 		expect(
 			Phase2MoveConstraints.unsupportedReason(MoveBuilder.move({ accuracy: 90, alwaysHits: false }))
-		).toContain('can miss');
-		expect(Phase2MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('ember-spark'))).toContain('can miss');
-		expect(Phase2MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('gamble'))).toContain('can miss');
+		).toBeUndefined();
+		expect(Phase2MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('ember-spark'))).toBeUndefined();
+	});
+
+	it('rejects a move that can miss outside the content set', () => {
+		expect(Phase2MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('gamble'))).toContain('content set');
 	});
 
 	it('supports positive priority moves in the content set', () => {
