@@ -230,6 +230,24 @@ exposes its action identity and optional damage and effectiveness. The history
 hydrates back through `DuelmonCombatHistory.fromPrimitives`, keeps its entries in
 record order, and never keeps a manual copy of the battle state.
 
+## Recording a miss
+
+When the resolved action missed its accuracy check, the history records one
+action entry with `missed: true`, read from the real `move-missed` event. The
+entry keeps no damage and no effectiveness, and its text explains the failure:
+
+```text
+player-emberling acted first with ember-spark on opponent-aquafin (Priority 0, Speed 100 > 48)
+It missed.
+
+Combat "combat-1"
+...
+```
+
+A miss never records a faint, an immunity line, or a damage line. The other
+action of the turn keeps its own entry. See
+[Phase 2 accuracy history](../../docs/content/196-accuracy-history.md).
+
 ## Recording faint and final result
 
 `recordTurn` also appends the real faint and final result events in strict
@@ -284,9 +302,10 @@ the first action, invalid declarations, and the recorded order live in
 
 `DuelmonCombatHistory.lines()` projects the recorded entries into a readable
 chronological text: the start, every resolved action with its damage and
-effectiveness, every faint, and the final result. It reads the entries and their
-text only, so it never keeps or builds a separate manual log. One blank line
-separates each entry from the next, and the returned array is frozen:
+effectiveness or its miss, every faint, and the final result. It reads the
+entries and their text only, so it never keeps or builds a separate manual log.
+One blank line separates each entry from the next, and the returned array is
+frozen:
 
 ```ts
 const history = DuelmonCombatHistory.start(combat).recordTurn(result.getRight());
@@ -346,8 +365,10 @@ type DuelmonCombatHistoryResultPrimitives =
 
 An action entry carries `damage` and `effectiveness` together, read from the real
 `move-used` event of the resolution, only when the action dealt damage; a miss
-leaves both absent, and action primitives written without them stay valid. The
-recording never recomputes damage or effectiveness from the combat snapshots. A
+leaves both absent and sets `missed: true` from the real `move-missed` event.
+Action primitives written without either pair stay valid, and a missed action
+cannot carry damage or effectiveness. The recording never recomputes damage or
+effectiveness from the combat snapshots. A
 faint entry carries the fainted combatant identifier, and a result entry carries
 either the draw status or the winning group.
 

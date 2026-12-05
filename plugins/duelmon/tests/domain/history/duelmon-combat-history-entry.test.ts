@@ -259,6 +259,18 @@ describe('DuelmonCombatHistoryEntry', () => {
 		);
 	});
 
+	it('explains a missed action without damage or effectiveness', () => {
+		const combat = HistoryEntryBuilder.combatAfterHit();
+		const entry = DuelmonCombatHistoryEntry.action(combat, { ...ACTION, missed: true });
+
+		expect(entry.action).toEqual({ ...ACTION, missed: true });
+		expect(entry.text).toBe(
+			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt missed.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+		);
+		expect(entry.text).not.toContain('It dealt');
+		expect(entry.text).not.toContain('no effect');
+	});
+
 	it('adds no outcome line when the action has no damage', () => {
 		const combat = HistoryEntryBuilder.combatAfterHit();
 		const entry = DuelmonCombatHistoryEntry.action(combat, ACTION);
@@ -272,6 +284,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 		const combat = HistoryEntryBuilder.combatAfterHit();
 		const actions = [
 			ACTION,
+			{ ...ACTION, missed: true as const },
 			ACTION_WITH_DAMAGE,
 			{ ...ACTION, damage: 0, effectiveness: 0 },
 			{ ...ACTION, damage: 20, effectiveness: 0.5 },
@@ -343,6 +356,17 @@ describe('DuelmonCombatHistoryEntry', () => {
 		const primitives = HistoryEntryBuilder.actionEntryWithDamage().toPrimitives();
 
 		expect(primitives.action).toEqual(ACTION_WITH_DAMAGE);
+		expect(DuelmonCombatHistoryEntry.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
+	});
+
+	it('round-trips missed action primitives', () => {
+		const entry = DuelmonCombatHistoryEntry.action(HistoryEntryBuilder.combatAfterHit(), {
+			...ACTION,
+			missed: true,
+		});
+		const primitives = entry.toPrimitives();
+
+		expect(primitives.action).toEqual({ ...ACTION, missed: true });
 		expect(DuelmonCombatHistoryEntry.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 
@@ -497,6 +521,17 @@ describe('DuelmonCombatHistoryEntry', () => {
 		const primitives = HistoryEntryBuilder.actionEntry().toPrimitives();
 
 		expect(() => DuelmonCombatHistoryEntry.fromPrimitives({ ...primitives, result: VICTORY })).toThrow();
+	});
+
+	it('rejects a missed action that carries damage or effectiveness', () => {
+		const primitives = HistoryEntryBuilder.actionEntryWithDamage().toPrimitives();
+
+		expect(() =>
+			DuelmonCombatHistoryEntry.fromPrimitives({
+				...primitives,
+				action: { ...ACTION_WITH_DAMAGE, missed: true },
+			})
+		).toThrow();
 	});
 
 	it('rejects a faint entry with result identifiers', () => {

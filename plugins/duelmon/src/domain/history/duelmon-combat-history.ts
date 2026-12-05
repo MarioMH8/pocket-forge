@@ -147,6 +147,7 @@ class DuelmonCombatHistory {
 				actorId: action.actorId,
 				...(action.damage !== undefined && { damage: action.damage }),
 				...(action.effectiveness !== undefined && { effectiveness: action.effectiveness }),
+				...(action.missed === true && { missed: true }),
 				moveId: action.moveId,
 				order: action.order,
 				priority: action.priority,
