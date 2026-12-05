@@ -84,7 +84,7 @@ The generation-specific seam behind the damaging branch of the Use Move Action. 
 _Avoid_: Damage utility, formula helper
 
 **Gen 1 Accuracy**:
-The Phase 2 base-accuracy rule: a Move that is not always-hitting draws once against its catalog accuracy with the combat RandomPocket, while an always-hitting Move skips the draw. It advances and preserves the combat random state and does not apply accuracy or evasion stages, which arrive with Phase 3.
+The Phase 2 base-accuracy rule: a Move with accuracy below 100 that is not always-hitting draws once against its catalog accuracy with the combat RandomPocket, while an always-hitting or full-accuracy Move skips the draw. It advances and preserves the combat random state and does not apply accuracy or evasion stages, which arrive with Phase 3.
 _Avoid_: Hit helper, accuracy utility
 
 **Gen 1 Status Mechanics**:

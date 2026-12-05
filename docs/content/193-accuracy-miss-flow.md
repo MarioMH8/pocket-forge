@@ -37,10 +37,10 @@ and `alwaysHits: true`; a numeric dataset value keeps that number and
 `alwaysHits: false`.
 
 A Move with `alwaysHits: true` skips the accuracy draw entirely. A Move with
-`alwaysHits: false` draws once with `RandomPocket.chance(accuracy / 100)`,
-including when its accuracy is `100`. The chance draw still consumes random
-state, so a 100-accuracy Move that is not flagged as always-hitting is not the
-same as an always-hitting Move.
+`alwaysHits: false` and accuracy below `100` draws once with
+`RandomPocket.chance(accuracy / 100)`. In Phase 2 a numeric accuracy of `100`
+cannot fail, so it skips the draw as well; Phase 3 re-evaluates that rule when
+accuracy and evasion stages arrive.
 
 ## Random state
 
@@ -51,8 +51,8 @@ action, never a module singleton or a parallel log.
   and the next turn continue from the same sequence.
 - A hit keeps the accuracy advance and adds the 217–255 damage factor to the
   same sequence.
-- An always-hitting Move skips the accuracy advance and only consumes the
-  damage factor when it hits.
+- An always-hitting or full-accuracy Move skips the accuracy advance and only
+  consumes the damage factor when it hits.
 - An immune target stops before any draw and keeps the random state unchanged.
 - A turn-order tie may already have advanced the state before the first action;
   the action receives that advanced state.
@@ -97,6 +97,7 @@ keeps always-hitting Moves for comparison, as defined by #194.
 
 - [x] The accuracy and miss rule is documented.
 - [x] `alwaysHits` Moves do not consume the accuracy draw.
+- [x] Full-accuracy Moves do not consume the accuracy draw in Phase 2.
 - [x] The accuracy draw uses the combat random state.
 - [x] A miss is distinguished from immunity and zero damage.
 - [x] Accuracy and evasion stages are excluded.
