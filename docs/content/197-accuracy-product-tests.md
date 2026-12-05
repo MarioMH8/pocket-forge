@@ -26,9 +26,13 @@ aquafin (Speed `70`, HP `104`) with seed `4` or `42`. The player declares
 - Seed `4` fails the first accuracy draw: the player misses.
 - Seed `42` passes it: the player hits.
 - The always-hitting comparison uses `ember-burst` at the same seed `42`.
+- The full-accuracy comparison uses `shade`, which has numeric accuracy `100`
+  without the `alwaysHits` flag.
 
 Because the faster player acts first and the priorities are equal, the player's
-accuracy draw is the first draw of the turn.
+accuracy draw is the first draw of the turn. The low-HP miss scenario rewrites
+the opponent's HP to `1` before resolving, so a zero-damage miss cannot faint it
+by accident.
 
 ## Scenarios
 
@@ -36,12 +40,18 @@ accuracy draw is the first draw of the turn.
 | --- | --- |
 | Hit | `ember-spark` passes the draw, deals damage, reports effectiveness, and records `move-used`. |
 | Miss | `ember-spark` fails the draw, deals no damage, carries no effectiveness, and records `move-missed`. |
-| Always hits | `ember-burst` consumes only the 217–255 damage factor; the final random state matches two damage draws, not an accuracy draw. |
+| Low-HP miss | A miss against a target at `1` HP leaves it at `1`, keeps the combat active, and records no faint. |
+| Always hits | `ember-burst` and full-accuracy `shade` consume only the 217–255 damage factor; the final random state matches two damage draws, not an accuracy draw. |
 | Random state | A miss advances the state for the accuracy draw, the following action continues from it, and the successor Combat keeps it. |
 | Repeatability | The same start and declarations produce the same actions, events, and combat without mutating the input. |
 | Other action | After the first action misses, the opponent still acts and damages the player. |
 | History | The miss entry carries `missed: true`, no damage or effectiveness, and `It missed.`; no faint is invented. |
 | No Phase 3 | `accuracyStage` and `evasionStage` do not change the miss, the events, or the HP. |
+
+The supported Phase 2 content has no primary status, stat-stage, or secondary
+effect, so the miss scenarios prove no damage and no faint rather than
+suppressing a concrete effect. The miss reasoning returns before any effect
+path, and effect-bearing Moves remain outside Phase 2.
 
 ## Coverage map
 
@@ -49,7 +59,8 @@ accuracy draw is the first draw of the turn.
 | --- | --- |
 | Hit test | `hits with a move below full accuracy and applies its normal damage` |
 | Miss without damage or effects | `misses without damage or effects` |
-| Always-hits test without a draw | `does not consume an accuracy draw for an always-hitting move` |
+| Miss cannot faint a low-HP target | `keeps a low-HP target standing when the move misses` |
+| Always-hits test without a draw | `does not consume an accuracy draw for an always-hitting or full-accuracy move` |
 | Random state and repeatability | `advances the random state for the accuracy draw and keeps it in the combat`, `reproduces the same hit, miss, and final state from the same start and declarations` |
 | Miss history | `explains the miss in the history and records no damage` |
 | Another action after a miss | `resolves the other action when the first move misses` |
@@ -62,8 +73,8 @@ Executed on 2026-12-05:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/integration/accuracy-product.test.ts --conditions=development` | 8 pass, 0 fail, 49 expect() calls |
-| `bun run test` | 688 pass, 0 fail, 3394 expect() calls, 67 files |
+| `bun test plugins/duelmon/tests/integration/accuracy-product.test.ts --conditions=development` | 9 pass, 0 fail, 58 expect() calls |
+| `bun run test` | 690 pass, 0 fail, 3408 expect() calls, 67 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 

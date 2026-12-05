@@ -1,3 +1,4 @@
+import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonCombatHistory } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
@@ -18,6 +19,7 @@ const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
 const MISSABLE_MOVE = 'ember-spark';
 const ALWAYS_HITS_MOVE = 'ember-burst';
+const FULL_ACCURACY_MOVE = 'shade';
 const OPPONENT_MOVE = 'aqua-burst';
 const HIT_SEED = 42;
 const MISS_SEED = 4;
@@ -61,23 +63,31 @@ describe('Phase 2 accuracy product scenarios', () => {
 		expect(turn.resolution.events.map(event => event.type)).toEqual(['move-missed', 'move-used']);
 	});
 
-	it('does not consume an accuracy draw for an always-hitting move', () => {
-		const combat = TurnOrderScenarioBuilder.accuracyCombat({ playerMove: ALWAYS_HITS_MOVE, seed: HIT_SEED });
-		const turn = TurnOrderScenarioBuilder.resolved(combat, ALWAYS_HITS_MOVE);
-		const [firstFactor, afterFirstDamage] = combat.randomPocket.nextInt(MIN_RANDOM_FACTOR, MAX_RANDOM_FACTOR);
-		const [secondFactor, afterSecondDamage] = afterFirstDamage.nextInt(MIN_RANDOM_FACTOR, MAX_RANDOM_FACTOR);
+	it('does not consume an accuracy draw for an always-hitting or full-accuracy move', () => {
+		for (const move of [ALWAYS_HITS_MOVE, FULL_ACCURACY_MOVE]) {
+			const combat = TurnOrderScenarioBuilder.accuracyCombat({ playerMove: move, seed: HIT_SEED });
+			const turn = TurnOrderScenarioBuilder.resolved(combat, move);
+			const [firstFactor, afterFirstDamage] = combat.randomPocket.nextInt(MIN_RANDOM_FACTOR, MAX_RANDOM_FACTOR);
+			const [secondFactor, afterSecondDamage] = afterFirstDamage.nextInt(MIN_RANDOM_FACTOR, MAX_RANDOM_FACTOR);
+
+			expect(firstFactor).toBeGreaterThanOrEqual(MIN_RANDOM_FACTOR);
+			expect(secondFactor).toBeGreaterThanOrEqual(MIN_RANDOM_FACTOR);
+			expect(turn.actions[0]?.missed).toBeUndefined();
+			expect(turn.actions[0]?.damage).toBeGreaterThan(0);
+			expect(turn.resolution.combat.randomPocket.toPrimitives()).toEqual(afterSecondDamage.toPrimitives());
+		}
+
+		const alwaysHits = TurnOrderScenarioBuilder.resolved(
+			TurnOrderScenarioBuilder.accuracyCombat({ playerMove: ALWAYS_HITS_MOVE, seed: HIT_SEED }),
+			ALWAYS_HITS_MOVE
+		);
 		const missable = TurnOrderScenarioBuilder.resolved(
 			TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: HIT_SEED }),
 			MISSABLE_MOVE
 		);
 
-		expect(firstFactor).toBeGreaterThanOrEqual(MIN_RANDOM_FACTOR);
-		expect(secondFactor).toBeGreaterThanOrEqual(MIN_RANDOM_FACTOR);
-		expect(turn.actions[0]?.missed).toBeUndefined();
-		expect(turn.actions[0]?.damage).toBeGreaterThan(0);
-		expect(turn.resolution.combat.randomPocket.toPrimitives()).toEqual(afterSecondDamage.toPrimitives());
 		expect(missable.resolution.combat.randomPocket.toPrimitives()).not.toEqual(
-			turn.resolution.combat.randomPocket.toPrimitives()
+			alwaysHits.resolution.combat.randomPocket.toPrimitives()
 		);
 	});
 
@@ -90,6 +100,29 @@ describe('Phase 2 accuracy product scenarios', () => {
 		expect(accuracyHit).toBe(false);
 		expect(turn.resolution.combat.randomPocket.toPrimitives()).toEqual(afterOpponentDamage.toPrimitives());
 		expect(turn.resolution.combat.randomPocket.toPrimitives()).not.toEqual(combat.randomPocket.toPrimitives());
+	});
+
+	it('keeps a low-HP target standing when the move misses', () => {
+		const combat = TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: MISS_SEED });
+		const primitives = combat.toPrimitives();
+		const opponent = primitives.groups
+			.flatMap(group => group.combatants)
+			.find(combatant => combatant.id === OPPONENT);
+
+		if (!opponent) {
+			throw new Error(`Missing combatant "${OPPONENT}"`);
+		}
+
+		opponent.attributes['hp'] = 1;
+
+		const lowHpCombat = CombatEntity.fromPrimitives(primitives);
+		const turn = TurnOrderScenarioBuilder.resolved(lowHpCombat, MISSABLE_MOVE);
+		const entries = DuelmonCombatHistory.start(lowHpCombat).recordTurn(turn).entries();
+
+		expect(turn.actions[0]?.missed).toBe(true);
+		expect(CombatAccessors.hpOf(turn.resolution.combat, OPPONENT)).toBe(1);
+		expect(turn.resolution.combat.status).toBe('active');
+		expect(entries.some(entry => entry.kind === 'faint')).toBe(false);
 	});
 
 	it('resolves the other action when the first move misses', () => {
