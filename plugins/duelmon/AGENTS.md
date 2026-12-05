@@ -21,9 +21,9 @@ This package is a private implementation outside the neutral Combat core. It may
 - `src/domain/combat/` — semantic views over neutral Combat, Combatant Group, and Combatant state.
 - `src/domain/history/` — ordered, serializable combat history and its start and action entries.
 - `src/domain/move/` — semantic view over neutral catalog Moves.
-- `src/domain/report/` — human-readable Phase 1 report over the combat views.
+- `src/domain/report/` — human-readable report over the combat views.
 - `src/domain/species/` — semantic view over neutral catalog Species.
-- `src/domain/start/` — initial combat state contract, Phase 1 move-support policy, and content-to-state resolution.
+- `src/domain/start/` — initial combat state contract, Phase 2 move-support policy, and content-to-state resolution.
 - `src/catalog/` — neutral dataset bridge. It is a separate public entrypoint (`@pocket-forge/duelmon/catalog`) because the catalog is assembled from the private dataset and reused by the plugin.
 - `tests/support/` — shared test scaffolding for the plugin: `builders/`, `doubles/`, `assertions/` and `helpers/`. The scenario builders (`DuelmonCombatBuilder`, `DuelmonCombatStartBuilder`) live there because they compose the plugin and a concrete combat. Internal: no barrel, not published, see [package conventions](../../docs/agents/package-conventions/testing.md#test-support).
 

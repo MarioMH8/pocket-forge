@@ -45,7 +45,7 @@ catalog and resolver map are built from one action list.
 `DuelmonCombat`, `DuelmonCombatantGroup`, and `DuelmonCombatant` are read-only
 semantic views over the `Combat` snapshot returned by `DuelmonCombatStart`.
 `DuelmonCombatReport` renders that same snapshot as readable text for the
-minimal Phase 1 screen:
+minimal screen:
 
 ```ts
 const combat = DuelmonCombatStart.fromContent(request, catalog, definitions).getRight();
@@ -54,10 +54,15 @@ const report = DuelmonCombatReport.fromCombat(combat);
 console.log(report.toString());
 ```
 
+`DuelmonCombatStart.DEFINITIONS` is the default attribute bundle: Gen 1 battle
+stats, the group active subset, and the required `movePp` definition. Inject it,
+or an equivalent catalog that includes `DuelmonMovePp.DEFINITION`.
+
 The report shows each group's active combatant, current and maximum HP, species
-types, and loadout moves. It does not render PP, accuracy, priority, status
-conditions, stat stages, or other information outside Phase 1. Views keep no
-manual copy of the state: the `Combat` snapshot remains the source of truth.
+types, loadout moves, and each Move's current and maximum PP. It does not render
+accuracy, priority, status conditions, stat stages, or other information outside
+the current slice. Views keep no manual copy of the state: the `Combat` snapshot
+remains the source of truth.
 
 ## Declaring a turn action
 
@@ -337,10 +342,10 @@ Combat "combat-1"
 
 `toString()` joins `lines()` with newlines. Repeated calls are deterministic; the
 history stays immutable and the actor, Move, target, damage, effectiveness, faint,
-and winner are all read from the recorded resolution, never recomputed. The text
-uses only the recorded resolution and names no PP, accuracy, status condition,
-stat stage, seed, raw battle stat, formula, or internal detail. See
-[Showing the complete combat history](../../docs/content/150-history-display.md).
+winner, and remaining Move uses are all read from the recorded resolution, never
+recomputed. The text uses only the recorded resolution and names no accuracy,
+status condition, stat stage, seed, raw battle stat, formula, or internal detail.
+See [Showing the complete combat history](../../docs/content/150-history-display.md).
 
 The end-to-end product scenarios for a complete battle played through the real
 plugin, action bindings, composition and knockout rules, and `Gen1UseMoveMechanics`
@@ -412,11 +417,13 @@ another:
 
 1. Resolve the target, combatants, move, species, types, and multipliers.
 2. Stop early on immunity, before any accuracy draw, with a `move-used` event
-   carrying `damage: 0` and `effectiveness: 0`.
+   carrying `damage: 0` and `effectiveness: 0`; the used Move still spends one PP.
 3. Delegate stats, accuracy, the Gen 1 random factor, and damage to the
    injected `UseMoveMechanics`.
 4. Apply the hit or miss result and update the target HP through the injected
    numeric `hp` attribute definition.
+5. Spend one use of the resolved Move on the attacker, including a miss, and
+   clamp the current uses at zero without blocking it in this slice.
 
 Status moves are rejected by category. Physical and Special moves are accepted
 even when their power is 0 by the generic action; a Phase 2 combat only starts
@@ -464,7 +471,8 @@ The per-type truncation matters: Ice against Water/Flying starts from a base of
 
 This slice covers a single damaging hit per action. It does not implement:
 
-- PP tracking and switching.
+- Blocking a Move without uses; the current slice clamps at zero and allows it.
+- Switching.
 - Status conditions, volatile statuses, or stat stages.
 - Critical hits and their ratio.
 - Secondary effects, drain, recoil, or multi-hit moves.

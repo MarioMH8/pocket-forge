@@ -42,7 +42,7 @@ The tests cover:
 4. the exact text is pinned against the serialized successor snapshot;
 5. a real turn records the remaining uses of both actions from the successor state;
 6. a snapshot without `movePp` omits the line;
-6. the existing history, report, start, and integration suites stay green.
+7. the existing history, report, start, and integration suites stay green.
 
 ## Results
 
