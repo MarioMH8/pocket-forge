@@ -222,9 +222,9 @@ describe('UseMoveAction', () => {
 			return;
 		}
 
-		expect(
-			result.getLeft().map(error => ({ message: error.message, path: error.path, reason: error.reason }))
-		).toEqual([{ message: 'Move "ember-burst" has no uses left', path: 'input.moveId', reason: 'rejected' }]);
+		expect(CombatAccessors.failureIds(result.getLeft())).toEqual([
+			'rejected at input.moveId: Move "ember-burst" has no uses left',
+		]);
 		expect(combat.toPrimitives()).toEqual(before);
 	});
 
