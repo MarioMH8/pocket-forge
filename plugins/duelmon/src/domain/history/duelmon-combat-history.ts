@@ -74,10 +74,7 @@ class DuelmonCombatHistory {
 			return false;
 		}
 
-		return DuelmonCombat.fromCombat(action.combat)
-			.groups()
-			.flatMap(group => group.combatants())
-			.some(combatant => combatant.id === action.targetId && combatant.isFainted);
+		return DuelmonCombat.fromCombat(action.combat).combatant(action.targetId)?.isFainted === true;
 	}
 
 	/**

@@ -130,6 +130,26 @@ describe('Turn history', () => {
 		expect(secondEntry.text).toContain(`It dealt ${String(second.damage)} damage. It was super effective.`);
 	});
 
+	it('records the remaining PP of each real action from its successor state', () => {
+		const combatState = CombatStartBuilder.started();
+		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
+
+		expect(result.isRight()).toBe(true);
+
+		if (result.isLeft()) {
+			return;
+		}
+
+		const turnResult = result.getRight();
+		const recorded = DuelmonCombatHistory.start(combatState).recordTurn(turnResult);
+		const entries = recorded.entries().slice(1);
+
+		expect(CombatAccessors.movePpCurrent(turnResult.resolution.combat, PLAYER, PLAYER_MOVE)).toBe(24);
+		expect(CombatAccessors.movePpCurrent(turnResult.resolution.combat, OPPONENT, OPPONENT_MOVE)).toBe(24);
+		expect(entries[0]?.text).toContain('ember-burst has 24/25 uses left.');
+		expect(entries[1]?.text).toContain('aqua-burst has 24/25 uses left.');
+	});
+
 	it('records exactly the completing action when the first action ends the battle', () => {
 		const combatState = CombatBuilder.combat({ opponentHp: 1 });
 		const result = CombatBuilder.turn(TurnHistoryBuilder.knockoutRules()).resolve(

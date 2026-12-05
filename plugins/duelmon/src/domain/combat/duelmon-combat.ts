@@ -1,5 +1,6 @@
 import type { Combat } from '@pocket-forge/combat/domain';
 
+import { DuelmonCombatant } from './duelmon-combatant';
 import { DuelmonCombatantGroup } from './duelmon-combatant-group';
 
 /**
@@ -29,6 +30,25 @@ class DuelmonCombat {
 	 */
 	static fromCombat(combat: Combat): DuelmonCombat {
 		return new DuelmonCombat(combat);
+	}
+
+	/**
+	 * Finds a combatant by its identifier across every group.
+	 *
+	 * @param id - Combatant identifier.
+	 * @returns The combatant view, or `undefined` when it is unknown.
+	 */
+	combatant(id: string): DuelmonCombatant | undefined {
+		return this.combatants().find(combatant => combatant.id === id);
+	}
+
+	/**
+	 * Every combatant of the combat, in group and combatant order.
+	 *
+	 * @returns The combatant views.
+	 */
+	combatants(): readonly DuelmonCombatant[] {
+		return this.groups().flatMap(group => group.combatants());
 	}
 
 	/**

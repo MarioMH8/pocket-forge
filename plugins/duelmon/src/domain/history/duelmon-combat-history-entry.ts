@@ -203,6 +203,7 @@ class DuelmonCombatHistoryEntry {
 	 */
 	static action(combat: Combat, action: DuelmonCombatHistoryActionPrimitives): DuelmonCombatHistoryEntry {
 		const outcome = this.actionOutcomeLine(action);
+		const pp = this.actionPpLine(combat, action);
 
 		return new DuelmonCombatHistoryEntry({
 			action,
@@ -211,6 +212,7 @@ class DuelmonCombatHistoryEntry {
 			text: [
 				this.actionLine(combat, action),
 				...(outcome ? [outcome] : []),
+				...(pp ? [pp] : []),
 				'',
 				DuelmonCombatReport.fromCombat(combat).toString(),
 			].join('\n'),
@@ -289,9 +291,7 @@ class DuelmonCombatHistoryEntry {
 	 * @returns The action line that precedes the report.
 	 */
 	private static actionLine(combat: Combat, action: DuelmonCombatHistoryActionPrimitives): string {
-		const combatants = DuelmonCombat.fromCombat(combat)
-			.groups()
-			.flatMap(group => group.combatants());
+		const combatants = DuelmonCombat.fromCombat(combat).combatants();
 		const other =
 			combatants.find(combatant => combatant.id === action.targetId) ??
 			combatants.find(combatant => combatant.id !== action.actorId);
@@ -344,6 +344,24 @@ class DuelmonCombatHistoryEntry {
 		}
 
 		return `It dealt ${String(action.damage)} damage.`;
+	}
+
+	/**
+	 * Builds the readable remaining uses of the Move the action resolved.
+	 *
+	 * The value is read from the recorded successor snapshot, the same state the
+	 * embedded report renders. A snapshot without Move PP keeps the entry text
+	 * unchanged, so synthetic histories stay valid.
+	 *
+	 * @param combat - Successor combat snapshot of the action.
+	 * @param action - Recorded action with its actor and Move.
+	 * @returns The remaining-uses line, or `undefined` when the snapshot has no PP.
+	 */
+	private static actionPpLine(combat: Combat, action: DuelmonCombatHistoryActionPrimitives): string | undefined {
+		const actor = DuelmonCombat.fromCombat(combat).combatant(action.actorId);
+		const pp = actor?.optionalMovePp()?.entry(action.moveId);
+
+		return pp ? `${action.moveId} has ${String(pp.current)}/${String(pp.max)} uses left.` : undefined;
 	}
 
 	/**
