@@ -149,7 +149,6 @@ describe('Basic combat history reconstruction product scenarios', () => {
 		}
 
 		for (const excluded of [
-			'PP',
 			'accuracy',
 			'status',
 			'stat stage',

@@ -10,27 +10,16 @@ const EXPECTED_TEXT = [
 	'',
 	'Group "player" (active: player-emberling)',
 	'  * player-emberling (emberling) [Fire] HP 99/99',
-	'      - ember-burst (Fire / Special / 40 power)',
-	'      - tackle (Normal / Physical / 35 power)',
+	'      - ember-burst (Fire / Special / 40 power, PP 25/25)',
+	'      - tackle (Normal / Physical / 35 power, PP 35/35)',
 	'',
 	'Group "opponent" (active: opponent-aquafin)',
 	'  * opponent-aquafin (aquafin) [Water] HP 104/104',
-	'      - aqua-burst (Water / Special / 40 power)',
-	'      - tackle (Normal / Physical / 35 power)',
+	'      - aqua-burst (Water / Special / 40 power, PP 25/25)',
+	'      - tackle (Normal / Physical / 35 power, PP 35/35)',
 ].join('\n');
 
-const EXCLUDED_DETAILS = [
-	'PP',
-	'accuracy',
-	'priority',
-	'status',
-	'seed',
-	'attack',
-	'defense',
-	'special',
-	'speed',
-	'level',
-];
+const EXCLUDED_DETAILS = ['accuracy', 'priority', 'status', 'seed', 'attack', 'defense', 'special', 'speed', 'level'];
 
 const EXCLUDED_VALUES = ['48', '50', '57', '65', '70'];
 

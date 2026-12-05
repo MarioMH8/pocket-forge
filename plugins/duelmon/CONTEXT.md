@@ -24,7 +24,7 @@ A read-only semantic projection of a neutral Species. It exposes its types and b
 _Avoid_: Species wrapper, species DTO
 
 **Duelmon Combatant View**:
-A read-only semantic projection of a neutral Combatant. It exposes level, HP, battle stats, the embedded Species, and the loadout Moves; battle-state writes still go through primitives.
+A read-only semantic projection of a neutral Combatant. It exposes level, HP, battle stats, the embedded Species, the loadout Moves, and their Move PP; battle-state writes still go through primitives.
 _Avoid_: Combatant wrapper, battle DTO
 
 **Duelmon Combat View**:
@@ -36,7 +36,7 @@ A read-only semantic projection of a neutral Combatant Group. It exposes its com
 _Avoid_: Team view, side DTO
 
 **Duelmon Combat Report**:
-A human-readable text projection of a Duelmon Combat View for the minimal Phase 1 screen and the basic history. It renders only the state Phase 1 exposes, read from the combat snapshot it receives: the initial state and every action successor produce the same kind of report. Keeps no manual copy of the combat.
+A human-readable text projection of a Duelmon Combat View for the minimal screen and the basic history. It renders only the state the current slice exposes, read from the combat snapshot it receives: the initial state and every action successor produce the same kind of report, including current and maximum HP, Moves, and their remaining and maximum PP. Keeps no manual copy of the combat.
 _Avoid_: Log formatter, screen model
 
 **Duelmon Combat History**:

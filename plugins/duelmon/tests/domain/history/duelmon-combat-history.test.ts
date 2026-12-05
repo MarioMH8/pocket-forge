@@ -339,7 +339,7 @@ describe('DuelmonCombatHistory', () => {
 	it('does not expose internal formulas or later-phase state', () => {
 		const text = HistoryBuilder.history().recordTurn(HistoryBuilder.knockoutTurn()).toString();
 
-		for (const excluded of ['PP', 'accuracy', 'status', 'stat stage', 'seed', 'formula', 'multiplier', 'level']) {
+		for (const excluded of ['accuracy', 'status', 'stat stage', 'seed', 'formula', 'multiplier', 'level']) {
 			expect(text).not.toContain(excluded);
 		}
 	});

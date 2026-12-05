@@ -188,6 +188,18 @@ class DuelmonMovePp {
 	}
 
 	/**
+	 * Parses the records when the combatant carries the attribute.
+	 *
+	 * @param values - Primitive attribute values of the combatant.
+	 * @param context - Combatant description used in the error message.
+	 * @returns The Move PP state, or `undefined` when the attribute is absent.
+	 * @throws {InvalidArgumentError} When the attribute is present but malformed or inconsistent.
+	 */
+	static tryFromValues(values: AttributeValues, context: string): DuelmonMovePp | undefined {
+		return Object.hasOwn(values, this.KEY) ? this.fromValues(values, context) : undefined;
+	}
+
+	/**
 	 * Reads one Move record.
 	 *
 	 * @param moveId - Move identifier.
