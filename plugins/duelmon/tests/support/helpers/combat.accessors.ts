@@ -1,6 +1,7 @@
 import type { AttributeValue } from '@pocket-forge/attribute/domain';
 import type { Combat } from '@pocket-forge/combat/domain';
 import type { CombatEvent } from '@pocket-forge/combat-engine/domain';
+import type { DuelmonCombatant } from '@pocket-forge/duelmon/domain';
 import { DuelmonCombat } from '@pocket-forge/duelmon/domain';
 
 /**
@@ -19,6 +20,24 @@ class CombatAccessors {
 	 */
 	static combatPower(combat: Combat): AttributeValue | undefined {
 		return combat.attributes.toPrimitives()['power'];
+	}
+
+	/**
+	 * Reads one combatant through the semantic combat view.
+	 *
+	 * @param combat - Combat snapshot.
+	 * @param combatantId - Combatant identifier.
+	 * @returns The combatant view.
+	 * @throws {Error} When the combatant is absent.
+	 */
+	static combatant(combat: Combat, combatantId: string): DuelmonCombatant {
+		const combatant = DuelmonCombat.fromCombat(combat).combatant(combatantId);
+
+		if (!combatant) {
+			throw new Error(`Missing combatant "${combatantId}"`);
+		}
+
+		return combatant;
 	}
 
 	/**
@@ -90,13 +109,7 @@ class CombatAccessors {
 	 * @returns The current hp.
 	 */
 	static hpOf(combat: Combat, combatantId: string): number {
-		const combatant = DuelmonCombat.fromCombat(combat).combatant(combatantId);
-
-		if (!combatant) {
-			throw new Error(`Missing combatant "${combatantId}"`);
-		}
-
-		return combatant.hp;
+		return this.combatant(combat, combatantId).hp;
 	}
 
 	/**
