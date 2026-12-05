@@ -36,6 +36,12 @@ interface DuelmonCombatHistoryActionPrimitives {
 	 */
 	readonly effectiveness?: number;
 	/**
+	 * Whether the action missed its accuracy check.
+	 *
+	 * Present only when the action missed; a hit leaves it absent.
+	 */
+	readonly missed?: boolean;
+	/**
 	 * Resolved Move identifier.
 	 */
 	readonly moveId: string;
@@ -307,14 +313,20 @@ class DuelmonCombatHistoryEntry {
 	/**
 	 * Builds the readable explanation of the damage and effectiveness.
 	 *
-	 * The line uses only the recorded action values: damage is the real result
-	 * of the resolution and effectiveness is its type multiplier. A miss leaves
-	 * both absent, so it adds no outcome line.
+	 * The line uses only the recorded action values: a miss reports that the
+	 * Move failed, damage is the real result of the resolution, and effectiveness
+	 * is its type multiplier. A miss leaves both damage and effectiveness absent,
+	 * so it never shows damage, effectiveness, or immunity.
 	 *
-	 * @param action - Recorded action with its optional damage and effectiveness.
+	 * @param action - Recorded action with its optional miss, damage, and
+	 * effectiveness.
 	 * @returns The outcome line, or `undefined` when the action dealt no damage.
 	 */
 	private static actionOutcomeLine(action: DuelmonCombatHistoryActionPrimitives): string | undefined {
+		if (action.missed === true) {
+			return 'It missed.';
+		}
+
 		if (action.damage === undefined || action.effectiveness === undefined) {
 			return undefined;
 		}
@@ -373,6 +385,16 @@ class DuelmonCombatHistoryEntry {
 		) {
 			throw new InvalidArgumentError(
 				'Action damage and effectiveness are present together only when the action dealt damage',
+				'DuelmonCombatHistoryEntry'
+			);
+		}
+
+		if (
+			primitives.action?.missed === true &&
+			(primitives.action.damage !== undefined || primitives.action.effectiveness !== undefined)
+		) {
+			throw new InvalidArgumentError(
+				'A missed action cannot carry damage or effectiveness',
 				'DuelmonCombatHistoryEntry'
 			);
 		}

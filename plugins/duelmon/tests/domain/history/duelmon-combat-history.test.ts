@@ -227,6 +227,20 @@ describe('DuelmonCombatHistory', () => {
 		}
 	});
 
+	it('records and explains a missed action without damage or a faint', () => {
+		const recorded = HistoryBuilder.history().recordTurn(HistoryBuilder.missedKnockoutTurn());
+		const action = recorded.entries()[1];
+
+		expect(recorded.entries().map(entry => entry.kind)).toEqual(['start', 'action']);
+		expect(action?.action).toMatchObject({ missed: true, moveId: 'gamble' });
+		expect(action?.action?.damage).toBeUndefined();
+		expect(action?.action?.effectiveness).toBeUndefined();
+		expect(action?.text).toContain('It missed.');
+		expect(action?.text).not.toContain('It dealt');
+		expect(action?.text).not.toContain('no effect');
+		expect(recorded.entries().some(entry => entry.kind === 'faint')).toBe(false);
+	});
+
 	it('does not duplicate a faint the history already contains', () => {
 		const result = HistoryBuilder.knockoutTurn();
 		const [start] = HistoryBuilder.history().entries();

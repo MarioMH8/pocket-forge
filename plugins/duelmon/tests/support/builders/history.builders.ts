@@ -247,6 +247,7 @@ class HistoryBuilder {
 			DuelmonCombatTurnAction.create({
 				actorId: PLAYER,
 				combat,
+				missed: true,
 				moveId: 'gamble',
 				order: 0,
 				priority: 0,
