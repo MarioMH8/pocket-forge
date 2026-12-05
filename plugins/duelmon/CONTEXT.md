@@ -80,11 +80,11 @@ The implemented subset of the original damage formula: base damage, STAB, one tr
 _Avoid_: Full battle engine, combat simulator
 
 **Use Move Mechanics**:
-The generation-specific seam behind the damaging branch of the Use Move Action. It reads battle stats, owns the damage random factor, and calculates damage; accuracy and status draws live in Gen 1 Accuracy and Gen 1 Status Mechanics.
+The generation-specific seam behind the damaging branch of the Use Move Action. It reads battle stats, owns the base accuracy draw and the damage random factor, and calculates damage; status draws live in Gen 1 Status Mechanics.
 _Avoid_: Damage utility, formula helper
 
 **Gen 1 Accuracy**:
-The generation-specific accuracy check shared by damaging and Status Moves. It owns the accuracy and evasion stage calculation and the accuracy draw.
+The Phase 2 base-accuracy rule: a Move that is not always-hitting draws once against its catalog accuracy with the combat RandomPocket, while an always-hitting Move skips the draw. It advances and preserves the combat random state and does not apply accuracy or evasion stages, which arrive with Phase 3.
 _Avoid_: Hit helper, accuracy utility
 
 **Gen 1 Status Mechanics**:
