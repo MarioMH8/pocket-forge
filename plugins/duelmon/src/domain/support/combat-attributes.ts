@@ -1,11 +1,17 @@
-import type { AttributeDefinition, AttributeValue, AttributeValues } from '@pocket-forge/attribute/domain';
+import type {
+	AttributeDefinition,
+	AttributeRecord,
+	AttributeValue,
+	AttributeValues,
+} from '@pocket-forge/attribute/domain';
 import type { CombatPrimitives } from '@pocket-forge/combat/domain';
 
+import type { DuelmonMovePpEntry } from '../combat/duelmon-move-pp';
 import { DuelmonMovePp } from '../combat/duelmon-move-pp';
 import type { ResolvedDuelmonTarget } from './duelmon-target';
 
 /**
- * Numeric attribute writes shared by Duelmon actions.
+ * Numeric attribute writes and Move PP spends shared by Duelmon actions.
  */
 class DuelmonCombatAttributes {
 	/**
@@ -94,7 +100,7 @@ class DuelmonCombatAttributes {
 			return attributes;
 		}
 
-		const entries = rawMovePp as unknown as readonly { current: number; max: number; moveId: string }[];
+		const entries = rawMovePp as unknown as readonly DuelmonMovePpEntry[];
 		const entry = entries.find(candidate => candidate.moveId === moveId);
 
 		if (!entry || !Number.isSafeInteger(entry.current) || entry.current <= 0) {
@@ -105,7 +111,7 @@ class DuelmonCombatAttributes {
 			...attributes,
 			[DuelmonMovePp.KEY]: entries.map(candidate =>
 				candidate.moveId === moveId ? { ...candidate, current: candidate.current - 1 } : candidate
-			),
+			) as unknown as AttributeRecord[],
 		};
 	}
 
