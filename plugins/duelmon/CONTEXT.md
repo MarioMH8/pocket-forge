@@ -95,6 +95,10 @@ _Avoid_: Status utility, status resolver
 The per-combatant `movePp` battle attribute: one record per known Move with its identifier, current uses, and maximum uses. The catalog's `pp` remains the maximum.
 _Avoid_: Mana, energy
 
+**Move Availability**:
+The rule that a Move can be declared only while its Move PP record has uses left. It reads the current uses of the battle state instead of the catalog maximum, treats a combat without Move PP as available, and applies the same way to the selectable Move list and the turn declaration. A Move with no uses left is reported with `no uses left` and never replaced by a default Move; a combatant with no available Move has no resource fallback in Phase 2.
+_Avoid_: Move permission, cooldown
+
 **Status Condition**:
 A primary battle status: burn, freeze, paralysis, poison, sleep, or toxic. A combatant has at most one, carried by the `status` attribute plus its counters.
 _Avoid_: Ailment, debuff
