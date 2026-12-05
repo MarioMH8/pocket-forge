@@ -21,6 +21,8 @@ export { DuelmonCombat } from './combat/duelmon-combat';
 export type { DuelmonCombatantAttributes } from './combat/duelmon-combatant';
 export { DuelmonCombatant } from './combat/duelmon-combatant';
 export { DuelmonCombatantGroup } from './combat/duelmon-combatant-group';
+export type { DuelmonMovePpEntry } from './combat/duelmon-move-pp';
+export { DuelmonMovePp } from './combat/duelmon-move-pp';
 export { DuelmonCombatPlugin } from './duelmon-combat.plugin';
 export type {
 	AttributeModificationFailedEvent,
