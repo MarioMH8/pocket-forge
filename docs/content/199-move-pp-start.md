@@ -22,13 +22,13 @@ items, berries, or resource Moves.
 - **One record per known Move, in loadout order.** `DuelmonMovePp.fromMoves`
   maps the catalog Moves to records, so a combatant cannot start with a missing,
   duplicated, or invented Move entry.
-- **The catalog `pp` is the only maximum.** The start never accepts a caller
-  maximum on the content path. The primitives path validates that the records
-  are structurally valid and semantically match the known Moves, but the
-  catalog value itself is not available there.
-- **The start accepts its own state.** `combatantDefinitions` appends the
-  `movePp` definition when the injected definitions omit it, so a caller that
-  only supplies the Gen 1 stat definitions can still hydrate a started combat.
+- **The primitives path checks the maximum too.** The embedded `creature.moves`
+  snapshot carries the catalog `pp`, so the start rejects a `movePp` maximum that
+  disagrees with it.
+- **The caller supplies the attribute catalog.** The start no longer appends the
+  `movePp` definition itself: the composition edge injects it together with the
+  Gen 1 stat definitions, so an out-of-date catalog fails instead of being
+  silently widened.
 - **Coverage errors are structured.** A missing, unknown, repeated, fractional,
   or over-maximum entry becomes `invalid-move-pp` with the
   `groups.<n>.combatants.<n>.attributes.movePp` path. A malformed attribute shape
@@ -47,10 +47,12 @@ The tests cover:
 
 1. the content start writes one record per known Move with the catalog maximum;
 2. the record order matches the loadout and each Move appears once;
-3. the start accepts its own primitives and rejects a missing `movePp`;
-4. missing and unknown Move entries are rejected;
-5. repeated, over-maximum, and fractional entries are rejected;
-6. the existing loadout, content, turn-order, and combat-start suites still pass
+3. a duplicated loadout is still rejected through `Either`, never thrown;
+4. the start accepts its own primitives and rejects a missing `movePp`;
+5. missing and unknown Move entries are rejected;
+6. repeated, over-maximum, fractional, and catalog-mismatched maximums are
+   rejected;
+7. the existing loadout, content, turn-order, and combat-start suites still pass
    with the new product state.
 
 ## Results
@@ -59,18 +61,18 @@ Executed on 2026-12-05:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/domain/start plugins/duelmon/tests/integration/combat-start.test.ts --conditions=development` | 72 pass, 0 fail, 335 expect() calls |
-| `bun run test` | 705 pass, 0 fail, 3449 expect() calls, 68 files |
+| `bun test plugins/duelmon/tests/domain/start plugins/duelmon/tests/integration/combat-start.test.ts --conditions=development` | 74 pass, 0 fail, 338 expect() calls |
+| `bun run test` | 707 pass, 0 fail, 3452 expect() calls, 68 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
 | Acceptance criterion | Test or evidence | Result |
 | --- | --- | --- |
 | Every known Move starts with current and maximum uses | `initializes the Move PP from the catalog maximum` | pass |
-| The values match the catalog | Same test compares against `DuelmonMove.pp` | pass |
+| The values match the catalog | Same test compares against `DuelmonMove.pp`; the primitives path rejects a mismatched maximum | pass |
 | The initial state is valid and serializable | The start builder round trip; `Combat.toPrimitives()` in the content test | pass |
-| No Move is lost or duplicated | `keeps one Move PP record per known Move without duplicates` | pass |
-| The start rejects invalid content | Missing, unknown, repeated, over-maximum, and fractional tests | pass |
+| No Move is lost or duplicated | `keeps one Move PP record per known Move without duplicates`; `rejects a duplicated loadout without throwing` | pass |
+| The start rejects invalid content | Missing, unknown, repeated, over-maximum, fractional, and catalog-mismatched tests | pass |
 
 ## Acceptance criteria
 

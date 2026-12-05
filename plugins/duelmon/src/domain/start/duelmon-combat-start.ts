@@ -153,22 +153,6 @@ class DuelmonCombatStart {
 	}
 
 	/**
-	 * Appends the Move PP definition when the caller omitted it.
-	 *
-	 * The start contract always produces `movePp`, so it must accept its own
-	 * state even when the injected definitions only describe the generation
-	 * battle stats.
-	 *
-	 * @param definitions - Definitions supplied by the composition edge.
-	 * @returns The combatant definitions that govern the initial state.
-	 */
-	private static combatantDefinitions(definitions: DuelmonCombatStartDefinitions): readonly AttributeDefinition[] {
-		return definitions.combatant.some(definition => definition.key === DuelmonMovePp.KEY)
-			? definitions.combatant
-			: [...definitions.combatant, DuelmonMovePp.DEFINITION];
-	}
-
-	/**
 	 * Narrows an unknown value to a non-empty string.
 	 *
 	 * @param value - Candidate value.
@@ -248,8 +232,11 @@ class DuelmonCombatStart {
 		}
 
 		const baseStats = DuelmonSpecies.fromSpecies(species).baseStats();
-		const movePp: readonly DuelmonMovePpEntry[] =
-			moveViews.length === 0 ? [] : DuelmonMovePp.fromMoves(moveViews).toPrimitives();
+		const isUniqueMoveIds = new Set(moveViews.map(move => move.id)).size === moveViews.length;
+		const canInitializeMovePp = moveViews.length > 0 && isUniqueMoveIds;
+		const movePp: readonly DuelmonMovePpEntry[] = canInitializeMovePp
+			? DuelmonMovePp.fromMoves(moveViews).toPrimitives()
+			: [];
 
 		return {
 			attributes: {
@@ -513,7 +500,7 @@ class DuelmonCombatStart {
 
 		this.validateAttributes(
 			combatant['attributes'] as AttributeValues,
-			this.combatantDefinitions(definitions),
+			definitions.combatant,
 			`${path}.attributes`,
 			errors
 		);
@@ -755,10 +742,19 @@ class DuelmonCombatStart {
 		}
 
 		const knownMoveIds = new Set<string>();
+		const catalogPp = new Map<string, number>();
 
 		for (const rawMove of rawMoves) {
-			if (DuelmonRecord.isRecord(rawMove) && this.isNonEmptyString(rawMove['id'])) {
-				knownMoveIds.add(rawMove['id']);
+			if (!DuelmonRecord.isRecord(rawMove) || !this.isNonEmptyString(rawMove['id'])) {
+				continue;
+			}
+
+			knownMoveIds.add(rawMove['id']);
+
+			const moveAttributes = rawMove['attributes'];
+
+			if (DuelmonRecord.isRecord(moveAttributes) && typeof moveAttributes['pp'] === 'number') {
+				catalogPp.set(rawMove['id'], moveAttributes['pp']);
 			}
 		}
 
@@ -782,6 +778,20 @@ class DuelmonCombatStart {
 					new DuelmonCombatStartError(
 						'invalid-move-pp',
 						`Move PP entry references unknown Move "${entry.moveId}"`,
+						movePpPath
+					)
+				);
+
+				continue;
+			}
+
+			const expectedMax = catalogPp.get(entry.moveId);
+
+			if (expectedMax !== undefined && entry.max !== expectedMax) {
+				errors.push(
+					new DuelmonCombatStartError(
+						'invalid-move-pp',
+						`Move PP maximum ${String(entry.max)} does not match the catalog maximum ${String(expectedMax)} for Move "${entry.moveId}"`,
 						movePpPath
 					)
 				);

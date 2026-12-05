@@ -109,7 +109,6 @@ describe('Phase 1 combat start product scenarios', () => {
 				COMBATANT_ATTRIBUTE_KEYS
 			);
 			expect('status' in combatantView.attributes).toBe(false);
-			expect('movePp' in combatantView.attributes).toBe(false);
 
 			for (const move of combatantView.moves()) {
 				expect(move.isStatus).toBe(false);

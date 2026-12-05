@@ -3,7 +3,7 @@ import type { CombatantPrimitives, CombatPrimitives } from '@pocket-forge/combat
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import type { DuelmonCombatStartDefinitions, DuelmonCombatStartRequest } from '@pocket-forge/duelmon/domain';
-import { DuelmonMove, Gen1BattleStats } from '@pocket-forge/duelmon/domain';
+import { DuelmonMove, DuelmonMovePp, Gen1BattleStats } from '@pocket-forge/duelmon/domain';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
 import { RandomPocketMother } from '@pocket-forge/rng/mother/domain';
 
@@ -43,7 +43,7 @@ export default class DuelmonCombatStartBuilder {
 	 * Definitions that govern the initial combat state.
 	 */
 	static readonly DEFINITIONS: DuelmonCombatStartDefinitions = {
-		combatant: [...Gen1BattleStats.DEFINITIONS],
+		combatant: [...Gen1BattleStats.DEFINITIONS, DuelmonMovePp.DEFINITION],
 		group: [...Gen1BattleStats.GROUP_DEFINITIONS],
 	};
 
@@ -112,17 +112,17 @@ export default class DuelmonCombatStartBuilder {
 	 * @returns One record per Move with its catalog maximum.
 	 */
 	static movePp(moveIds: readonly string[]): AttributeRecord[] {
-		return moveIds.map(moveId => {
+		const moves = moveIds.map(moveId => {
 			const move = this.catalog().findMove(moveId);
 
 			if (!move) {
 				throw new Error(`Missing catalog move "${moveId}"`);
 			}
 
-			const pp = DuelmonMove.fromMove(move).pp;
-
-			return { current: pp, max: pp, moveId };
+			return DuelmonMove.fromMove(move);
 		});
+
+		return [...DuelmonMovePp.fromMoves(moves).toPrimitives()] as unknown as AttributeRecord[];
 	}
 
 	/**

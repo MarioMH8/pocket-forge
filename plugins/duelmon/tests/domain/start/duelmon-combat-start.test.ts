@@ -230,6 +230,18 @@ describe('DuelmonCombatStart.create', () => {
 		});
 	});
 
+	it('rejects a Move PP maximum that disagrees with the catalog snapshot', () => {
+		const primitives = CombatStartBuilder.validPrimitives();
+		const records = CombatStartBuilder.movePp(primitives);
+
+		records[0] = { ...records[0], max: 60 };
+
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(primitives)), {
+			path: 'groups.0.combatants.0.attributes.movePp',
+			reason: 'invalid-move-pp',
+		});
+	});
+
 	it('rejects current hp outside its valid range', () => {
 		const primitives = CombatStartBuilder.validPrimitives();
 		const combatantAttributes = CombatStartBuilder.attributes(primitives);

@@ -106,6 +106,17 @@ describe('DuelmonCombatStart.fromContent', () => {
 		expect(primitives.randomPocket).toEqual({ seed: 7, state: 7 });
 	});
 
+	it('rejects a duplicated loadout without throwing', () => {
+		const request = CombatStartContentBuilder.valid();
+
+		CombatStartContentBuilder.combatant(request, 0).moveIds = ['tackle', 'tackle'];
+
+		expect(() => CombatStartContentBuilder.start(request)).not.toThrow();
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)), {
+			reason: 'invalid-moves',
+		});
+	});
+
 	it('rejects unknown species', () => {
 		const request = CombatStartContentBuilder.valid();
 
