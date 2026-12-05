@@ -3,7 +3,7 @@ import type { CombatantPrimitives, CombatPrimitives } from '@pocket-forge/combat
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import type { DuelmonCombatStartDefinitions, DuelmonCombatStartRequest } from '@pocket-forge/duelmon/domain';
-import { DuelmonMove, DuelmonMovePp, Gen1BattleStats } from '@pocket-forge/duelmon/domain';
+import { DuelmonCombatStart, DuelmonMove, DuelmonMovePp } from '@pocket-forge/duelmon/domain';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
 import { RandomPocketMother } from '@pocket-forge/rng/mother/domain';
 
@@ -42,10 +42,7 @@ export default class DuelmonCombatStartBuilder {
 	/**
 	 * Definitions that govern the initial combat state.
 	 */
-	static readonly DEFINITIONS: DuelmonCombatStartDefinitions = {
-		combatant: [...Gen1BattleStats.DEFINITIONS, DuelmonMovePp.DEFINITION],
-		group: [...Gen1BattleStats.GROUP_DEFINITIONS],
-	};
+	static readonly DEFINITIONS: DuelmonCombatStartDefinitions = DuelmonCombatStart.DEFINITIONS;
 
 	private static catalogCache: DuelmonCatalog | undefined;
 

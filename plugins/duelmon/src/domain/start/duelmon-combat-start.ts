@@ -59,6 +59,19 @@ const TYPES = 'types';
  */
 class DuelmonCombatStart {
 	/**
+	 * Definitions that govern the initial combat state.
+	 *
+	 * The bundle is the composition edge's default: the Gen 1 battle stats, the
+	 * group active subset, and the required `movePp` attribute. A host that wired
+	 * the previous stats-only bundle must use this one or inject the PP definition
+	 * itself.
+	 */
+	static readonly DEFINITIONS: DuelmonCombatStartDefinitions = {
+		combatant: [...Gen1BattleStats.DEFINITIONS, DuelmonMovePp.DEFINITION],
+		group: [...Gen1BattleStats.GROUP_DEFINITIONS],
+	};
+
+	/**
 	 * Level assigned to every combatant in Phase 1.
 	 *
 	 * It is not a combat-level value: it is written to
@@ -74,7 +87,7 @@ class DuelmonCombatStart {
 	 * @returns The initial combat, or every validation failure.
 	 * @example
 	 * ```ts
-	 * const result = DuelmonCombatStart.create(primitives, DuelmonCombatStartBuilder.DEFINITIONS);
+	 * const result = DuelmonCombatStart.create(primitives, DuelmonCombatStart.DEFINITIONS);
 	 * ```
 	 */
 	static create(
@@ -233,7 +246,7 @@ class DuelmonCombatStart {
 
 		const baseStats = DuelmonSpecies.fromSpecies(species).baseStats();
 		const isUniqueMoveIds = new Set(moveViews.map(move => move.id)).size === moveViews.length;
-		const canInitializeMovePp = moveViews.length > 0 && isUniqueMoveIds;
+		const canInitializeMovePp = moveViews.length > 0 && moveViews.length <= 4 && isUniqueMoveIds;
 		const movePp: readonly DuelmonMovePpEntry[] = canInitializeMovePp
 			? DuelmonMovePp.fromMoves(moveViews).toPrimitives()
 			: [];

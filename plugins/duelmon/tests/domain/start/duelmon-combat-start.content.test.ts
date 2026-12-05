@@ -117,6 +117,23 @@ describe('DuelmonCombatStart.fromContent', () => {
 		});
 	});
 
+	it('rejects a loadout above four Moves without throwing', () => {
+		const request = CombatStartContentBuilder.valid();
+
+		CombatStartContentBuilder.combatant(request, 0).moveIds = [
+			'tackle',
+			'ember-burst',
+			'ember-spark',
+			'aqua-burst',
+			'quick-jab',
+		];
+
+		expect(() => CombatStartContentBuilder.start(request)).not.toThrow();
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartContentBuilder.start(request)), {
+			reason: 'invalid-moves',
+		});
+	});
+
 	it('rejects unknown species', () => {
 		const request = CombatStartContentBuilder.valid();
 
