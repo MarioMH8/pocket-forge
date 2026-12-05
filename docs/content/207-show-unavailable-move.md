@@ -59,7 +59,7 @@ Executed on 2026-12-06:
 | Command | Result |
 | --- | --- |
 | `bun test plugins/duelmon/tests/domain/report/duelmon-combat-report.test.ts plugins/duelmon/tests/domain/history/duelmon-combat-history-entry.test.ts --conditions=development` | 66 pass, 0 fail, 166 expect() calls |
-| `bun run test` | 749 pass, 0 fail, 3546 expect() calls, 70 files |
+| `bun run test` | 750 pass, 0 fail, 3549 expect() calls, 70 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
