@@ -284,7 +284,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 		const combat = HistoryEntryBuilder.combatAfterHit();
 		const actions = [
 			ACTION,
-			{ ...ACTION, missed: true },
+			{ ...ACTION, missed: true as const },
 			ACTION_WITH_DAMAGE,
 			{ ...ACTION, damage: 0, effectiveness: 0 },
 			{ ...ACTION, damage: 20, effectiveness: 0.5 },

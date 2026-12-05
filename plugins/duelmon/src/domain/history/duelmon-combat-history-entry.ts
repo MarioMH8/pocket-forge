@@ -40,7 +40,7 @@ interface DuelmonCombatHistoryActionPrimitives {
 	 *
 	 * Present only when the action missed; a hit leaves it absent.
 	 */
-	readonly missed?: boolean;
+	readonly missed?: true;
 	/**
 	 * Resolved Move identifier.
 	 */
@@ -351,11 +351,14 @@ class DuelmonCombatHistoryEntry {
 	 *
 	 * The action, faint, and result payloads are present exactly when the entry
 	 * kind matches them, and a start entry keeps all of them absent. Damage and
-	 * effectiveness are present together only when the action dealt damage.
+	 * effectiveness are present together only when the action dealt damage. A
+	 * missed action carries neither, so the miss and damage payloads cannot
+	 * contradict each other.
 	 *
 	 * @param primitives - Entry primitives to check.
-	 * @throws {InvalidArgumentError} When a payload does not match the entry kind
-	 * or the action damage/effectiveness pair is incomplete.
+	 * @throws {InvalidArgumentError} When a payload does not match the entry kind,
+	 * the action damage/effectiveness pair is incomplete, or a missed action
+	 * carries damage or effectiveness.
 	 */
 	private static assertInvariants(primitives: DuelmonCombatHistoryEntryPrimitives): void {
 		if ((primitives.kind === 'action') !== (primitives.action !== undefined)) {
