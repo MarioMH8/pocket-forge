@@ -1,32 +1,12 @@
-import type { AttributeRecord } from '@pocket-forge/attribute/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonCombat, DuelmonCombatReport, DuelmonCombatStart } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
+import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders';
 import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 
-const reportWithPlayerUses = (current: number): string => {
-	const primitives = structuredClone(DuelmonCombatStartBuilder.primitives());
-	const player = primitives.groups
-		.flatMap(groupEntry => groupEntry.combatants)
-		.find(combatantEntry => combatantEntry.id === 'player-emberling');
-	const movePp = player?.attributes['movePp'];
-
-	if (!Array.isArray(movePp)) {
-		throw new TypeError('The start combatant is missing its Move PP');
-	}
-
-	const records = movePp as AttributeRecord[];
-	const [first] = records;
-
-	if (!first) {
-		throw new Error('The start combatant has no Move PP records');
-	}
-
-	records[0] = { ...first, current };
-
-	return DuelmonCombatReport.fromCombat(CombatEntity.fromPrimitives(primitives)).toString();
-};
+const PLAYER = 'player-emberling';
+const PLAYER_MOVE = 'ember-burst';
 
 const EXPECTED_LINES = [
 	'Combat "combat-1"',
@@ -72,11 +52,26 @@ describe('DuelmonCombatReport', () => {
 	});
 
 	it('renders the current PP when it is below the maximum', () => {
-		expect(reportWithPlayerUses(24)).toContain('ember-burst (Fire / Special / 40 power, PP 24/25)');
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatStartBuilder.combat(),
+			PLAYER,
+			PLAYER_MOVE,
+			24
+		);
+
+		expect(DuelmonCombatReport.fromCombat(combat).toString()).toContain(
+			'ember-burst (Fire / Special / 40 power, PP 24/25)'
+		);
 	});
 
 	it('marks a Move with no uses left as unavailable', () => {
-		const text = reportWithPlayerUses(0);
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatStartBuilder.combat(),
+			PLAYER,
+			PLAYER_MOVE,
+			0
+		);
+		const text = DuelmonCombatReport.fromCombat(combat).toString();
 
 		expect(text).toContain('ember-burst (Fire / Special / 40 power, PP 0/25, no uses left)');
 		expect(text).toContain('tackle (Normal / Physical / 35 power, PP 35/35)');
