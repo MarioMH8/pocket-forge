@@ -399,15 +399,16 @@ another:
 
 Status moves are rejected by category. Physical and Special moves are accepted
 even when their power is 0 by the generic action; a Phase 2 combat only starts
-and resolves the six moves in the Phase 2 content set, with a single opponent
+and resolves the seven moves in the Phase 2 content set, with a single opponent
 target.
 
-Phase 2 move support is an explicit allowlist: Tackle, Ember Burst, Aqua Burst,
-Leaf Lash, Shade, and Quick Jab. A Move outside that set is rejected with
-`unsupported-move` at the start and at the turn boundary, so fixed damage,
+Phase 2 move support is an explicit allowlist: Tackle, Ember Burst, Ember Spark,
+Aqua Burst, Leaf Lash, Shade, and Quick Jab. A Move outside that set is rejected
+with `unsupported-move` at the start and at the turn boundary, so fixed damage,
 locked turns, unique effects, multi-target selectors, and uncaptured behavior
 are never simulated as an ordinary single-target hit. Quick Jab is the
-positive-priority Move in the set; the other five use priority `0`.
+positive-priority Move in the set; the other six use priority `0`. Ember Spark
+has accuracy 90 and can miss; the rest always hit.
 
 ## Generation seam
 
@@ -446,7 +447,7 @@ This slice covers a single damaging hit per action. It does not implement:
 - Status conditions, volatile statuses, or stat stages.
 - Critical hits and their ratio.
 - Secondary effects, drain, recoil, or multi-hit moves.
-- Only the six Phase 2 content moves are accepted. Moves outside that set,
+- Only the seven Phase 2 content moves are accepted. Moves outside that set,
   including fixed-damage, OHKO, locked-turn, unique-effect, multi-target, and
   unsupported-target Moves, are rejected with `unsupported-move` at the start
   and at the turn boundary; they are never approximated with the normal formula.

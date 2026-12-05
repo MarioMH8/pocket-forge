@@ -9,11 +9,12 @@ const UNSUPPORTED_FLAGS = ['charge', 'mustrecharge', 'noreturn', 'recharge'] as 
  * Phase 2 move-support policy.
  *
  * Phase 2 only starts combats with a selected content set: damaging moves that
- * always hit, target a single opponent, and carry no primary status, stat-stage
- * change, secondary effect, or unsupported flag. Priority itself is allowed, so
- * a positive-priority Move can join the set; stat stages and paralysis remain
- * outside the current slice. The semantic Move view hides the attribute keys, so
- * the policy reads domain predicates instead of raw attributes.
+ * target a single opponent and carry no primary status, stat-stage change,
+ * secondary effect, or unsupported flag. A Move may have accuracy below 100 and
+ * miss; accuracy and evasion stages remain outside Phase 2. Priority itself is
+ * allowed, so a positive-priority Move can join the set. The semantic Move view
+ * hides the attribute keys, so the policy reads domain predicates instead of raw
+ * attributes.
  */
 class Phase2MoveConstraints {
 	/**
@@ -27,6 +28,7 @@ class Phase2MoveConstraints {
 	static readonly SUPPORTED_MOVE_IDS: readonly string[] = Object.freeze([
 		'aqua-burst',
 		'ember-burst',
+		'ember-spark',
 		'leaf-lash',
 		'quick-jab',
 		'shade',
@@ -51,10 +53,6 @@ class Phase2MoveConstraints {
 
 		if (move.power < 1) {
 			return `Move "${move.id}" has no base power, which is outside Phase 2`;
-		}
-
-		if (move.accuracy < 100) {
-			return `Move "${move.id}" can miss, which is outside Phase 2`;
 		}
 
 		if (move.hasPrimaryStatus) {
