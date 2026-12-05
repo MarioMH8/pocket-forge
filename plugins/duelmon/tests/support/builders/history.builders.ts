@@ -240,13 +240,14 @@ class HistoryBuilder {
 	 *
 	 * @returns The turn result.
 	 */
-	static missedKnockoutTurn(): DuelmonCombatTurnResult {
+	static missedTurn(): DuelmonCombatTurnResult {
 		const combat = this.combatWithHp(99, 0);
 
 		return DuelmonCombatTurnResult.create(CombatResolution.create(combat, []), [
 			DuelmonCombatTurnAction.create({
 				actorId: PLAYER,
 				combat,
+				missed: true,
 				moveId: 'gamble',
 				order: 0,
 				priority: 0,

@@ -9,7 +9,7 @@ import {
 import type { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 
 import { DuelmonCombat } from '../combat/duelmon-combat';
-import type { MoveUsedEvent } from '../event';
+import type { MoveMissedEvent, MoveUsedEvent } from '../event';
 import { DUELMON_COMBAT_EVENT_TYPES } from '../event';
 import { DuelmonCombatTurnAction } from './duelmon-combat-turn-action';
 import { DuelmonCombatTurnResult } from './duelmon-combat-turn-result';
@@ -76,6 +76,16 @@ class DuelmonCombatTurn {
 	}
 
 	/**
+	 * Narrows a Combat event to the `move-missed` event of a Duelmon action.
+	 *
+	 * @param event - Event produced by one action.
+	 * @returns Whether the event is the `move-missed` event.
+	 */
+	private static isMoveMissedEvent(event: CombatEvent): event is MoveMissedEvent {
+		return event.type === DUELMON_COMBAT_EVENT_TYPES.moveMissed;
+	}
+
+	/**
 	 * Narrows a Combat event to the `move-used` event of a Duelmon action.
 	 *
 	 * @param event - Event produced by one action.
@@ -105,6 +115,16 @@ class DuelmonCombatTurn {
 		}
 
 		return false;
+	}
+
+	/**
+	 * Reads the real miss event of one action.
+	 *
+	 * @param events - Events produced by one action.
+	 * @returns The `move-missed` event, or `undefined` for a hit.
+	 */
+	private static moveMissed(events: readonly CombatEvent[]): MoveMissedEvent | undefined {
+		return events.find(event => this.isMoveMissedEvent(event));
 	}
 
 	/**
@@ -213,6 +233,7 @@ class DuelmonCombatTurn {
 			}
 
 			const resolved = resolution.getRight();
+			const moveMissed = DuelmonCombatTurn.moveMissed(resolved.events);
 			const moveUsed = DuelmonCombatTurn.moveUsed(resolved.events);
 
 			current = resolved.combat;
@@ -224,6 +245,7 @@ class DuelmonCombatTurn {
 					...(moveUsed?.payload.effectiveness !== undefined && {
 						effectiveness: moveUsed.payload.effectiveness,
 					}),
+					...(moveMissed !== undefined && { missed: true }),
 					moveId: declaration.moveId,
 					order: actions.length,
 					priority: orderedDeclaration.priority,

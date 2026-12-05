@@ -351,6 +351,7 @@ describe('DuelmonCombatTurn', () => {
 
 		expect(first?.damage).toBeUndefined();
 		expect(first?.effectiveness).toBeUndefined();
+		expect(first?.missed).toBe(true);
 		expect(resolution.events[0]?.type).toBe('move-missed');
 	});
 
