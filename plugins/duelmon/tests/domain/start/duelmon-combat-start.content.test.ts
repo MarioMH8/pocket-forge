@@ -276,3 +276,43 @@ describe('Phase 1 minimum content set', () => {
 		}
 	});
 });
+
+describe('Phase 2 accuracy content', () => {
+	const MISSABLE_MOVE = 'ember-spark';
+	const ALWAYS_HITS_MOVE = 'ember-burst';
+
+	it('includes a compatible move that can miss and an always-hitting move', () => {
+		const missable = CombatStartContentBuilder.moveView(MISSABLE_MOVE);
+		const alwaysHits = CombatStartContentBuilder.moveView(ALWAYS_HITS_MOVE);
+
+		expect(missable.accuracy).toBeLessThan(100);
+		expect(missable.alwaysHits).toBe(false);
+		expect(missable.isDamaging).toBe(true);
+		expect(missable.hasPrimaryStatus).toBe(false);
+		expect(missable.hasVolatileStatus).toBe(false);
+		expect(missable.hasSecondaryEffect).toBe(false);
+		expect(missable.changesStages).toBe(false);
+		expect(Phase2MoveConstraints.unsupportedReason(missable)).toBeUndefined();
+
+		expect(alwaysHits.accuracy).toBe(100);
+		expect(alwaysHits.alwaysHits).toBe(true);
+		expect(Phase2MoveConstraints.unsupportedReason(alwaysHits)).toBeUndefined();
+	});
+
+	it('starts a combat with the missable move in a loadout', () => {
+		const request = CombatStartContentBuilder.valid();
+
+		CombatStartContentBuilder.combatant(request, 0).moveIds = [MISSABLE_MOVE, ALWAYS_HITS_MOVE];
+
+		const result = CombatStartContentBuilder.start(request);
+
+		expect(result.isRight()).toBe(true);
+
+		const moves = result
+			.getRight()
+			.toPrimitives()
+			.groups[0]?.combatants[0]?.creature.moves.map(move => move.id);
+
+		expect(moves).toEqual([MISSABLE_MOVE, ALWAYS_HITS_MOVE]);
+	});
+});
