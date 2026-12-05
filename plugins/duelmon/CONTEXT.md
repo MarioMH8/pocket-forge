@@ -124,11 +124,11 @@ The order the Phase 2 turn applies to the combatants that declare an action: hig
 _Avoid_: Initiative, fixed tie-break, Phase 1 speed order
 
 **Duelmon Turn Declaration**:
-The parsed input of one declared turn action: one actor, one Move, and one target. Phase 1 declarations use the `combatant` target scope; validation restricts it to an active combatant of the only opposing group. Validation lives in `DuelmonTurnDeclaration` and runs at the plugin boundary for `useMove` bindings. A declaration is input, not state; it is never stored in `Combat` and has no pending or confirmed variant.
+The parsed input of one declared turn action: one actor, one Move, and one target. Phase 1 declarations use the `combatant` target scope; validation restricts it to an active combatant of the only opposing group, requires the Move to have uses left, and rejects before any action, randomness, or state change. Validation lives in `DuelmonTurnDeclaration` and runs at the plugin boundary for `useMove` bindings. A declaration is input, not state; it is never stored in `Combat` and has no pending or confirmed variant.
 _Avoid_: Pending action, selected move state, action queue item
 
 **Duelmon Turn Declarations**:
-The two validated declarations of one Phase 1 turn, one per combat group. The set parses each raw declaration through the single-declaration contract, applies the Phase 1 Move Support policy at the turn boundary, requires a strict one-versus-one combat, rejects missing, extra, or duplicated declarations, and exposes the result in combat order without resolving anything. Speed ordering and resolution belong to the Duelmon Combat Turn service.
+The two validated declarations of one Phase 1 turn, one per combat group. The set parses each raw declaration through the single-declaration contract, applies the Move Availability rule and the Phase 1 Move Support policy at the turn boundary, requires a strict one-versus-one combat, rejects missing, extra, or duplicated declarations, and exposes the result in combat order without resolving anything. Speed ordering and resolution belong to the Duelmon Combat Turn service.
 _Avoid_: Action queue, pending turn state, declaration list DTO
 
 **Switch Action**:

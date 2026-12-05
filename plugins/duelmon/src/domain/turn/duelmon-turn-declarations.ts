@@ -37,9 +37,10 @@ class DuelmonTurnDeclarations {
 	 * Receives and validates the declarations of one Duelmon turn.
 	 *
 	 * Every declaration is parsed with `DuelmonCombatInput.parse` and validated
-	 * with `DuelmonTurnDeclaration.validate`. The turn boundary also applies the
-	 * Phase 2 move-support policy, so a Move the combat start would reject cannot
-	 * enter a turn either. The set-level rules require a strict one-versus-one
+	 * with `DuelmonTurnDeclaration.validate`. That validation also applies the
+	 * Move Availability rule, so a Move without uses left cannot enter a turn,
+	 * and the turn boundary applies the Phase 2 move-support policy, so a Move
+	 * the combat start would reject cannot enter a turn either. The set-level rules require a strict one-versus-one
 	 * combat and exactly one declaration per group, so a missing, extra, or
 	 * duplicated declaration is rejected before anything is resolved. Every
 	 * failure found in the pass is aggregated, and its path is prefixed with
