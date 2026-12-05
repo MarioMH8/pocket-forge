@@ -1,5 +1,4 @@
-import type { Combat } from '@pocket-forge/combat/domain';
-import { DuelmonCombat, DuelmonCombatHistory, DuelmonCombatReport } from '@pocket-forge/duelmon/domain';
+import { DuelmonCombatHistory, DuelmonCombatReport } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
 import { CombatStartBuilder } from '../support/builders/combat-start.builders';
@@ -25,82 +24,69 @@ const SPENT_MOVE = 'ember-burst';
 const OTHER_MOVE = 'tackle';
 const OPPONENT_MOVE = 'aqua-burst';
 
-const combatWithPlayerUses = (current: number, moveId = SPENT_MOVE): Combat =>
-	DuelmonCombatBuilder.withMovePpCurrent(CombatStartBuilder.started(), PLAYER, moveId, current);
-
-const combatWithAllPlayerUsesSpent = (): Combat => {
-	const first = combatWithPlayerUses(0, SPENT_MOVE);
-
-	return DuelmonCombatBuilder.withMovePpCurrent(first, PLAYER, OTHER_MOVE, 0);
-};
-
-const playerView = (combat: Combat) => {
-	const view = DuelmonCombat.fromCombat(combat).combatant(PLAYER);
-
-	if (!view) {
-		throw new Error(`Missing combatant "${PLAYER}"`);
-	}
-
-	return view;
-};
-
-const failureDetails = (result: ReturnType<typeof TurnOrderScenarioBuilder.resolve>) => {
-	if (result.isRight()) {
-		throw new Error('Expected a rejected turn');
-	}
-
-	return result.getLeft().map(error => ({ message: error.message, path: error.path, reason: error.reason }));
-};
-
 describe('Move availability product scenarios', () => {
 	it('does not let a Move with zero uses be selected', () => {
-		const view = playerView(combatWithPlayerUses(0));
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(CombatStartBuilder.started(), PLAYER, SPENT_MOVE, 0);
+		const view = CombatAccessors.combatant(combat, PLAYER);
 
 		expect(view.isMoveAvailable(SPENT_MOVE)).toBe(false);
 		expect(view.availableMoves().map(move => move.id)).toEqual([OTHER_MOVE]);
 	});
 
 	it('keeps the other Moves with uses available and listed', () => {
-		const view = playerView(combatWithPlayerUses(0));
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(CombatStartBuilder.started(), PLAYER, SPENT_MOVE, 0);
+		const view = CombatAccessors.combatant(combat, PLAYER);
 
 		expect(view.isMoveAvailable(OTHER_MOVE)).toBe(true);
 		expect(view.moves().map(move => move.id)).toEqual([SPENT_MOVE, OTHER_MOVE]);
 	});
 
 	it('rejects a declaration of the spent Move with a clear message', () => {
-		const result = TurnOrderScenarioBuilder.resolve(combatWithPlayerUses(0), SPENT_MOVE, OPPONENT_MOVE);
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(CombatStartBuilder.started(), PLAYER, SPENT_MOVE, 0);
+		const result = TurnOrderScenarioBuilder.resolve(combat, SPENT_MOVE, OPPONENT_MOVE);
 
-		expect(failureDetails(result)).toContainEqual({
-			message: 'Move "ember-burst" has no uses left',
-			path: 'declarations.0.input.moveId',
-			reason: 'rejected',
-		});
+		if (result.isRight()) {
+			throw new Error('Expected a rejected turn');
+		}
+
+		expect(CombatAccessors.failureIds(result.getLeft())).toEqual([
+			'rejected at declarations.0.input.moveId: Move "ember-burst" has no uses left',
+		]);
 	});
 
 	it('leaves the combat and the random state intact after the rejection', () => {
-		const combat = combatWithPlayerUses(0);
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(CombatStartBuilder.started(), PLAYER, SPENT_MOVE, 0);
 		const before = combat.toPrimitives();
 		const first = TurnOrderScenarioBuilder.resolve(combat, SPENT_MOVE, OPPONENT_MOVE);
 		const second = TurnOrderScenarioBuilder.resolve(combat, SPENT_MOVE, OPPONENT_MOVE);
 
+		if (first.isRight() || second.isRight()) {
+			throw new Error('Expected rejected turns');
+		}
+
 		expect(combat.toPrimitives()).toEqual(before);
-		expect(second.isLeft()).toBe(true);
-		expect(failureDetails(second)).toEqual(failureDetails(first));
+		expect(CombatAccessors.failureIds(second.getLeft())).toEqual(CombatAccessors.failureIds(first.getLeft()));
 		expect(CombatAccessors.movePpCurrent(combat, PLAYER, SPENT_MOVE)).toBe(0);
 		expect(CombatAccessors.movePpCurrent(combat, PLAYER, OTHER_MOVE)).toBe(35);
 	});
 
 	it('does not resolve another Move by default', () => {
-		const combat = combatWithPlayerUses(0);
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(CombatStartBuilder.started(), PLAYER, SPENT_MOVE, 0);
 		const result = TurnOrderScenarioBuilder.resolve(combat, SPENT_MOVE, OPPONENT_MOVE);
 
-		expect(result.isLeft()).toBe(true);
-		expect(failureDetails(result).some(error => error.message.includes(OTHER_MOVE))).toBe(false);
+		if (result.isRight()) {
+			throw new Error('Expected a rejected turn');
+		}
+
+		expect(CombatAccessors.failureIds(result.getLeft())).toEqual([
+			'rejected at declarations.0.input.moveId: Move "ember-burst" has no uses left',
+		]);
 		expect(CombatAccessors.movePpCurrent(combat, PLAYER, OTHER_MOVE)).toBe(35);
 	});
 
 	it('resolves the other Move when it is declared explicitly', () => {
-		const result = TurnOrderScenarioBuilder.resolve(combatWithPlayerUses(0), OTHER_MOVE, OPPONENT_MOVE);
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(CombatStartBuilder.started(), PLAYER, SPENT_MOVE, 0);
+		const result = TurnOrderScenarioBuilder.resolve(combat, OTHER_MOVE, OPPONENT_MOVE);
 
 		expect(result.isRight()).toBe(true);
 
@@ -116,7 +102,7 @@ describe('Move availability product scenarios', () => {
 	});
 
 	it('marks the spent Move in the report and the history', () => {
-		const combat = combatWithPlayerUses(0);
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(CombatStartBuilder.started(), PLAYER, SPENT_MOVE, 0);
 		const report = DuelmonCombatReport.fromCombat(combat).toString();
 		const history = DuelmonCombatHistory.start(combat);
 
@@ -126,16 +112,25 @@ describe('Move availability product scenarios', () => {
 	});
 
 	it('rejects every declaration and invents no resource Move when no Move is available', () => {
-		const combat = combatWithAllPlayerUsesSpent();
-		const view = playerView(combat);
+		const withoutPlayerMove = DuelmonCombatBuilder.withMovePpCurrent(
+			CombatStartBuilder.started(),
+			PLAYER,
+			SPENT_MOVE,
+			0
+		);
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(withoutPlayerMove, PLAYER, OTHER_MOVE, 0);
+		const view = CombatAccessors.combatant(combat, PLAYER);
 		const result = TurnOrderScenarioBuilder.resolve(combat, OTHER_MOVE, OPPONENT_MOVE);
 
 		expect(view.availableMoves()).toEqual([]);
-		expect(failureDetails(result)).toContainEqual({
-			message: 'Move "tackle" has no uses left',
-			path: 'declarations.0.input.moveId',
-			reason: 'rejected',
-		});
 		expect(view.moves().map(move => move.id)).toEqual([SPENT_MOVE, OTHER_MOVE]);
+
+		if (result.isRight()) {
+			throw new Error('Expected a rejected turn');
+		}
+
+		expect(CombatAccessors.failureIds(result.getLeft())).toEqual([
+			'rejected at declarations.0.input.moveId: Move "tackle" has no uses left',
+		]);
 	});
 });
