@@ -1,0 +1,74 @@
+import { DuelmonCombat, DuelmonCombatReport, DuelmonCombatStart } from '@pocket-forge/duelmon/domain';
+import { describe, expect, it } from 'bun:test';
+
+import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
+
+const EXPECTED_LINES = [
+	'Combat "combat-1"',
+	'',
+	'Group "player" (active: player-emberling)',
+	'  * player-emberling (emberling) [Fire] HP 99/99',
+	'      - ember-burst (Fire / Special / 40 power)',
+	'      - tackle (Normal / Physical / 35 power)',
+	'',
+	'Group "opponent" (active: opponent-aquafin)',
+	'  * opponent-aquafin (aquafin) [Water] HP 104/104',
+	'      - aqua-burst (Water / Special / 40 power)',
+	'      - tackle (Normal / Physical / 35 power)',
+];
+
+describe('DuelmonCombatReport', () => {
+	it('renders the initial HP, active combatant, types, and moves', () => {
+		expect(DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).lines()).toEqual(EXPECTED_LINES);
+	});
+
+	it('joins the lines into a readable text', () => {
+		expect(DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).toString()).toBe(
+			EXPECTED_LINES.join('\n')
+		);
+	});
+
+	it('builds from an existing Duelmon Combat view', () => {
+		const combat = DuelmonCombat.fromCombat(DuelmonCombatStartBuilder.combat());
+
+		expect(DuelmonCombatReport.fromDuelmonCombat(combat).lines()).toEqual(EXPECTED_LINES);
+	});
+
+	it('does not render information outside Phase 1', () => {
+		const text = DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).toString();
+
+		for (const excluded of [
+			'PP',
+			'accuracy',
+			'priority',
+			'status',
+			'seed',
+			'attack',
+			'defense',
+			'speed',
+			'level',
+		]) {
+			expect(text).not.toContain(excluded);
+		}
+
+		for (const stat of ['48', '50', '57', '65', '70']) {
+			expect(text).not.toContain(stat);
+		}
+	});
+
+	it('is deterministic for the same combat state', () => {
+		expect(DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).lines()).toEqual(
+			DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).lines()
+		);
+	});
+
+	it('reads the same combat state that the start returns', () => {
+		const started = DuelmonCombatStart.fromContent(
+			DuelmonCombatStartBuilder.request(),
+			DuelmonCombatStartBuilder.catalog(),
+			DuelmonCombatStartBuilder.DEFINITIONS
+		).getRight();
+
+		expect(DuelmonCombatReport.fromCombat(started).lines()).toEqual(EXPECTED_LINES);
+	});
+});
