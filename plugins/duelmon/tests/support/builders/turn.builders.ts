@@ -31,8 +31,9 @@ const PLAYER_MOVE = 'ember-burst';
 const OPPONENT_MOVE = 'aqua-burst';
 const TACKLE = 'tackle';
 const QUICK_JAB = 'quick-jab';
+const MISSABLE_MOVE = 'ember-spark';
 const MOVES = [PLAYER_MOVE, OPPONENT_MOVE, TACKLE] as const;
-const TURN_ORDER_MOVES = [PLAYER_MOVE, OPPONENT_MOVE, QUICK_JAB] as const;
+const TURN_ORDER_MOVES = [PLAYER_MOVE, OPPONENT_MOVE, QUICK_JAB, MISSABLE_MOVE] as const;
 const RULES: readonly CombatRule[] = [DuelmonCombatBuilder.compositionRule()];
 const DRAW_RULE: CombatRule = ThresholdCombatCompletionRule.create(
 	{
@@ -213,6 +214,13 @@ interface TurnOrderCombatOptions {
 	readonly seed?: number;
 }
 
+interface AccuracyCombatOptions {
+	readonly opponentAttributes?: AttributeValues;
+	readonly playerAttributes?: AttributeValues;
+	readonly playerMove: string;
+	readonly seed: number;
+}
+
 /**
  * Scenario builder for the Phase 2 turn order and its product scenarios.
  *
@@ -225,6 +233,31 @@ class TurnOrderScenarioBuilder {
 		DuelmonCombatBuilder.compositionRule(),
 		DuelmonCombatBuilder.hpCompletionRule(),
 	];
+
+	/**
+	 * Builds the fast-player accuracy scenario.
+	 *
+	 * The player has Speed 100 and the opponent Speed 70, so the player's
+	 * accuracy draw is the first draw of the turn. The player knows only the
+	 * requested Move; the opponent keeps the default loadout.
+	 *
+	 * @param options - Seed, player Move, and optional stage attributes.
+	 * @returns The combat snapshot.
+	 */
+	static accuracyCombat(options: AccuracyCombatOptions): Combat {
+		return this.combat({
+			opponent: {
+				...(options.opponentAttributes !== undefined && { attributes: options.opponentAttributes }),
+				speed: 70,
+			},
+			player: {
+				...(options.playerAttributes !== undefined && { attributes: options.playerAttributes }),
+				speed: 100,
+			},
+			playerMoves: [options.playerMove],
+			seed: options.seed,
+		});
+	}
 
 	/**
 	 * Builds a one-versus-one combat with optional speeds, attributes, moves, and seed.

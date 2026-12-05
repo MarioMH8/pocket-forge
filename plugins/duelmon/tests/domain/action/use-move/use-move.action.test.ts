@@ -1,4 +1,4 @@
-import { UseMoveAction } from '@pocket-forge/duelmon/domain';
+import { DuelmonMove, UseMoveAction } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
 import { UseMoveBuilder } from '../../../support/builders/action.builders';
@@ -47,6 +47,36 @@ describe('UseMoveAction', () => {
 		expect(transition.combat.randomPocket.toPrimitives()).toEqual(expectedRandomPocket.toPrimitives());
 		expect(transition.combat.randomPocket.toPrimitives()).not.toEqual(combat.randomPocket.toPrimitives());
 		expect(combat.toPrimitives()).toEqual(before);
+	});
+
+	it('skips the accuracy draw for a full-accuracy move without alwaysHits', () => {
+		const catalogMove = DuelmonCombatBuilder.catalog().findMove('shade');
+
+		if (!catalogMove) {
+			throw new Error('Missing catalog move "shade"');
+		}
+
+		const move = DuelmonMove.fromMove(catalogMove);
+		const combat = DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['shade'] });
+		const [, expectedRandomPocket] = combat.randomPocket.nextInt(217, 255);
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['shade']),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'shade',
+				target: { id: TARGET_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(move.accuracy).toBe(100);
+		expect(move.alwaysHits).toBe(false);
+		expect(result.isRight()).toBe(true);
+
+		const transition = result.getRight();
+
+		expect(transition.events[0]?.type).toBe('move-used');
+		expect(transition.combat.randomPocket.toPrimitives()).toEqual(expectedRandomPocket.toPrimitives());
 	});
 
 	it('uses Attack and Defense for a Physical move', () => {
