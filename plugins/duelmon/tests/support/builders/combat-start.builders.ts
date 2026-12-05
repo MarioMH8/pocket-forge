@@ -1,4 +1,4 @@
-import type { AttributeValues } from '@pocket-forge/attribute/domain';
+import type { AttributeRecord, AttributeValues } from '@pocket-forge/attribute/domain';
 import type {
 	Combat,
 	CombatantGroupPrimitives,
@@ -197,6 +197,23 @@ class CombatStartBuilder {
 		}
 
 		return value;
+	}
+
+	/**
+	 * Reads the Move PP records of one combatant inside the mutable primitives.
+	 *
+	 * @param primitives - Mutable combat primitives.
+	 * @param groupIndex - Group position.
+	 * @returns The mutable Move PP records.
+	 */
+	static movePp(primitives: MutableCombat, groupIndex = 0): AttributeRecord[] {
+		const value = this.attributes(primitives, groupIndex)['movePp'];
+
+		if (!Array.isArray(value) || value.some(entry => typeof entry !== 'object' || Array.isArray(entry))) {
+			throw new Error('Missing Move PP records');
+		}
+
+		return value as AttributeRecord[];
 	}
 
 	/**

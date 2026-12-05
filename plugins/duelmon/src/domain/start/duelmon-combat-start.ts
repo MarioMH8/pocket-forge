@@ -1,4 +1,5 @@
 import Either from '@hexadrop/either';
+import InvalidArgumentError from '@hexadrop/error/invalid-argument';
 import type { AttributeDefinition, AttributeValues } from '@pocket-forge/attribute/domain';
 import type {
 	Combat,
@@ -13,6 +14,8 @@ import type { MovePrimitives } from '@pocket-forge/move/domain';
 import RandomPocket from '@pocket-forge/rng/domain';
 
 import { Gen1BattleStats } from '../action/use-move/gen1/battle-stats';
+import type { DuelmonMovePpEntry } from '../combat/duelmon-move-pp';
+import { DuelmonMovePp } from '../combat/duelmon-move-pp';
 import { DuelmonMove } from '../move/duelmon-move';
 import { DuelmonSpecies } from '../species/duelmon-species';
 import type { UnknownRecord } from '../support/duelmon-record';
@@ -150,6 +153,22 @@ class DuelmonCombatStart {
 	}
 
 	/**
+	 * Appends the Move PP definition when the caller omitted it.
+	 *
+	 * The start contract always produces `movePp`, so it must accept its own
+	 * state even when the injected definitions only describe the generation
+	 * battle stats.
+	 *
+	 * @param definitions - Definitions supplied by the composition edge.
+	 * @returns The combatant definitions that govern the initial state.
+	 */
+	private static combatantDefinitions(definitions: DuelmonCombatStartDefinitions): readonly AttributeDefinition[] {
+		return definitions.combatant.some(definition => definition.key === DuelmonMovePp.KEY)
+			? definitions.combatant
+			: [...definitions.combatant, DuelmonMovePp.DEFINITION];
+	}
+
+	/**
 	 * Narrows an unknown value to a non-empty string.
 	 *
 	 * @param value - Candidate value.
@@ -194,6 +213,7 @@ class DuelmonCombatStart {
 		}
 
 		const moves: MovePrimitives[] = [];
+		const moveViews: DuelmonMove[] = [];
 		const moveIds: readonly unknown[] = Array.isArray(request.moveIds) ? request.moveIds : [];
 
 		for (const [moveIndex, moveId] of moveIds.entries()) {
@@ -210,7 +230,8 @@ class DuelmonCombatStart {
 				continue;
 			}
 
-			const unsupported = Phase2MoveConstraints.unsupportedReason(DuelmonMove.fromMove(move));
+			const moveView = DuelmonMove.fromMove(move);
+			const unsupported = Phase2MoveConstraints.unsupportedReason(moveView);
 
 			if (unsupported) {
 				errors.push(new DuelmonCombatStartError('unsupported-move', unsupported, movePath));
@@ -219,6 +240,7 @@ class DuelmonCombatStart {
 			}
 
 			moves.push(move.toPrimitives());
+			moveViews.push(moveView);
 		}
 
 		if (!species) {
@@ -226,9 +248,14 @@ class DuelmonCombatStart {
 		}
 
 		const baseStats = DuelmonSpecies.fromSpecies(species).baseStats();
+		const movePp: readonly DuelmonMovePpEntry[] =
+			moveViews.length === 0 ? [] : DuelmonMovePp.fromMoves(moveViews).toPrimitives();
 
 		return {
-			attributes: { ...Gen1BattleStats.derive(baseStats, this.STARTING_LEVEL) },
+			attributes: {
+				...Gen1BattleStats.derive(baseStats, this.STARTING_LEVEL),
+				[DuelmonMovePp.KEY]: movePp,
+			},
 			creature: {
 				abilities: [],
 				attributes: {},
@@ -486,12 +513,13 @@ class DuelmonCombatStart {
 
 		this.validateAttributes(
 			combatant['attributes'] as AttributeValues,
-			definitions.combatant,
+			this.combatantDefinitions(definitions),
 			`${path}.attributes`,
 			errors
 		);
 		this.validateHp(combatant['attributes'], `${path}.attributes`, errors);
 		this.validateCreature(combatant['creature'], `${path}.creature`, creatureIds, errors);
+		this.validateMovePp(combatant, path, errors);
 	}
 
 	private static validateCreature(
@@ -691,6 +719,85 @@ class DuelmonCombatStart {
 					`${path}.${HP}`
 				)
 			);
+		}
+	}
+
+	/**
+	 * Checks that the Move PP records cover the Moves the creature knows.
+	 *
+	 * The attribute definition validates the record shape; this check owns the
+	 * cross-record invariants: exactly one entry per known Move, no entry for an
+	 * unknown Move, no repeated Move, whole uses, and current at most maximum.
+	 *
+	 * @param combatant - Combatant to check.
+	 * @param path - Path of the combatant inside the combat primitives.
+	 * @param errors - Accumulated validation failures.
+	 */
+	private static validateMovePp(combatant: UnknownRecord, path: string, errors: DuelmonCombatStartError[]): void {
+		const attributes = combatant['attributes'];
+		const creature = combatant['creature'];
+
+		if (!DuelmonRecord.isRecord(attributes) || !DuelmonRecord.isRecord(creature)) {
+			return;
+		}
+
+		const rawMovePp = attributes[DuelmonMovePp.KEY];
+		const rawMoves = creature[MOVES];
+
+		if (!Array.isArray(rawMovePp) || !Array.isArray(rawMoves)) {
+			return;
+		}
+
+		const movePpPath = `${path}.attributes.${DuelmonMovePp.KEY}`;
+
+		if (DuelmonMovePp.DEFINITION.validateValue(rawMovePp)) {
+			return;
+		}
+
+		const knownMoveIds = new Set<string>();
+
+		for (const rawMove of rawMoves) {
+			if (DuelmonRecord.isRecord(rawMove) && this.isNonEmptyString(rawMove['id'])) {
+				knownMoveIds.add(rawMove['id']);
+			}
+		}
+
+		let state: DuelmonMovePp;
+
+		try {
+			state = DuelmonMovePp.fromPrimitives(rawMovePp, `DuelmonCombatant "${String(combatant['id'])}"`);
+		} catch (error) {
+			if (!(error instanceof InvalidArgumentError)) {
+				throw error;
+			}
+
+			errors.push(new DuelmonCombatStartError('invalid-move-pp', error.message, movePpPath));
+
+			return;
+		}
+
+		for (const entry of state.entries) {
+			if (!knownMoveIds.has(entry.moveId)) {
+				errors.push(
+					new DuelmonCombatStartError(
+						'invalid-move-pp',
+						`Move PP entry references unknown Move "${entry.moveId}"`,
+						movePpPath
+					)
+				);
+			}
+		}
+
+		for (const moveId of knownMoveIds) {
+			if (!state.entry(moveId)) {
+				errors.push(
+					new DuelmonCombatStartError(
+						'invalid-move-pp',
+						`Missing Move PP entry for Move "${moveId}"`,
+						movePpPath
+					)
+				);
+			}
 		}
 	}
 

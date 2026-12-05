@@ -3,7 +3,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { CombatStartBuilder, CombatStartContentBuilder } from '../support/builders/combat-start.builders';
 
-const PHASE_1_ATTRIBUTE_KEYS = ['attack', 'defense', 'hp', 'level', 'maxHp', 'special', 'speed'];
+const COMBATANT_ATTRIBUTE_KEYS = ['attack', 'defense', 'hp', 'level', 'maxHp', 'special', 'speed'];
 
 describe('Phase 1 combat start product scenarios', () => {
 	it('starts a valid one-on-one combat with two minimum-set creatures', () => {
@@ -106,7 +106,7 @@ describe('Phase 1 combat start product scenarios', () => {
 
 		for (const combatantView of combatants) {
 			expect(Object.keys(combatantView.attributes).toSorted((left, right) => left.localeCompare(right))).toEqual(
-				PHASE_1_ATTRIBUTE_KEYS
+				COMBATANT_ATTRIBUTE_KEYS
 			);
 			expect('status' in combatantView.attributes).toBe(false);
 			expect('movePp' in combatantView.attributes).toBe(false);

@@ -225,12 +225,7 @@ describe('Turn order product scenarios', () => {
 
 		expect(resolution.combat.toPrimitives()).toEqual(first.combat.toPrimitives());
 		expect(resolution.combat.randomPocket.toPrimitives()).toEqual(first.combat.randomPocket.toPrimitives());
-		expect(
-			first.combat
-				.toPrimitives()
-				.groups.flatMap(group => group.combatants)
-				.find(combatant => combatant.id === OPPONENT)?.attributes['movePp']
-		).toBeUndefined();
+		expect(CombatAccessors.movePpCurrent(first.combat, OPPONENT, OPPONENT_MOVE)).toBe(25);
 	});
 
 	it('does not resolve or draw randomness for the omitted action after the knockout', () => {

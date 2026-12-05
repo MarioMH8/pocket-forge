@@ -32,7 +32,7 @@ describe('DuelmonCombatStart.fromContent', () => {
 		expect(Combat.fromPrimitives(first).toPrimitives()).toEqual(first);
 	});
 
-	it('only carries Phase 1 battle attributes', () => {
+	it('only carries the Phase 2 battle attributes', () => {
 		const primitives = CombatStartContentBuilder.start(DuelmonCombatStartBuilder.request())
 			.getRight()
 			.toPrimitives();
@@ -45,10 +45,56 @@ describe('DuelmonCombatStart.fromContent', () => {
 			for (const combatantEntry of groupEntry.combatants) {
 				expect(
 					Object.keys(combatantEntry.attributes).toSorted((left, right) => left.localeCompare(right))
-				).toEqual(['attack', 'defense', 'hp', 'level', 'maxHp', 'special', 'speed']);
+				).toEqual(['attack', 'defense', 'hp', 'level', 'maxHp', 'movePp', 'special', 'speed']);
 				expect(combatantEntry.attributes['status']).toBeUndefined();
-				expect(combatantEntry.attributes['movePp']).toBeUndefined();
+				expect(combatantEntry.attributes['movePp']).toBeDefined();
 			}
+		}
+	});
+
+	it('initializes the Move PP from the catalog maximum', () => {
+		const primitives = CombatStartContentBuilder.start(DuelmonCombatStartBuilder.request())
+			.getRight()
+			.toPrimitives();
+		const combatants = primitives.groups.flatMap(groupEntry => groupEntry.combatants);
+
+		for (const combatantEntry of combatants) {
+			const movePp = combatantEntry.attributes['movePp'];
+
+			expect(Array.isArray(movePp)).toBe(true);
+
+			for (const move of combatantEntry.creature.moves) {
+				const catalogMove = CombatStartContentBuilder.moveView(move.id);
+
+				expect(movePp).toContainEqual({
+					current: catalogMove.pp,
+					max: catalogMove.pp,
+					moveId: move.id,
+				});
+			}
+		}
+	});
+
+	it('keeps one Move PP record per known Move without duplicates', () => {
+		const primitives = CombatStartContentBuilder.start(DuelmonCombatStartBuilder.request())
+			.getRight()
+			.toPrimitives();
+		const combatants = primitives.groups.flatMap(groupEntry => groupEntry.combatants);
+
+		for (const combatantEntry of combatants) {
+			const movePp = combatantEntry.attributes['movePp'];
+			const moveIds = combatantEntry.creature.moves.map(move => move.id);
+
+			expect(Array.isArray(movePp)).toBe(true);
+
+			if (!Array.isArray(movePp)) {
+				continue;
+			}
+
+			const records = movePp as { moveId: string }[];
+
+			expect(records.map(record => record.moveId)).toEqual(moveIds);
+			expect(new Set(records.map(record => record.moveId)).size).toBe(records.length);
 		}
 	});
 
