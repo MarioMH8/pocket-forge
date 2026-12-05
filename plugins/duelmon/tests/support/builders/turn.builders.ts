@@ -132,20 +132,24 @@ class CombatBuilder {
 			...primitives,
 			groups: primitives.groups.map(group => ({
 				...group,
-				combatants: group.combatants.map(combatant =>
-					combatant.id === combatantId
-						? {
-								...combatant,
-								attributes: {
-									...combatant.attributes,
-									movePp: DuelmonCombatBuilder.movePp([
-										...new Set([...combatant.creature.moves.map(move => move.id), ...moveIds]),
-									]),
-								},
-								creature: { ...combatant.creature, moves: [...combatant.creature.moves, ...moves] },
-							}
-						: combatant
-				),
+				combatants: group.combatants.map(combatant => {
+					if (combatant.id !== combatantId) {
+						return combatant;
+					}
+
+					const existing = combatant.creature.moves;
+					const added = moves.filter(move => existing.every(existingMove => existingMove.id !== move.id));
+					const nextMoves = [...existing, ...added];
+
+					return {
+						...combatant,
+						attributes: {
+							...combatant.attributes,
+							movePp: DuelmonCombatBuilder.movePp(nextMoves.map(move => move.id)),
+						},
+						creature: { ...combatant.creature, moves: nextMoves },
+					};
+				}),
 			})),
 		});
 	}

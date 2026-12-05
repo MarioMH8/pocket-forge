@@ -1,5 +1,5 @@
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
-import { DuelmonCombat, DuelmonCombatHistory, DuelmonMove } from '@pocket-forge/duelmon/domain';
+import { DuelmonCombat, DuelmonCombatHistory } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
 import { CombatStartBuilder } from '../support/builders/combat-start.builders';
@@ -25,6 +25,12 @@ const MISSABLE_MOVE = 'ember-spark';
 const TACKLE = 'tackle';
 const HIT_SEED = 42;
 const MISS_SEED = 4;
+const CATALOG_PP: Readonly<Record<string, number>> = {
+	'aqua-burst': 25,
+	'ember-burst': 25,
+	'ember-spark': 25,
+	tackle: 35,
+};
 
 describe('Move PP product scenarios', () => {
 	it('starts every known Move with its current and maximum uses', () => {
@@ -37,13 +43,11 @@ describe('Move PP product scenarios', () => {
 			const movePp = combatant.movePp();
 
 			for (const move of combatant.moves()) {
-				const catalogMove = DuelmonCombatBuilder.catalog().findMove(move.id);
+				const expected = CATALOG_PP[move.id];
 
-				if (!catalogMove) {
-					throw new Error(`Missing catalog move "${move.id}"`);
+				if (expected === undefined) {
+					throw new Error(`Missing expected PP for "${move.id}"`);
 				}
-
-				const expected = DuelmonMove.fromMove(catalogMove).pp;
 
 				expect(movePp.entry(move.id)).toEqual({
 					current: expected,
