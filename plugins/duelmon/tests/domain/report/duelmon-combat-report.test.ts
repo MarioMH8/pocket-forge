@@ -5,6 +5,29 @@ import { describe, expect, it } from 'bun:test';
 
 import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 
+const reportWithPlayerUses = (current: number): string => {
+	const primitives = structuredClone(DuelmonCombatStartBuilder.primitives());
+	const player = primitives.groups
+		.flatMap(groupEntry => groupEntry.combatants)
+		.find(combatantEntry => combatantEntry.id === 'player-emberling');
+	const movePp = player?.attributes['movePp'];
+
+	if (!Array.isArray(movePp)) {
+		throw new TypeError('The start combatant is missing its Move PP');
+	}
+
+	const records = movePp as AttributeRecord[];
+	const [first] = records;
+
+	if (!first) {
+		throw new Error('The start combatant has no Move PP records');
+	}
+
+	records[0] = { ...first, current };
+
+	return DuelmonCombatReport.fromCombat(CombatEntity.fromPrimitives(primitives)).toString();
+};
+
 const EXPECTED_LINES = [
 	'Combat "combat-1"',
 	'',
@@ -49,30 +72,15 @@ describe('DuelmonCombatReport', () => {
 	});
 
 	it('renders the current PP when it is below the maximum', () => {
-		const primitives = structuredClone(DuelmonCombatStartBuilder.primitives());
-		const player = primitives.groups
-			.flatMap(groupEntry => groupEntry.combatants)
-			.find(combatantEntry => combatantEntry.id === 'player-emberling');
-		const movePp = player?.attributes['movePp'];
+		expect(reportWithPlayerUses(24)).toContain('ember-burst (Fire / Special / 40 power, PP 24/25)');
+	});
 
-		expect(Array.isArray(movePp)).toBe(true);
+	it('marks a Move with no uses left as unavailable', () => {
+		const text = reportWithPlayerUses(0);
 
-		if (!Array.isArray(movePp)) {
-			return;
-		}
-
-		const records = movePp as AttributeRecord[];
-		const [first] = records;
-
-		if (!first) {
-			return;
-		}
-
-		records[0] = { ...first, current: 24 };
-
-		const text = DuelmonCombatReport.fromCombat(CombatEntity.fromPrimitives(primitives)).toString();
-
-		expect(text).toContain('ember-burst (Fire / Special / 40 power, PP 24/25)');
+		expect(text).toContain('ember-burst (Fire / Special / 40 power, PP 0/25, no uses left)');
+		expect(text).toContain('tackle (Normal / Physical / 35 power, PP 35/35)');
+		expect(text).not.toContain('tackle (Normal / Physical / 35 power, PP 35/35, no uses left)');
 	});
 
 	it('keeps the previous Move line for a combat without Move PP', () => {
