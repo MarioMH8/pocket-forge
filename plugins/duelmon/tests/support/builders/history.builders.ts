@@ -12,6 +12,7 @@ import {
 
 import CombatAccessors from '../helpers/combat.accessors';
 import { CombatStartBuilder } from './combat-start.builders';
+import DuelmonCombatBuilder from './duelmon-combat.builders';
 import DuelmonCombatStartBuilder from './duelmon-combat-start.builders';
 import { CombatBuilder, TurnHistoryBuilder } from './turn.builders';
 
@@ -329,7 +330,12 @@ class HistoryEntryBuilder {
 	 * @returns The combat snapshot.
 	 */
 	static combatAfterHit(): Combat {
-		return HistoryBuilder.combatWithHp(99, 84);
+		return DuelmonCombatBuilder.withMovePpCurrent(
+			HistoryBuilder.combatWithHp(99, 84),
+			'player-emberling',
+			'ember-burst',
+			24
+		);
 	}
 
 	/**
