@@ -291,9 +291,7 @@ class DuelmonCombatHistoryEntry {
 	 * @returns The action line that precedes the report.
 	 */
 	private static actionLine(combat: Combat, action: DuelmonCombatHistoryActionPrimitives): string {
-		const combatants = DuelmonCombat.fromCombat(combat)
-			.groups()
-			.flatMap(group => group.combatants());
+		const combatants = DuelmonCombat.fromCombat(combat).combatants();
 		const other =
 			combatants.find(combatant => combatant.id === action.targetId) ??
 			combatants.find(combatant => combatant.id !== action.actorId);
@@ -360,10 +358,7 @@ class DuelmonCombatHistoryEntry {
 	 * @returns The remaining-uses line, or `undefined` when the snapshot has no PP.
 	 */
 	private static actionPpLine(combat: Combat, action: DuelmonCombatHistoryActionPrimitives): string | undefined {
-		const actor = DuelmonCombat.fromCombat(combat)
-			.groups()
-			.flatMap(group => group.combatants())
-			.find(combatant => combatant.id === action.actorId);
+		const actor = DuelmonCombat.fromCombat(combat).combatant(action.actorId);
 		const pp = actor?.optionalMovePp()?.entry(action.moveId);
 
 		return pp ? `It has ${String(pp.current)}/${String(pp.max)} uses left.` : undefined;

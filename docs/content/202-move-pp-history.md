@@ -38,7 +38,7 @@ The tests cover:
 1. an action entry records `It has 24/25 uses left.`;
 2. a missed action still records the remaining uses;
 3. an immune hit still records the remaining uses;
-4. the line is consistent with the serialized successor snapshot;
+4. the exact text is pinned against the serialized successor snapshot;
 5. a snapshot without `movePp` omits the line;
 6. the existing history, report, start, and integration suites stay green.
 
