@@ -147,14 +147,14 @@ describe('DuelmonCombatHistoryEntry', () => {
 		const report = DuelmonCombatReport.fromCombat(Combat.fromPrimitives(entry.combat)).toString();
 
 		expect(entry.text).toBe(
-			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt has 24/25 uses left.\n\n${report}`
+			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nember-burst has 24/25 uses left.\n\n${report}`
 		);
 	});
 
 	it('records the remaining uses of the resolved Move', () => {
 		const entry = HistoryEntryBuilder.actionEntry();
 
-		expect(entry.text).toContain('It has 24/25 uses left.');
+		expect(entry.text).toContain('ember-burst has 24/25 uses left.');
 	});
 
 	it('omits the remaining uses when the snapshot has no Move PP', () => {
@@ -229,7 +229,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 		});
 
 		expect(entry.text).toBe(
-			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt dealt 20 damage.\nIt has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt dealt 20 damage.\nember-burst has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
 		);
 	});
 
@@ -238,7 +238,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 		const entry = DuelmonCombatHistoryEntry.action(combat, ACTION_WITH_DAMAGE);
 
 		expect(entry.text).toBe(
-			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt dealt 20 damage. It was super effective.\nIt has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt dealt 20 damage. It was super effective.\nember-burst has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
 		);
 	});
 
@@ -251,7 +251,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 		});
 
 		expect(entry.text).toBe(
-			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt dealt 20 damage. It was not very effective.\nIt has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt dealt 20 damage. It was not very effective.\nember-burst has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
 		);
 	});
 
@@ -264,7 +264,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 		});
 
 		expect(entry.text).toBe(
-			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt had no effect.\nIt has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt had no effect.\nember-burst has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
 		);
 	});
 
@@ -274,7 +274,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 
 		expect(entry.action).toEqual({ ...ACTION, missed: true });
 		expect(entry.text).toBe(
-			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt missed.\nIt has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt missed.\nember-burst has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
 		);
 		expect(entry.text).not.toContain('It dealt');
 		expect(entry.text).not.toContain('no effect');
@@ -285,7 +285,7 @@ describe('DuelmonCombatHistoryEntry', () => {
 		const entry = DuelmonCombatHistoryEntry.action(combat, ACTION);
 
 		expect(entry.text).toBe(
-			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nIt has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
+			`player-emberling acted first with ember-burst on opponent-aquafin (Priority 0, Speed 70 > 48)\nember-burst has 24/25 uses left.\n\n${DuelmonCombatReport.fromCombat(combat).toString()}`
 		);
 	});
 

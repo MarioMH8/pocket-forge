@@ -24,8 +24,9 @@ the source of truth.
 - **The line follows the action outcome.** A hit, a miss, and an immune hit all
   record it, because all three are resolved uses. It appears after the outcome
   line and before the embedded report.
-- **The text is player-readable.** `It has 24/25 uses left.` states the current
-  uses first and the maximum second, matching the report line.
+- **The text is player-readable.** `ember-burst has 24/25 uses left.` names the
+  Move, states the current uses first and the maximum second, and matches the
+  report line. A zero count reads `0/25`, so the remaining value stays explicit.
 - **A snapshot without Move PP keeps the old text.** Synthetic histories built
   before the state existed remain readable; the line is omitted rather than
   throwing or inventing a value.
@@ -35,11 +36,12 @@ the source of truth.
 The action-entry fixture is a combat after a hit with `ember-burst` at `24/25`.
 The tests cover:
 
-1. an action entry records `It has 24/25 uses left.`;
+1. an action entry records `ember-burst has 24/25 uses left.`;
 2. a missed action still records the remaining uses;
 3. an immune hit still records the remaining uses;
 4. the exact text is pinned against the serialized successor snapshot;
-5. a snapshot without `movePp` omits the line;
+5. a real turn records the remaining uses of both actions from the successor state;
+6. a snapshot without `movePp` omits the line;
 6. the existing history, report, start, and integration suites stay green.
 
 ## Results
@@ -49,15 +51,15 @@ Executed on 2026-12-05:
 | Command | Result |
 | --- | --- |
 | `bun test plugins/duelmon/tests/domain/history --conditions=development` | 81 pass, 0 fail, 230 expect() calls |
-| `bun run test` | 718 pass, 0 fail, 3470 expect() calls, 68 files |
+| `bun run test` | 719 pass, 0 fail, 3475 expect() calls, 68 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
 | Acceptance criterion | Test or evidence | Result |
 | --- | --- | --- |
 | The history shows the remaining or spent uses | `records the remaining uses of the resolved Move` | pass |
-| The value matches the resulting state | The line is read from the entry's successor snapshot | pass |
-| The entry is readable without implementation knowledge | `It has 24/25 uses left.` | pass |
+| The value matches the resulting state | The line is read from the entry's successor snapshot; `records the remaining PP of each real action` | pass |
+| The entry is readable without implementation knowledge | `ember-burst has 24/25 uses left.` | pass |
 | No duplicate entries or invented data | One line per action entry, derived from the recorded snapshot | pass |
 | The history does not contradict the report or state | The embedded report renders the same `movePp` records | pass |
 

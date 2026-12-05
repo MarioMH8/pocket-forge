@@ -361,7 +361,7 @@ class DuelmonCombatHistoryEntry {
 		const actor = DuelmonCombat.fromCombat(combat).combatant(action.actorId);
 		const pp = actor?.optionalMovePp()?.entry(action.moveId);
 
-		return pp ? `It has ${String(pp.current)}/${String(pp.max)} uses left.` : undefined;
+		return pp ? `${action.moveId} has ${String(pp.current)}/${String(pp.max)} uses left.` : undefined;
 	}
 
 	/**
