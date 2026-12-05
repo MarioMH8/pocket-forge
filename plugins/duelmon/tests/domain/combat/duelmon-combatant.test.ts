@@ -88,24 +88,17 @@ describe('DuelmonCombatant', () => {
 	});
 
 	it('keeps every Move available when the snapshot does not track Move PP', () => {
-		const primitives = DuelmonCombatStartBuilder.primitives();
-		const attributes = { ...CombatantBuilder.firstCombatant(primitives).attributes };
+		const combat = DuelmonCombatBuilder.withoutMovePp(DuelmonCombatStartBuilder.combat());
+		const combatant = CombatAccessors.combatant(combat, PLAYER);
 
-		delete attributes['movePp'];
-
-		const combatant = CombatantBuilder.view(CombatantBuilder.withAttributes(attributes));
-
-		expect(combatant.availableMoves().map(move => move.id)).toEqual(['ember-burst', 'tackle']);
-		expect(combatant.isMoveAvailable('ember-burst')).toBe(true);
+		expect(combatant.availableMoves().map(move => move.id)).toEqual([PLAYER_MOVE, OTHER_MOVE]);
+		expect(combatant.isMoveAvailable(PLAYER_MOVE)).toBe(true);
 	});
 
 	it('reports a missing Move PP attribute as absent', () => {
-		const primitives = DuelmonCombatStartBuilder.primitives();
-		const attributes = { ...CombatantBuilder.firstCombatant(primitives).attributes };
+		const combat = DuelmonCombatBuilder.withoutMovePp(DuelmonCombatStartBuilder.combat());
 
-		delete attributes['movePp'];
-
-		expect(CombatantBuilder.view(CombatantBuilder.withAttributes(attributes)).optionalMovePp()).toBeUndefined();
+		expect(CombatAccessors.combatant(combat, PLAYER).optionalMovePp()).toBeUndefined();
 	});
 
 	it('reports a fainted combatant', () => {
