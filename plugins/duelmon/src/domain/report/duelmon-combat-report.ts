@@ -7,7 +7,8 @@ import { DuelmonCombat } from '../combat/duelmon-combat';
  *
  * The report reads the same Combat as battle resolution through the semantic
  * views. It keeps no manual copy of the state and only renders the information
- * Phase 1 exposes: active combatants, current and maximum HP, types, and moves.
+ * the phase exposes: active combatants, current and maximum HP, types, Moves,
+ * and their remaining and maximum PP.
  */
 class DuelmonCombatReport {
 	private readonly combat: DuelmonCombat;
@@ -49,6 +50,7 @@ class DuelmonCombatReport {
 
 			for (const combatant of group.activeCombatants()) {
 				const species = combatant.species();
+				const movePp = combatant.movePp();
 
 				lines.push(
 					`  * ${combatant.id} (${species.id}) [${species.types.join(', ')}] ` +
@@ -56,7 +58,12 @@ class DuelmonCombatReport {
 				);
 
 				for (const move of combatant.moves()) {
-					lines.push(`      - ${move.id} (${move.type} / ${move.category} / ${String(move.power)} power)`);
+					const pp = movePp.entry(move.id);
+					const uses = pp === undefined ? '' : `, PP ${String(pp.current)}/${String(pp.max)}`;
+
+					lines.push(
+						`      - ${move.id} (${move.type} / ${move.category} / ${String(move.power)} power${uses})`
+					);
 				}
 			}
 		}

@@ -8,17 +8,17 @@ const EXPECTED_LINES = [
 	'',
 	'Group "player" (active: player-emberling)',
 	'  * player-emberling (emberling) [Fire] HP 99/99',
-	'      - ember-burst (Fire / Special / 40 power)',
-	'      - tackle (Normal / Physical / 35 power)',
+	'      - ember-burst (Fire / Special / 40 power, PP 25/25)',
+	'      - tackle (Normal / Physical / 35 power, PP 35/35)',
 	'',
 	'Group "opponent" (active: opponent-aquafin)',
 	'  * opponent-aquafin (aquafin) [Water] HP 104/104',
-	'      - aqua-burst (Water / Special / 40 power)',
-	'      - tackle (Normal / Physical / 35 power)',
+	'      - aqua-burst (Water / Special / 40 power, PP 25/25)',
+	'      - tackle (Normal / Physical / 35 power, PP 35/35)',
 ];
 
 describe('DuelmonCombatReport', () => {
-	it('renders the initial HP, active combatant, types, and moves', () => {
+	it('renders the initial HP, active combatant, types, moves, and PP', () => {
 		expect(DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).lines()).toEqual(EXPECTED_LINES);
 	});
 
@@ -37,17 +37,7 @@ describe('DuelmonCombatReport', () => {
 	it('does not render information outside Phase 1', () => {
 		const text = DuelmonCombatReport.fromCombat(DuelmonCombatStartBuilder.combat()).toString();
 
-		for (const excluded of [
-			'PP',
-			'accuracy',
-			'priority',
-			'status',
-			'seed',
-			'attack',
-			'defense',
-			'speed',
-			'level',
-		]) {
+		for (const excluded of ['accuracy', 'priority', 'status', 'seed', 'attack', 'defense', 'speed', 'level']) {
 			expect(text).not.toContain(excluded);
 		}
 

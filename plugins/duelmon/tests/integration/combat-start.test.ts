@@ -38,9 +38,9 @@ describe('Phase 1 combat start product scenarios', () => {
 
 		expect(text).toContain('player-emberling (emberling) [Fire] HP 99/99');
 		expect(text).toContain('opponent-aquafin (aquafin) [Water] HP 104/104');
-		expect(text).toContain('ember-burst (Fire / Special / 40 power)');
-		expect(text).toContain('aqua-burst (Water / Special / 40 power)');
-		expect(text).toContain('tackle (Normal / Physical / 35 power)');
+		expect(text).toContain('ember-burst (Fire / Special / 40 power, PP 25/25)');
+		expect(text).toContain('aqua-burst (Water / Special / 40 power, PP 25/25)');
+		expect(text).toContain('tackle (Normal / Physical / 35 power, PP 35/35)');
 	});
 
 	it('rejects incomplete content with a clear message and no combat', () => {
@@ -98,7 +98,7 @@ describe('Phase 1 combat start product scenarios', () => {
 		}
 	});
 
-	it('exposes only the Phase 1 state surface', () => {
+	it('exposes the combat state surface', () => {
 		const combat = DuelmonCombat.fromCombat(CombatStartBuilder.started());
 		const combatants = combat.groups().flatMap(combatGroup => combatGroup.combatants());
 
@@ -109,6 +109,7 @@ describe('Phase 1 combat start product scenarios', () => {
 				COMBATANT_ATTRIBUTE_KEYS
 			);
 			expect('status' in combatantView.attributes).toBe(false);
+			expect(combatantView.movePp().entries).toHaveLength(combatantView.moves().length);
 
 			for (const move of combatantView.moves()) {
 				expect(move.isStatus).toBe(false);
@@ -131,7 +132,7 @@ describe('Phase 1 combat start product scenarios', () => {
 		const text = DuelmonCombatReport.fromCombat(combat).toString();
 		const historyText = DuelmonCombatHistory.start(combat).entries()[0]?.text;
 
-		for (const detail of ['PP', 'accuracy', 'priority', 'status', 'seed', 'attack', 'defense', 'speed', 'level']) {
+		for (const detail of ['accuracy', 'priority', 'status', 'seed', 'attack', 'defense', 'speed', 'level']) {
 			expect(text).not.toContain(detail);
 			expect(historyText).not.toContain(detail);
 		}
