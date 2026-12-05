@@ -52,7 +52,7 @@ The start contract that resolves Phase 1 content references into a validated ini
 _Avoid_: Battle bootstrap, battle factory, initial-state builder
 
 **Phase 2 Move Support**:
-The subset of Moves a Phase 2 combat may start with: the six selected content moves, damaging, full accuracy, a single-opponent target, and without captured primary status, stat-stage, or secondary effects or unsupported flags. A declared priority is allowed and may be positive; the catalog maps the declaration into the neutral Move, so the policy never reads the private dataset.
+The subset of Moves a Phase 2 combat may start with: the seven selected content moves, damaging, with an accuracy that may be below 100, a single-opponent target, and without captured primary status, stat-stage, or secondary effects or unsupported flags. A declared priority is allowed and may be positive; the catalog maps the declaration into the neutral Move, so the policy never reads the private dataset.
 _Avoid_: Supported moves, content allowlist
 
 **Duelmon Type Chart**:
