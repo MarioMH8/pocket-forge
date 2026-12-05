@@ -15,8 +15,8 @@ import CombatAccessors from '../support/helpers/combat.accessors';
  * The loadout, hit, miss, history, and zero-use scenarios rebuild the start
  * snapshot through the shared builders to control content and PP.
  * The suite covers initialization, a hit, a miss, per-Move and per-combatant
- * isolation, serialization, the recorded history, and the absence of the
- * zero-use block that belongs to the next story.
+ * isolation, serialization, the recorded history, and the zero-use block added
+ * by story #192.
  */
 
 const PLAYER = 'player-emberling';
@@ -133,14 +133,12 @@ describe('Move PP product scenarios', () => {
 		expect(entries[1]?.text).toContain('PP 24/25');
 	});
 
-	it('still declares and resolves a Move with zero uses in this story', () => {
+	it('rejects a Move with zero uses and keeps the combat intact', () => {
 		const combat = DuelmonCombatBuilder.withMovePpCurrent(CombatStartBuilder.started(), PLAYER, PLAYER_MOVE, 0);
-		const turn = TurnOrderScenarioBuilder.resolved(combat, PLAYER_MOVE, OPPONENT_MOVE);
+		const before = combat.toPrimitives();
+		const result = TurnOrderScenarioBuilder.resolve(combat, PLAYER_MOVE, OPPONENT_MOVE);
 
-		expect(turn.actions[0]?.actorId).toBe(PLAYER);
-		expect(turn.actions[0]?.moveId).toBe(PLAYER_MOVE);
-		expect(turn.actions[0]?.missed).toBeUndefined();
-		expect(turn.actions[1]?.actorId).toBe(OPPONENT);
-		expect(CombatAccessors.movePpCurrent(turn.resolution.combat, PLAYER, PLAYER_MOVE)).toBe(0);
+		expect(result.isLeft()).toBe(true);
+		expect(combat.toPrimitives()).toEqual(before);
 	});
 });

@@ -4,6 +4,7 @@ import type { CombatResolutionError } from '@pocket-forge/combat-engine/domain';
 import type { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 
 import { DuelmonCombat } from '../combat/duelmon-combat';
+import { DuelmonMoveAvailability } from '../combat/duelmon-move-availability';
 import { DuelmonMove } from '../move/duelmon-move';
 import type { DuelmonCombatInput, ResolvedDuelmonTarget } from '../support';
 import { DuelmonFailure, DuelmonTarget } from '../support';
@@ -56,8 +57,10 @@ class DuelmonTurnDeclaration {
 	 *
 	 * The target must use the `combatant` scope. The actor must exist and be
 	 * active in its group, the Move must exist in the catalog and belong to the
-	 * actor's creature, and the target must be an active combatant of the only
-	 * opposing group (Phase 1 is one versus one).
+	 * actor's creature, the Move must still have uses left, and the target must
+	 * be an active combatant of the only opposing group (Phase 1 is one versus
+	 * one). A rejected declaration is returned before any action, randomness, or
+	 * state change, so the caller keeps the original combat.
 	 *
 	 * @param catalog - Duelmon catalog.
 	 * @param combat - Current combat snapshot.
@@ -124,6 +127,15 @@ class DuelmonTurnDeclaration {
 				`Combatant "${actor.id}" does not know Move "${input.moveId}"`,
 				'input.moveId'
 			);
+		}
+
+		const unavailableReason = DuelmonMoveAvailability.unavailableReason(
+			combatView.combatant(actor.id)?.optionalMovePp(),
+			input.moveId
+		);
+
+		if (unavailableReason !== undefined) {
+			return DuelmonFailure.fail('rejected', unavailableReason, 'input.moveId');
 		}
 
 		const targetGroup = combatView.group(target.groupId);
