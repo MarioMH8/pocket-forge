@@ -131,6 +131,16 @@ class DuelmonCombatant {
 	}
 
 	/**
+	 * Move PP state of the combatant when the snapshot carries it.
+	 *
+	 * @returns The typed records, or `undefined` when the combat has no `movePp` attribute.
+	 * @throws {InvalidArgumentError} When the attribute is present but invalid.
+	 */
+	optionalMovePp(): DuelmonMovePp | undefined {
+		return DuelmonMovePp.tryFromValues(this.values, `DuelmonCombatant "${this.id}"`);
+	}
+
+	/**
 	 * Species embedded in the creature snapshot.
 	 *
 	 * @returns The semantic Species view.

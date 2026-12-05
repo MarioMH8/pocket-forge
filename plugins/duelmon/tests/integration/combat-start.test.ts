@@ -98,7 +98,7 @@ describe('Phase 1 combat start product scenarios', () => {
 		}
 	});
 
-	it('exposes the combat state surface', () => {
+	it('exposes only the defined combat state', () => {
 		const combat = DuelmonCombat.fromCombat(CombatStartBuilder.started());
 		const combatants = combat.groups().flatMap(combatGroup => combatGroup.combatants());
 
@@ -110,6 +110,9 @@ describe('Phase 1 combat start product scenarios', () => {
 			);
 			expect('status' in combatantView.attributes).toBe(false);
 			expect(combatantView.movePp().entries).toHaveLength(combatantView.moves().length);
+			expect(combatantView.movePp().entries.map(entry => entry.moveId)).toEqual(
+				combatantView.moves().map(move => move.id)
+			);
 
 			for (const move of combatantView.moves()) {
 				expect(move.isStatus).toBe(false);
