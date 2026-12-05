@@ -27,8 +27,8 @@ The suite covers:
 
 1. a Move with zero uses is not selectable;
 2. the other Move stays available and both stay in the full list;
-3. a declaration of the spent Move is rejected with `Move "ember-burst" has no
-   uses left`;
+3. a declaration of the spent Move is rejected with exactly one error,
+   `Move "ember-burst" has no uses left`, through the shared failure formatting;
 4. the combat and the random state are intact, and the same rejection repeats;
 5. no other Move resolves by default;
 6. the other Move resolves when declared explicitly, spending one use;
@@ -36,14 +36,18 @@ The suite covers:
 8. with every player Move spent, the available list is empty, a declaration is
    still rejected with the same reason, and no resource Move appears.
 
+Failures are pinned exactly through `CombatAccessors.failureIds`, so a false
+extra error (for example a missing declaration that was actually submitted)
+would fail the suite instead of passing a `toContainEqual` check.
+
 ## Results
 
 Executed on 2026-12-06:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/integration/move-availability-product.test.ts --conditions=development` | 8 pass, 0 fail, 23 expect() calls |
-| `bun run test` | 756 pass, 0 fail, 3570 expect() calls, 71 files |
+| `bun test plugins/duelmon/tests/integration/move-availability-product.test.ts --conditions=development` | 8 pass, 0 fail, 21 expect() calls |
+| `bun run test` | 758 pass, 0 fail, 3570 expect() calls, 71 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
