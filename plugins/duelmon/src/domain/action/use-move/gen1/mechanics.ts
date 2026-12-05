@@ -14,8 +14,9 @@ const PERCENT = 100;
  * Gen 1 implementation of the `useMove` mechanics seam.
  *
  * Gen 1 reads level, HP, Attack, Defense, and Special from combatant
- * attributes, checks accuracy with a percentage draw, and calculates damage
- * with the original integer truncation order and the 217–255 random factor.
+ * attributes, checks accuracy with a percentage draw only when the Move can
+ * miss, and calculates damage with the original integer truncation order and
+ * the 217–255 random factor.
  */
 class Gen1UseMoveMechanics implements UseMoveMechanics {
 	/**
@@ -31,7 +32,8 @@ class Gen1UseMoveMechanics implements UseMoveMechanics {
 
 		let nextRandomPocket = randomPocket;
 
-		if (!input.move.alwaysHits) {
+		// A full-accuracy Move cannot fail in Phase 2, so it must not burn the draw.
+		if (!input.move.alwaysHits && input.move.accuracy < PERCENT) {
 			const [hit, afterAccuracy] = nextRandomPocket.chance(input.move.accuracy / PERCENT);
 			nextRandomPocket = afterAccuracy;
 

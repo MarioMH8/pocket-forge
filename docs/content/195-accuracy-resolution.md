@@ -11,7 +11,9 @@ path already existed in `Gen1UseMoveMechanics` and `UseMoveAction`; this leaf
 adds the integration coverage that proves it and the test support needed to
 declare the missable content Move.
 
-The change does not touch the history text, PP, status effects, stat stages, or
+The review follow-up also makes a numeric accuracy of `100` skip the accuracy
+draw, because such a Move cannot fail in Phase 2 and must not burn the roll. The
+change does not touch the history text, PP, status effects, stat stages, or
 switching. The miss payload in the history belongs to #196.
 
 ## Decisions
@@ -22,6 +24,13 @@ switching. The miss payload in the history belongs to #196.
 - **The miss seed is fixed.** `ember-spark` has accuracy `90`. Seed `4` fails
   the first accuracy draw and seed `42` passes it, so hit and miss are
   reproducible from the same starting point.
+- **Full accuracy skips the draw in Phase 2.** `shade` has numeric accuracy
+  `100` without the `alwaysHits` flag. In Phase 2 it cannot fail, so
+  `Gen1UseMoveMechanics` skips the accuracy draw; Phase 3 re-evaluates the rule
+  when accuracy and evasion stages arrive.
+- **The scenario setup is owned by a fixture class.** `TurnOrderScenarioBuilder`
+  exposes `accuracyCombat`, so the resolution and product suites share the
+  fast-player setup instead of declaring a loose helper.
 - **Stages are checked as inert data.** `accuracyStage: -6` on the attacker and
   `evasionStage: 6` on the defender are written into the snapshot through the
   test builder, and the result must match the unstaged scenario. Phase 3 owns
@@ -42,7 +51,9 @@ The scenarios are:
 4. the accuracy draw advances the combat random state and the successor combat
    keeps it;
 5. the same start and declarations reproduce actions, events, and combat;
-6. accuracy and evasion stages do not change the result.
+6. accuracy and evasion stages do not change the result;
+7. a full-accuracy Move without the `alwaysHits` flag does not consume the
+   accuracy draw.
 
 ## Results
 
@@ -50,8 +61,8 @@ Executed on 2026-12-05:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/integration/accuracy-resolution.test.ts --conditions=development` | 6 pass, 0 fail, 29 expect() calls |
-| `bun run test` | 674 pass, 0 fail, 3309 expect() calls, 65 files |
+| `bun test plugins/duelmon/tests/integration/accuracy-resolution.test.ts plugins/duelmon/tests/domain/action/use-move/use-move.action.test.ts --conditions=development` | 25 pass, 0 fail, 108 expect() calls |
+| `bun run test` | 675 pass, 0 fail, 3314 expect() calls, 65 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
@@ -63,6 +74,7 @@ Executed on 2026-12-05:
 | The random state advances and is kept | `advances the random state for the miss and keeps it in the successor combat` | pass |
 | The same start and decisions produce the same result | `produces the same result from the same start and declarations` | pass |
 | No accuracy or evasion stages are applied | `does not apply accuracy or evasion stages` | pass |
+| Full accuracy does not consume the draw | `skips the accuracy draw for a full-accuracy move without alwaysHits` | pass |
 
 ## Acceptance criteria
 
