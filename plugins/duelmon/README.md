@@ -425,8 +425,9 @@ another:
    injected `UseMoveMechanics`.
 4. Apply the hit or miss result and update the target HP through the injected
    numeric `hp` attribute definition.
-5. Spend one use of the resolved Move on the attacker, including a miss, and
-   clamp the current uses at zero without blocking it in this slice.
+5. Spend one use of the resolved Move on the attacker, including a miss.
+   Declaration validation rejects a Move with no uses left before the action
+   runs, so the spend never needs to block on its own.
 
 Status moves are rejected by category. Physical and Special moves are accepted
 even when their power is 0 by the generic action; a Phase 2 combat only starts

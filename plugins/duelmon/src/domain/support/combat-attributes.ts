@@ -19,8 +19,9 @@ class DuelmonCombatAttributes {
 	 *
 	 * The transform is pure: it returns a new primitives snapshot and never
 	 * mutates the receiver. A combatant without the attribute or the Move record
-	 * keeps its state. Current uses clamp at zero so this story never produces a
-	 * negative count; blocking a Move without uses belongs to the next story.
+	 * keeps its state. Current uses clamp at zero so the transform never produces
+	 * a negative count; declaration validation rejects a Move with no uses left
+	 * before the action can run.
 	 *
 	 * @param primitives - Combat snapshot to transform.
 	 * @param combatantId - Combatant paying for the Move.

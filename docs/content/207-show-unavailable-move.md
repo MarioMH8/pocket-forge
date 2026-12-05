@@ -13,6 +13,10 @@ Move whose `movePp` record is at zero keeps its line and gains the shared
 the start entry and the embedded report of an action entry explain the blocked
 Move too.
 
+It also removes the stale "clamps at zero without blocking it" note from the
+`consumeMovePp` JSDoc, the README action steps, and the previous Move PP test
+changeset, because #206 makes that statement false.
+
 It does not reject a declaration (#206) or run the product matrix (#208). It
 does not restore PP, add items, berries, a resource Move, or a default Move, and
 it does not change the report format for available Moves.
@@ -31,6 +35,10 @@ it does not change the report format for available Moves.
   the readable record and the snapshot agree without a second formatter.
 - **The marker is player language.** `no uses left` names the reason without
   internal identifiers or formulas; the rejection message reuses the same phrase.
+- **The stale limitation goes with the marker.** The `consumeMovePp` JSDoc, the
+  README action step, and the previous product-test changeset still described
+  the zero-use Move as allowed. Keeping them would contradict the report and the
+  rejection, so the same change corrects them.
 
 ## Fixture and scenarios
 
@@ -41,7 +49,8 @@ The fixture is the default start with `player-emberling`'s `ember-burst` at
 2. the other Move keeps its PP line without the marker;
 3. a Move below the maximum still renders `24/25` without the marker;
 4. a combat without Move PP keeps the previous line;
-5. a history start entry carries the same marker in its report.
+5. a history start entry carries the same marker in its report;
+6. an action-entry report inherits the same marker from the snapshot.
 
 ## Results
 
@@ -49,8 +58,8 @@ Executed on 2026-12-06:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/domain/report/duelmon-combat-report.test.ts plugins/duelmon/tests/domain/history/duelmon-combat-history-entry.test.ts --conditions=development` | 65 pass, 0 fail, 165 expect() calls |
-| `bun run test` | 748 pass, 0 fail, 3547 expect() calls, 70 files |
+| `bun test plugins/duelmon/tests/domain/report/duelmon-combat-report.test.ts plugins/duelmon/tests/domain/history/duelmon-combat-history-entry.test.ts --conditions=development` | 66 pass, 0 fail, 166 expect() calls |
+| `bun run test` | 749 pass, 0 fail, 3546 expect() calls, 70 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
