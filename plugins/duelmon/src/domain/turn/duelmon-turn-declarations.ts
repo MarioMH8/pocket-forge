@@ -8,6 +8,7 @@ import { DuelmonCombat } from '../combat/duelmon-combat';
 import type { DuelmonCombatantGroup } from '../combat/duelmon-combatant-group';
 import { Phase2MoveConstraints } from '../start/phase-2-move.constraints';
 import { DuelmonCombatInput } from '../support/duelmon-combat.input';
+import { DuelmonTarget } from '../support/duelmon-target';
 import { DuelmonTurnDeclaration } from './duelmon-turn-declaration';
 
 /**
@@ -40,9 +41,12 @@ class DuelmonTurnDeclarations {
 	 * with `DuelmonTurnDeclaration.validate`. That validation also applies the
 	 * Move Availability rule, so a Move without uses left cannot enter a turn,
 	 * and the turn boundary applies the Phase 2 move-support policy, so a Move
-	 * the combat start would reject cannot enter a turn either. The set-level rules require a strict one-versus-one
-	 * combat and exactly one declaration per group, so a missing, extra, or
-	 * duplicated declaration is rejected before anything is resolved. Every
+	 * the combat start would reject cannot enter a turn either. The set-level
+	 * rules require a strict one-versus-one combat and exactly one declaration
+	 * per group, so a missing, extra, or duplicated declaration is rejected
+	 * before anything is resolved. A group is only reported as missing when it
+	 * submitted no declaration at all: a submitted declaration that failed is
+	 * explained by its own error instead of a second false "missing" one. Every
 	 * failure found in the pass is aggregated, and its path is prefixed with
 	 * `declarations.<index>`.
 	 *
@@ -100,6 +104,7 @@ class DuelmonTurnDeclarations {
 		const accepted: DuelmonTurnDeclaration[] = [];
 		const firstActorIndex = new Map<string, number>();
 		const firstGroupIndex = new Map<string, number>();
+		const submittedGroupIds = new Set<string>();
 
 		for (const [index, input] of inputs.entries()) {
 			const path = `declarations.${String(index)}`;
@@ -111,7 +116,14 @@ class DuelmonTurnDeclarations {
 				continue;
 			}
 
-			const validated = DuelmonTurnDeclaration.validate(catalog, combat, parsed.getRight());
+			const parsedInput = parsed.getRight();
+			const submittedGroupId = DuelmonTarget.findCombatant(combat, parsedInput.actorId)?.groupId;
+
+			if (submittedGroupId !== undefined) {
+				submittedGroupIds.add(submittedGroupId);
+			}
+
+			const validated = DuelmonTurnDeclaration.validate(catalog, combat, parsedInput);
 
 			if (validated.isLeft()) {
 				errors.push(...validated.getLeft().map(error => this.prefixPath(error, path)));
@@ -166,7 +178,7 @@ class DuelmonTurnDeclarations {
 		}
 
 		for (const group of groups) {
-			if (!firstGroupIndex.has(group.id)) {
+			if (!firstGroupIndex.has(group.id) && !submittedGroupIds.has(group.id)) {
 				errors.push(
 					new CombatResolutionErrorEntity(
 						'invalid-input',

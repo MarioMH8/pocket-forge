@@ -11,7 +11,9 @@ This change rejects a declaration whose Move has no uses left. The rejection
 happens in `DuelmonTurnDeclaration.validate`, before the turn orders anything,
 so no action resolves, no PP is spent, and the combat and the random state stay
 untouched. The same validation runs at the plugin boundary for a single
-`useMove` resolution, so both entry points apply the same rule.
+`useMove` resolution, so both entry points apply the same rule. The turn set also
+stops reporting a submitted-but-rejected group as missing, so the rejection list
+contains the real reason only.
 
 It does not add the report marker (#207) or the product matrix (#208). It does
 not restore PP, add items, berries, a resource Move, or a default Move.
@@ -26,10 +28,12 @@ not restore PP, add items, berries, a resource Move, or a default Move.
   `Move "<id>" has no uses left`, the same rule the available Move list reads in
   #205. The failure reason is `rejected` and the path is `input.moveId`, which
   the turn boundary prefixes with `declarations.<index>`.
-- **The turn aggregates as it already did.** A rejected declaration is also
-  reported as the missing declaration of its group. That is the existing
-  turn-set behaviour for every invalid declaration; the availability error is
-  the first and explanatory one.
+- **A rejected declaration is not "missing".** The turn set now records the
+  group of every parsed declaration before validating it, and only reports a
+  missing declaration for a group that submitted none. The old aggregation added
+  `Missing declaration for group "<id>"` next to every rejection, which is false
+  and not player language. Unparseable declarations keep the missing error
+  because their group cannot be known.
 - **No fallback resolution.** A rejected turn returns a left result, so no other
   Move is declared or resolved and the caller keeps the original `Combat` and
   `RandomPocket`.
@@ -46,10 +50,13 @@ The fixture is the default start with `player-emberling`'s `ember-burst` set to
 2. the combat primitives are unchanged after the rejection;
 3. the other known Move still validates;
 4. the plugin boundary rejects with `input.moveId`;
-5. the turn service rejects with `declarations.0.input.moveId`;
+5. the turn service rejects with `declarations.0.input.moveId` and no false
+   missing-declaration error;
 6. the turn error list is identical on a second call (determinism);
 7. the turn does not mutate the starting combat or its random state;
-8. the previous zero-use product and action tests assert the rejection.
+8. a declaration that still fails for another reason keeps its own error and no
+   false missing-declaration error;
+9. the previous zero-use product and action tests assert the rejection.
 
 ## Results
 
@@ -57,8 +64,8 @@ Executed on 2026-12-06:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/domain/turn/duelmon-turn-declaration.test.ts plugins/duelmon/tests/integration/turn-declaration-boundary.test.ts --conditions=development` | 9 pass, 0 fail, 31 expect() calls |
-| `bun run test` | 746 pass, 0 fail, 3544 expect() calls, 70 files |
+| `bun test plugins/duelmon/tests/domain/turn/duelmon-turn-declaration.test.ts plugins/duelmon/tests/integration/turn-declaration-boundary.test.ts --conditions=development` | 9 pass, 0 fail, 29 expect() calls |
+| `bun run test` | 746 pass, 0 fail, 3542 expect() calls, 70 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
