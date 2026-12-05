@@ -2,6 +2,7 @@ import { Combat } from '@pocket-forge/combat/domain';
 import { DuelmonCombatHistoryEntry, DuelmonCombatReport, DuelmonCombatStart } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
+import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders';
 import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 import { HistoryBuilder, HistoryEntryBuilder } from '../../support/builders/history.builders';
 
@@ -64,6 +65,19 @@ describe('DuelmonCombatHistoryEntry', () => {
 
 	it('renders the active combatants, HP, types, and moves', () => {
 		expect(HistoryEntryBuilder.entry().text).toBe(EXPECTED_TEXT);
+	});
+
+	it('marks a Move with no uses left in the entry report', () => {
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatStartBuilder.combat(),
+			'player-emberling',
+			'ember-burst',
+			0
+		);
+
+		expect(DuelmonCombatHistoryEntry.start(combat).text).toContain(
+			'ember-burst (Fire / Special / 40 power, PP 0/25, no uses left)'
+		);
 	});
 
 	it('does not expose internal details in the start text', () => {

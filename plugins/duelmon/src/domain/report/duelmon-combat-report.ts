@@ -1,14 +1,15 @@
 import type { Combat } from '@pocket-forge/combat/domain';
 
 import { DuelmonCombat } from '../combat/duelmon-combat';
+import { DuelmonMoveAvailability } from '../combat/duelmon-move-availability';
 
 /**
  * Human-readable projection of a Combat for the minimal Phase 1 screen.
  *
  * The report reads the same Combat as battle resolution through the semantic
  * views. It keeps no manual copy of the state and only renders the information
- * Phase 2 exposes: active combatants, current and maximum HP, types, Moves, and
- * their remaining and maximum PP.
+ * Phase 2 exposes: active combatants, current and maximum HP, types, Moves,
+ * their remaining and maximum PP, and whether a Move has no uses left.
  */
 class DuelmonCombatReport {
 	private readonly combat: DuelmonCombat;
@@ -60,9 +61,12 @@ class DuelmonCombatReport {
 				for (const move of combatant.moves()) {
 					const pp = movePp?.entry(move.id);
 					const uses = pp === undefined ? '' : `, PP ${String(pp.current)}/${String(pp.max)}`;
+					const unavailable = DuelmonMoveAvailability.isAvailable(movePp, move.id)
+						? ''
+						: `, ${DuelmonMoveAvailability.NO_USES_REASON}`;
 
 					lines.push(
-						`      - ${move.id} (${move.type} / ${move.category} / ${String(move.power)} power${uses})`
+						`      - ${move.id} (${move.type} / ${move.category} / ${String(move.power)} power${uses}${unavailable})`
 					);
 				}
 			}
