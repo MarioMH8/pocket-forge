@@ -8,6 +8,8 @@ import { DuelmonCombat } from '../combat/duelmon-combat';
 import type { DuelmonCombatantGroup } from '../combat/duelmon-combatant-group';
 import { Phase2MoveConstraints } from '../start/phase-2-move.constraints';
 import { DuelmonCombatInput } from '../support/duelmon-combat.input';
+import { DuelmonRecord } from '../support/duelmon-record';
+import { DuelmonTarget } from '../support/duelmon-target';
 import { DuelmonTurnDeclaration } from './duelmon-turn-declaration';
 
 /**
@@ -37,13 +39,17 @@ class DuelmonTurnDeclarations {
 	 * Receives and validates the declarations of one Duelmon turn.
 	 *
 	 * Every declaration is parsed with `DuelmonCombatInput.parse` and validated
-	 * with `DuelmonTurnDeclaration.validate`. The turn boundary also applies the
-	 * Phase 2 move-support policy, so a Move the combat start would reject cannot
-	 * enter a turn either. The set-level rules require a strict one-versus-one
-	 * combat and exactly one declaration per group, so a missing, extra, or
-	 * duplicated declaration is rejected before anything is resolved. Every
-	 * failure found in the pass is aggregated, and its path is prefixed with
-	 * `declarations.<index>`.
+	 * with `DuelmonTurnDeclaration.validate`. That validation also applies the
+	 * Move Availability rule, so a Move without uses left cannot enter a turn,
+	 * and the turn boundary applies the Phase 2 move-support policy, so a Move
+	 * the combat start would reject cannot enter a turn either. The set-level
+	 * rules require a strict one-versus-one combat and exactly one declaration
+	 * per group, so a missing, extra, or duplicated declaration is rejected
+	 * before anything is resolved. A group is only reported as missing when no
+	 * submitted declaration names one of its combatants: a declaration that
+	 * names an actor and then fails is explained by its own error instead of a
+	 * second false "missing" one. Every failure found in the pass is aggregated,
+	 * and its path is prefixed with `declarations.<index>`.
 	 *
 	 * The policy lives here and not in `DuelmonTurnDeclaration.validate` or the
 	 * plugin: the generic engine keeps resolving any bound action, while a Duelmon
@@ -99,9 +105,18 @@ class DuelmonTurnDeclarations {
 		const accepted: DuelmonTurnDeclaration[] = [];
 		const firstActorIndex = new Map<string, number>();
 		const firstGroupIndex = new Map<string, number>();
+		const submittedGroupIds = new Set<string>();
 
 		for (const [index, input] of inputs.entries()) {
 			const path = `declarations.${String(index)}`;
+			const actorId = DuelmonRecord.isRecord(input) ? input['actorId'] : undefined;
+			const submittedGroupId =
+				typeof actorId === 'string' ? DuelmonTarget.findCombatant(combat, actorId)?.groupId : undefined;
+
+			if (submittedGroupId !== undefined) {
+				submittedGroupIds.add(submittedGroupId);
+			}
+
 			const parsed = DuelmonCombatInput.parse(input);
 
 			if (parsed.isLeft()) {
@@ -165,7 +180,7 @@ class DuelmonTurnDeclarations {
 		}
 
 		for (const group of groups) {
-			if (!firstGroupIndex.has(group.id)) {
+			if (!firstGroupIndex.has(group.id) && !submittedGroupIds.has(group.id)) {
 				errors.push(
 					new CombatResolutionErrorEntity(
 						'invalid-input',

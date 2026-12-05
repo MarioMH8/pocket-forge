@@ -417,16 +417,12 @@ describe('Turn order product scenarios', () => {
 		for (const [moveId, expected] of [
 			[
 				'missing-move',
-				[
-					'invalid-input at declarations.0.input.moveId: Unknown Move "missing-move" in the Duelmon catalog',
-					'invalid-input at declarations: Missing declaration for group "player"',
-				],
+				['invalid-input at declarations.0.input.moveId: Unknown Move "missing-move" in the Duelmon catalog'],
 			],
 			[
 				OPPONENT_MOVE,
 				[
 					'rejected at declarations.0.input.moveId: Combatant "player-emberling" does not know Move "aqua-burst"',
-					'invalid-input at declarations: Missing declaration for group "player"',
 				],
 			],
 		] as const) {
@@ -462,7 +458,6 @@ describe('Turn order product scenarios', () => {
 
 		expect(CombatAccessors.failureIds(result.getLeft())).toEqual([
 			'invalid-target at declarations.0.input.target.id: Target "player-emberling" is not in the opposing group',
-			'invalid-input at declarations: Missing declaration for group "player"',
 		]);
 		expect(combatState.toPrimitives()).toEqual(before);
 		expect(combatState.randomPocket.toPrimitives()).toEqual({ seed: 42, state: 42 });
