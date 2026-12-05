@@ -162,6 +162,86 @@ describe('DuelmonCombatStart.create', () => {
 		});
 	});
 
+	it('rejects a missing Move PP attribute', () => {
+		const primitives = CombatStartBuilder.validPrimitives();
+
+		delete CombatStartBuilder.attributes(primitives)['movePp'];
+
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(primitives)), {
+			path: 'groups.0.combatants.0.attributes.movePp',
+			reason: 'missing-attribute',
+		});
+	});
+
+	it('rejects Move PP records that do not cover the known Moves', () => {
+		const missing = CombatStartBuilder.validPrimitives();
+		const missingRecords = CombatStartBuilder.movePp(missing);
+
+		missingRecords.splice(1);
+
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(missing)), {
+			path: 'groups.0.combatants.0.attributes.movePp',
+			reason: 'invalid-move-pp',
+		});
+
+		const unknown = CombatStartBuilder.validPrimitives();
+		const unknownRecords = CombatStartBuilder.movePp(unknown);
+
+		unknownRecords[0] = { ...unknownRecords[0], moveId: 'shade' };
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(unknown)), {
+			path: 'groups.0.combatants.0.attributes.movePp',
+			reason: 'invalid-move-pp',
+		});
+	});
+
+	it('rejects inconsistent or fractional Move PP records', () => {
+		const duplicated = CombatStartBuilder.validPrimitives();
+		const duplicatedRecords = CombatStartBuilder.movePp(duplicated);
+		const [firstRecord] = duplicatedRecords;
+
+		if (!firstRecord) {
+			throw new Error('Missing Move PP record');
+		}
+
+		duplicatedRecords.push({ ...firstRecord });
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(duplicated)), {
+			path: 'groups.0.combatants.0.attributes.movePp',
+			reason: 'invalid-move-pp',
+		});
+
+		const aboveMaximum = CombatStartBuilder.validPrimitives();
+		const aboveRecords = CombatStartBuilder.movePp(aboveMaximum);
+
+		aboveRecords[0] = { ...aboveRecords[0], current: 30 };
+
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(aboveMaximum)), {
+			path: 'groups.0.combatants.0.attributes.movePp',
+			reason: 'invalid-move-pp',
+		});
+
+		const fractional = CombatStartBuilder.validPrimitives();
+		const fractionalRecords = CombatStartBuilder.movePp(fractional);
+
+		fractionalRecords[0] = { ...fractionalRecords[0], current: 1.5 };
+
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(fractional)), {
+			path: 'groups.0.combatants.0.attributes.movePp',
+			reason: 'invalid-move-pp',
+		});
+	});
+
+	it('rejects a Move PP maximum that disagrees with the catalog snapshot', () => {
+		const primitives = CombatStartBuilder.validPrimitives();
+		const records = CombatStartBuilder.movePp(primitives);
+
+		records[0] = { ...records[0], max: 60 };
+
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(primitives)), {
+			path: 'groups.0.combatants.0.attributes.movePp',
+			reason: 'invalid-move-pp',
+		});
+	});
+
 	it('rejects current hp outside its valid range', () => {
 		const primitives = CombatStartBuilder.validPrimitives();
 		const combatantAttributes = CombatStartBuilder.attributes(primitives);

@@ -12,6 +12,7 @@ type DuelmonCombatStartErrorReason =
 	| 'invalid-group-count'
 	| 'invalid-hp'
 	| 'invalid-membership'
+	| 'invalid-move-pp'
 	| 'invalid-moves'
 	| 'invalid-random-pocket'
 	| 'invalid-request'

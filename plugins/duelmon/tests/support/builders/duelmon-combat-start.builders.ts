@@ -1,11 +1,14 @@
-import type { AttributeValues } from '@pocket-forge/attribute/domain';
+import type { AttributeRecord, AttributeValues } from '@pocket-forge/attribute/domain';
 import type { CombatantPrimitives, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import type { DuelmonCombatStartDefinitions, DuelmonCombatStartRequest } from '@pocket-forge/duelmon/domain';
-import { Gen1BattleStats } from '@pocket-forge/duelmon/domain';
+import { DuelmonCombatStart, DuelmonMove, DuelmonMovePp } from '@pocket-forge/duelmon/domain';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
 import { RandomPocketMother } from '@pocket-forge/rng/mother/domain';
+
+const EMBERLING_MOVES = ['ember-burst', 'tackle'] as const;
+const AQUAFIN_MOVES = ['aqua-burst', 'tackle'] as const;
 
 const EMBERLING_ATTRIBUTES: AttributeValues = {
 	attack: 57,
@@ -39,10 +42,7 @@ export default class DuelmonCombatStartBuilder {
 	/**
 	 * Definitions that govern the initial combat state.
 	 */
-	static readonly DEFINITIONS: DuelmonCombatStartDefinitions = {
-		combatant: [...Gen1BattleStats.DEFINITIONS],
-		group: [...Gen1BattleStats.GROUP_DEFINITIONS],
-	};
+	static readonly DEFINITIONS: DuelmonCombatStartDefinitions = DuelmonCombatStart.DEFINITIONS;
 
 	private static catalogCache: DuelmonCatalog | undefined;
 
@@ -103,6 +103,26 @@ export default class DuelmonCombatStartBuilder {
 	}
 
 	/**
+	 * Builds the initial Move PP records for a loadout.
+	 *
+	 * @param moveIds - Loadout Move identifiers.
+	 * @returns One record per Move with its catalog maximum.
+	 */
+	static movePp(moveIds: readonly string[]): AttributeRecord[] {
+		const moves = moveIds.map(moveId => {
+			const move = this.catalog().findMove(moveId);
+
+			if (!move) {
+				throw new Error(`Missing catalog move "${moveId}"`);
+			}
+
+			return DuelmonMove.fromMove(move);
+		});
+
+		return [...DuelmonMovePp.fromMoves(moves).toPrimitives()] as unknown as AttributeRecord[];
+	}
+
+	/**
 	 * Builds the expected initial combat snapshot.
 	 *
 	 * @param overrides - Combat primitive fields to replace.
@@ -116,8 +136,11 @@ export default class DuelmonCombatStartBuilder {
 					attributes: { activeCombatantIds: ['player-emberling'] },
 					combatants: [
 						{
-							attributes: { ...EMBERLING_ATTRIBUTES },
-							creature: this.creature('emberling-1', 'emberling', ['ember-burst', 'tackle']),
+							attributes: {
+								...EMBERLING_ATTRIBUTES,
+								movePp: this.movePp(EMBERLING_MOVES),
+							},
+							creature: this.creature('emberling-1', 'emberling', EMBERLING_MOVES),
 							groupId: 'player',
 							id: 'player-emberling',
 						},
@@ -128,8 +151,11 @@ export default class DuelmonCombatStartBuilder {
 					attributes: { activeCombatantIds: ['opponent-aquafin'] },
 					combatants: [
 						{
-							attributes: { ...AQUAFIN_ATTRIBUTES },
-							creature: this.creature('aquafin-1', 'aquafin', ['aqua-burst', 'tackle']),
+							attributes: {
+								...AQUAFIN_ATTRIBUTES,
+								movePp: this.movePp(AQUAFIN_MOVES),
+							},
+							creature: this.creature('aquafin-1', 'aquafin', AQUAFIN_MOVES),
 							groupId: 'opponent',
 							id: 'opponent-aquafin',
 						},
@@ -159,7 +185,7 @@ export default class DuelmonCombatStartBuilder {
 						{
 							creatureId: 'emberling-1',
 							id: 'player-emberling',
-							moveIds: ['ember-burst', 'tackle'],
+							moveIds: [...EMBERLING_MOVES],
 							speciesId: 'emberling',
 						},
 					],
@@ -171,7 +197,7 @@ export default class DuelmonCombatStartBuilder {
 						{
 							creatureId: 'aquafin-1',
 							id: 'opponent-aquafin',
-							moveIds: ['aqua-burst', 'tackle'],
+							moveIds: [...AQUAFIN_MOVES],
 							speciesId: 'aquafin',
 						},
 					],
