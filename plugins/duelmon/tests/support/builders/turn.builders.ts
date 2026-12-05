@@ -34,7 +34,7 @@ const QUICK_JAB = 'quick-jab';
 const MISSABLE_MOVE = 'ember-spark';
 const FULL_ACCURACY_MOVE = 'shade';
 const MOVES = [PLAYER_MOVE, OPPONENT_MOVE, TACKLE] as const;
-const TURN_ORDER_MOVES = [PLAYER_MOVE, OPPONENT_MOVE, QUICK_JAB, MISSABLE_MOVE, FULL_ACCURACY_MOVE] as const;
+const TURN_ORDER_MOVES = [PLAYER_MOVE, OPPONENT_MOVE, QUICK_JAB, MISSABLE_MOVE, FULL_ACCURACY_MOVE, TACKLE] as const;
 const RULES: readonly CombatRule[] = [DuelmonCombatBuilder.compositionRule()];
 const DRAW_RULE: CombatRule = ThresholdCombatCompletionRule.create(
 	{

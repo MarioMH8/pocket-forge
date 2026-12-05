@@ -19,8 +19,9 @@ belongs to story #192.
 
 The default start is `emberling` (Speed 70) with `ember-burst` (`25`) and
 `tackle` (`35`) against `aquafin` (Speed 48) with `aqua-burst` (`25`) and
-`tackle` (`35`). The miss scenario adds `ember-spark` (`25`, accuracy 90) to the
-player and raises its Speed to 100, with seed 4.
+`tackle` (`35`). The miss scenario replaces the player loadout with
+`ember-spark` (`25`, accuracy 90) and `tackle`, and raises the player Speed to
+100 with seed 4.
 
 The suite lives in
 [`plugins/duelmon/tests/integration/move-pp-product.test.ts`](../../plugins/duelmon/tests/integration/move-pp-product.test.ts)
@@ -30,9 +31,12 @@ and covers:
 2. a hit spends one use of the used Move;
 3. the other Move and the other combatant keep their uses;
 4. a miss still spends one use;
-5. the state survives serialization and the history round-trips;
-6. the history records `It has 24/25 uses left.` for each resolved action;
-7. a Move with zero uses is still declared and resolved in this story.
+5. both combatants can spend the same Move without sharing its uses;
+6. a second turn keeps the uses spent in the first one;
+7. the state survives serialization and the history round-trips;
+8. the history records `ember-burst has 24/25 uses left.` for each resolved
+   action;
+9. a Move with zero uses is still declared and resolved in this story.
 
 The scenario builder now rebuilds `movePp` when a test replaces a loadout, so a
 missable Move starts with its own catalog record instead of the default one.
@@ -43,9 +47,9 @@ Executed on 2026-12-05:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/integration/move-pp-product.test.ts --conditions=development` | 6 pass, 0 fail, 26 expect() calls |
+| `bun test plugins/duelmon/tests/integration/move-pp-product.test.ts --conditions=development` | 8 pass, 0 fail, 33 expect() calls |
 | `bun test plugins/duelmon/tests/domain/turn/duelmon-turn-declarations.test.ts --conditions=development` | 28 pass, 0 fail, 102 expect() calls |
-| `bun run test` | 724 pass, 0 fail, 3496 expect() calls, 69 files |
+| `bun run test` | 727 pass, 0 fail, 3508 expect() calls, 69 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
@@ -54,8 +58,9 @@ Executed on 2026-12-05:
 | Initialization test | `starts every known Move with its current and maximum uses` | pass |
 | Consumption on a hit | `spends one use on a hit without touching another Move or combatant` | pass |
 | Consumption on a miss | `spends one use when the Move misses` | pass |
-| Per Move and per combatant | `spends one use on a hit without touching another Move or combatant` | pass |
+| Per Move and per combatant | `spends one use on a hit without touching another Move or combatant`; `keeps the uses of each combatant when both use the same Move` | pass |
 | Serialization | `keeps the spent uses in the state and across serialization` | pass |
+| No PP restoration | `does not restore spent uses on the next turn` | pass |
 | Results documented | This record | pass |
 
 ## Acceptance criteria

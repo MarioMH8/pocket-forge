@@ -10,8 +10,10 @@ import CombatAccessors from '../support/helpers/combat.accessors';
 /*
  * Product tests for the Phase 2 Move PP slice (#203).
  *
- * Every scenario starts from the real content contract and composes the real
+ * Most scenarios start from the real content contract and compose the real
  * `DuelmonCombatPlugin`, action bindings, rules, and `Gen1UseMoveMechanics`.
+ * The loadout, hit, miss, history, and zero-use scenarios rebuild the start
+ * snapshot through the shared builders to control content and PP.
  * The suite covers initialization, a hit, a miss, per-Move and per-combatant
  * isolation, serialization, the recorded history, and the absence of the
  * zero-use block that belongs to the next story.
@@ -67,10 +69,29 @@ describe('Move PP product scenarios', () => {
 		const combat = turn.resolution.combat;
 
 		expect(turn.actions.map(action => action.actorId)).toEqual([PLAYER, OPPONENT]);
+		expect(turn.actions[0]?.missed).toBeUndefined();
 		expect(CombatAccessors.movePpCurrent(combat, PLAYER, PLAYER_MOVE)).toBe(24);
 		expect(CombatAccessors.movePpCurrent(combat, PLAYER, TACKLE)).toBe(35);
 		expect(CombatAccessors.movePpCurrent(combat, OPPONENT, OPPONENT_MOVE)).toBe(24);
 		expect(CombatAccessors.movePpCurrent(combat, OPPONENT, TACKLE)).toBe(35);
+	});
+
+	it('keeps the uses of each combatant when both use the same Move', () => {
+		const turn = TurnOrderScenarioBuilder.resolved(CombatStartBuilder.started(), TACKLE, TACKLE);
+
+		expect(CombatAccessors.movePpCurrent(turn.resolution.combat, PLAYER, TACKLE)).toBe(34);
+		expect(CombatAccessors.movePpCurrent(turn.resolution.combat, OPPONENT, TACKLE)).toBe(34);
+	});
+
+	it('does not restore spent uses on the next turn', () => {
+		const first = TurnOrderScenarioBuilder.resolved(CombatStartBuilder.started(), PLAYER_MOVE, OPPONENT_MOVE);
+		const second = TurnOrderScenarioBuilder.resolved(first.resolution.combat, TACKLE, TACKLE);
+		const combat = second.resolution.combat;
+
+		expect(CombatAccessors.movePpCurrent(combat, PLAYER, PLAYER_MOVE)).toBe(24);
+		expect(CombatAccessors.movePpCurrent(combat, PLAYER, TACKLE)).toBe(34);
+		expect(CombatAccessors.movePpCurrent(combat, OPPONENT, OPPONENT_MOVE)).toBe(24);
+		expect(CombatAccessors.movePpCurrent(combat, OPPONENT, TACKLE)).toBe(34);
 	});
 
 	it('spends one use when the Move misses', () => {
@@ -107,8 +128,8 @@ describe('Move PP product scenarios', () => {
 		const entries = DuelmonCombatHistory.start(start).recordTurn(turn).entries();
 
 		expect(entries.map(entry => entry.kind)).toEqual(['start', 'action', 'action']);
-		expect(entries[1]?.text).toContain('It has 24/25 uses left.');
-		expect(entries[2]?.text).toContain('It has 24/25 uses left.');
+		expect(entries[1]?.text).toContain('ember-burst has 24/25 uses left.');
+		expect(entries[2]?.text).toContain('aqua-burst has 24/25 uses left.');
 		expect(entries[1]?.text).toContain('PP 24/25');
 	});
 
