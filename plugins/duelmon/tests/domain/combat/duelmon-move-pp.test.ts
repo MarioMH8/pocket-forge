@@ -1,0 +1,76 @@
+import type { AttributeValues } from '@pocket-forge/attribute/domain';
+import { DuelmonMovePp } from '@pocket-forge/duelmon/domain';
+import { describe, expect, it } from 'bun:test';
+
+const ENTRIES = [
+	{ current: 25, max: 25, moveId: 'ember-burst' },
+	{ current: 17, max: 35, moveId: 'tackle' },
+] as const;
+
+describe('DuelmonMovePp', () => {
+	it('defines one required record per Move with its current and maximum uses', () => {
+		const definition = DuelmonMovePp.DEFINITION;
+
+		expect(definition.key).toBe('movePp');
+		expect(definition.type).toBe('array');
+		expect(definition.required).toBe(true);
+		expect(definition.constraints.maxLength).toBe(4);
+		expect(definition.constraints.itemDefinition?.constraints.fields?.map(field => field.key)).toEqual([
+			'moveId',
+			'current',
+			'max',
+		]);
+	});
+
+	it('hydrates plain records and serializes them back', () => {
+		const state = DuelmonMovePp.fromPrimitives(ENTRIES);
+
+		expect(state.entries).toEqual(ENTRIES);
+		expect(state.toPrimitives()).toEqual(ENTRIES);
+	});
+
+	it('reads one Move record', () => {
+		const state = DuelmonMovePp.fromPrimitives(ENTRIES);
+
+		expect(state.entry('tackle')).toEqual({ current: 17, max: 35, moveId: 'tackle' });
+		expect(state.entry('shade')).toBeUndefined();
+	});
+
+	it('reads the state from a combatant attribute map', () => {
+		const values: AttributeValues = { [DuelmonMovePp.KEY]: [...ENTRIES] };
+
+		expect(DuelmonMovePp.fromValues(values, 'DuelmonCombatant "player"').entries).toEqual(ENTRIES);
+	});
+
+	it('does not expose its internal records', () => {
+		const state = DuelmonMovePp.fromPrimitives(ENTRIES);
+		const primitives = state.toPrimitives() as unknown as { current: number }[];
+		const [first] = primitives;
+
+		if (!first) {
+			throw new Error('Missing first Move PP record');
+		}
+
+		first.current = 0;
+
+		expect(state.entries[0]?.current).toBe(25);
+	});
+
+	it('rejects a repeated Move', () => {
+		expect(() => DuelmonMovePp.fromPrimitives([...ENTRIES, { current: 35, max: 35, moveId: 'tackle' }])).toThrow(
+			'more than once'
+		);
+	});
+
+	it('rejects current uses above the maximum', () => {
+		expect(() => DuelmonMovePp.fromPrimitives([{ current: 36, max: 35, moveId: 'tackle' }])).toThrow(
+			'above the maximum'
+		);
+	});
+
+	it('rejects malformed records and a missing attribute', () => {
+		expect(() => DuelmonMovePp.fromPrimitives([{ current: 25, max: 25, moveId: '' }] as never)).toThrow();
+
+		expect(() => DuelmonMovePp.fromValues({}, 'DuelmonCombatant "player"')).toThrow('movePp');
+	});
+});
