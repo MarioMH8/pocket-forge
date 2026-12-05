@@ -4,6 +4,7 @@ import type { Combatant } from '@pocket-forge/combat/domain';
 import { DuelmonMove } from '../move/duelmon-move';
 import { DuelmonSpecies } from '../species/duelmon-species';
 import { DuelmonAttributeReader } from '../support/duelmon-attribute-reader';
+import { DuelmonMovePp } from './duelmon-move-pp';
 
 /**
  * Semantic view of a neutral Combatant.
@@ -22,6 +23,7 @@ class DuelmonCombatant {
 	 */
 	readonly id: string;
 	private cachedAttributes: DuelmonCombatantAttributes | undefined;
+	private cachedMovePp: DuelmonMovePp | undefined;
 	private readonly combatant: Combatant;
 	private readonly values: AttributeValues;
 
@@ -105,6 +107,18 @@ class DuelmonCombatant {
 	 */
 	static fromCombatant(combatant: Combatant): DuelmonCombatant {
 		return new DuelmonCombatant(combatant);
+	}
+
+	/**
+	 * Move PP state of the combatant.
+	 *
+	 * @returns One typed record per known Move.
+	 * @throws {InvalidArgumentError} When the combatant has no valid `movePp` attribute.
+	 */
+	movePp(): DuelmonMovePp {
+		this.cachedMovePp ??= DuelmonMovePp.fromValues(this.values, `DuelmonCombatant "${this.id}"`);
+
+		return this.cachedMovePp;
 	}
 
 	/**
