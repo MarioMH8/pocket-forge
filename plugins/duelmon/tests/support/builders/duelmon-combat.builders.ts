@@ -1,4 +1,4 @@
-import type { AttributeDefinition, AttributeValues } from '@pocket-forge/attribute/domain';
+import type { AttributeDefinition, AttributeRecord, AttributeValues } from '@pocket-forge/attribute/domain';
 import { AttributeDefinitionMother } from '@pocket-forge/attribute/mother/domain';
 import type { Combat, CombatantPrimitives, CombatPrimitives } from '@pocket-forge/combat/domain';
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
@@ -19,6 +19,8 @@ import {
 import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import {
 	DuelmonCombatPlugin,
+	DuelmonMove,
+	DuelmonMovePp,
 	Gen1BattleStats,
 	Gen1UseMoveMechanics,
 	ModifyAttributeAction,
@@ -227,13 +229,6 @@ export default class DuelmonCombatBuilder {
 		return CombatEntity.fromPrimitives(this.primitives(overrides, powers));
 	}
 
-	/**
-	 * Builds the creature snapshot referenced by a combatant.
-	 *
-	 * @param speciesId - Species identifier from the dataset.
-	 * @param moveIds - Loadout move identifiers from the dataset.
-	 * @returns Creature primitives.
-	 */
 	static creature(speciesId: string, moveIds: readonly string[] = []): CombatantPrimitives['creature'] {
 		const catalog = this.catalog();
 
@@ -276,6 +271,26 @@ export default class DuelmonCombatBuilder {
 			[...COMPLETION_CONFIG_DEFINITIONS],
 			[...Gen1BattleStats.DEFINITIONS]
 		).getRight();
+	}
+
+	/**
+	 * Builds the initial Move PP records for a loadout.
+	 *
+	 * @param moveIds - Loadout Move identifiers.
+	 * @returns One record per Move with its catalog maximum.
+	 */
+	static movePp(moveIds: readonly string[]): AttributeRecord[] {
+		const moves = moveIds.map(moveId => {
+			const move = this.catalog().findMove(moveId);
+
+			if (!move) {
+				throw new Error(`Missing catalog move "${moveId}"`);
+			}
+
+			return DuelmonMove.fromMove(move);
+		});
+
+		return [...DuelmonMovePp.fromMoves(moves).toPrimitives()] as unknown as AttributeRecord[];
 	}
 
 	/**
@@ -408,27 +423,25 @@ export default class DuelmonCombatBuilder {
 	 * @returns The combat snapshot.
 	 */
 	static useMoveCombat(overrides: Partial<CombatPrimitives> = {}, options: UseMoveCombatOptions = {}): Combat {
+		const attackerMoves = options.attackerMoves ?? USE_MOVE_ATTACKER_MOVES;
+		const attackerAttributes: AttributeValues = {
+			attack: 100,
+			defense: 80,
+			hp: 100,
+			level: 50,
+			maxHp: 100,
+			movePp: this.movePp(attackerMoves),
+			special: 120,
+			speed: 50,
+		};
+
 		return CombatEntity.fromPrimitives({
 			attributes: {},
 			groups: [
 				CombatantGroupMother.primitives({
 					attributes: { activeCombatantIds: options.attackerActive === false ? [] : ['combatant-a'] },
 					combatants: [
-						this.combatant(
-							'combatant-a',
-							'group-a',
-							'emberling',
-							{
-								attack: 100,
-								defense: 80,
-								hp: 100,
-								level: 50,
-								maxHp: 100,
-								special: 120,
-								speed: 50,
-							},
-							options.attackerMoves ?? USE_MOVE_ATTACKER_MOVES
-						),
+						this.combatant('combatant-a', 'group-a', 'emberling', attackerAttributes, attackerMoves),
 					],
 					id: 'group-a',
 				}),

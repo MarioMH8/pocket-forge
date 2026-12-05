@@ -1,3 +1,4 @@
+import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonMove, UseMoveAction } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
@@ -30,6 +31,7 @@ describe('UseMoveAction', () => {
 		const transition = result.getRight();
 
 		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(31);
+		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'ember-burst')).toBe(24);
 		expect(transition.events).toEqual([
 			{
 				payload: {
@@ -141,6 +143,7 @@ describe('UseMoveAction', () => {
 		const transition = result.getRight();
 
 		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(100);
+		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'gamble')).toBe(4);
 		expect(transition.events).toEqual([
 			{
 				payload: {
@@ -178,6 +181,7 @@ describe('UseMoveAction', () => {
 		const transition = result.getRight();
 
 		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(100);
+		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'tackle')).toBe(34);
 		expect(transition.events).toEqual([
 			{
 				payload: {
@@ -193,6 +197,41 @@ describe('UseMoveAction', () => {
 			},
 		]);
 		expect(transition.combat.randomPocket.toPrimitives()).toEqual(combat.randomPocket.toPrimitives());
+	});
+
+	it('clamps a Move with zero uses at zero instead of blocking it', () => {
+		const primitives = DuelmonCombatBuilder.useMoveCombat().toPrimitives();
+		const attacker = primitives.groups
+			.flatMap(group => group.combatants)
+			.find(combatant => combatant.id === ATTACKER_ID);
+		const movePp = attacker?.attributes['movePp'];
+
+		if (!Array.isArray(movePp)) {
+			throw new TypeError('Missing Move PP records');
+		}
+
+		const records = movePp as { current: number; moveId: string }[];
+		const entry = records.find(record => record.moveId === 'ember-burst');
+
+		if (!entry) {
+			throw new Error('Missing Move PP record');
+		}
+
+		entry.current = 0;
+
+		const combat = CombatEntity.fromPrimitives(primitives);
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'ember-burst',
+				target: { id: TARGET_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(result.isRight()).toBe(true);
+		expect(CombatAccessors.movePpCurrent(result.getRight().combat, ATTACKER_ID, 'ember-burst')).toBe(0);
 	});
 
 	it('reports an unknown move id as structured invalid input', () => {
