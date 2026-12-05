@@ -2,6 +2,8 @@ import type { AttributeValues } from '@pocket-forge/attribute/domain';
 import { DuelmonMovePp } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
+import { MoveBuilder } from '../../support/builders/catalog.builders';
+
 const ENTRIES = [
 	{ current: 25, max: 25, moveId: 'ember-burst' },
 	{ current: 17, max: 35, moveId: 'tackle' },
@@ -34,6 +36,16 @@ describe('DuelmonMovePp', () => {
 
 		expect(state.entry('tackle')).toEqual({ current: 17, max: 35, moveId: 'tackle' });
 		expect(state.entry('shade')).toBeUndefined();
+	});
+
+	it('builds one record per known Move from the catalog maximum', () => {
+		const moves = [MoveBuilder.catalogMove('ember-burst'), MoveBuilder.catalogMove('tackle')];
+		const state = DuelmonMovePp.fromMoves(moves);
+
+		expect(state.toPrimitives()).toEqual([
+			{ current: 25, max: 25, moveId: 'ember-burst' },
+			{ current: 35, max: 35, moveId: 'tackle' },
+		]);
 	});
 
 	it('reads the state from a combatant attribute map', () => {

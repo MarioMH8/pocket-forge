@@ -8,18 +8,22 @@
 
 This change defines the `movePp` battle attribute and its semantic value in the
 Duelmon plugin. It adds the attribute definition, the closed record
-`{ moveId, current, max }`, parsing from and serialization to plain records, and
-the consistency rules the state owns.
+`{ moveId, current, max }`, parsing from and serialization to plain records, a
+catalog-backed factory that reads each Move maximum, and the consistency rules
+the state owns.
 
-It does not initialize the attribute at combat start (#199), render it (#200),
-consume it (#201), record it in the history (#202), or block Moves without uses
-(#192). It also does not restore PP, add items, berries, or resource Moves.
+It does not wire the definition into the combat start, initialize the attribute
+there (#199), render it (#200), consume it (#201), record it in the history
+(#202), or block Moves without uses (#192). It also does not restore PP, add
+items, berries, or resource Moves.
 
 ## Decisions
 
 - **One explicit record per known Move.** The array is keyed by `moveId`, not by
-  position, so it does not drift when a loadout changes. The maximum stays in
-  the record and the catalog `pp` remains the source of the maximum (#199).
+  position, so it does not drift when a loadout changes. `DuelmonMovePp.fromMoves`
+  reads the catalog `pp` as the maximum and initializes `current` to it, so the
+  state factory cannot invent a maximum. The combat start wiring that calls it is
+  #199.
 - **The record is a closed attribute value.** `moveId`, `current`, and `max` are
   the only fields; the attribute definition rejects undeclared fields, extra
   records beyond a four-Move loadout, and values outside the Gen 1 PP range.
@@ -37,12 +41,13 @@ The domain test uses two literal records: `ember-burst` at `25/25` and `tackle` 
 
 1. the definition key, type, required flag, list bound, and record fields;
 2. hydration and serialization round trip;
-3. lookup by Move identifier;
-4. reading from a combatant attribute map;
-5. isolation from returned primitives;
-6. a repeated Move rejection;
-7. `current` above `max` rejection;
-8. a malformed record and a missing attribute rejection.
+3. a catalog-backed factory that keeps one record per known Move and its maximum;
+4. lookup by Move identifier;
+5. reading from a combatant attribute map;
+6. isolation from returned primitives;
+7. a repeated Move rejection;
+8. `current` above `max` rejection;
+9. a malformed record and a missing attribute rejection.
 
 ## Results
 
@@ -50,16 +55,16 @@ Executed on 2026-12-05:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/domain/combat/duelmon-move-pp.test.ts --conditions=development` | 8 pass, 0 fail, 15 expect() calls |
+| `bun test plugins/duelmon/tests/domain/combat/duelmon-move-pp.test.ts --conditions=development` | 9 pass, 0 fail, 16 expect() calls |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
 | Acceptance criterion | Test or evidence | Result |
 | --- | --- | --- |
-| The state defines one record per known Move | The array definition and `fromPrimitives` | pass |
+| The state defines one record per known Move | `builds one record per known Move from the catalog maximum`; the array definition | pass |
 | Each record includes the Move, current, and maximum | `defines one required record per Move with its current and maximum uses`; hydration test | pass |
 | The state is serializable and reproducible | `hydrates plain records and serializes them back`; `does not expose its internal records` | pass |
-| The maximum comes from the catalog | The record keeps `max`; #199 initializes it from the catalog `pp` | pass |
+| The maximum comes from the catalog | `builds one record per known Move from the catalog maximum` reads `DuelmonMove.pp` | pass |
 | No parallel model outside the battle state | `movePp` is a plain attribute value validated by its definition | pass |
 
 ## Acceptance criteria
@@ -67,7 +72,7 @@ Executed on 2026-12-05:
 - [x] The state defines one record per known Move.
 - [x] Each record includes the Move, current uses, and maximum.
 - [x] The state is serializable and reproducible.
-- [x] The maximum is stored in the record from the catalog.
+- [x] The maximum is read from the catalog by the state factory.
 - [x] No parallel model is created outside the battle state.
 
 ## References

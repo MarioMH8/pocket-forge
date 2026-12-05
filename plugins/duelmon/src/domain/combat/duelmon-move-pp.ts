@@ -2,6 +2,7 @@ import InvalidArgumentError from '@hexadrop/error/invalid-argument';
 import type { AttributeValues } from '@pocket-forge/attribute/domain';
 import { AttributeDefinition } from '@pocket-forge/attribute/domain';
 
+import type { DuelmonMove } from '../move/duelmon-move';
 import { DuelmonAttributeReader } from '../support/duelmon-attribute-reader';
 
 const MOVE_PP_ENTRY = AttributeDefinition.create({
@@ -87,6 +88,24 @@ class DuelmonMovePp {
 
 	private constructor(entries: readonly DuelmonMovePpEntry[]) {
 		this.entries = Object.freeze(entries.map(entry => Object.freeze({ ...entry })));
+	}
+
+	/**
+	 * Builds the initial state from the catalog Moves a combatant knows.
+	 *
+	 * The catalog `pp` is the maximum and the initial current uses equal it, so
+	 * every known Move gets exactly one record in loadout order.
+	 *
+	 * @param moves - Known Moves, already resolved through the catalog.
+	 * @param context - Combatant description used in the error message.
+	 * @returns The initial Move PP state.
+	 * @throws {InvalidArgumentError} When the loadout is empty or repeats a Move.
+	 */
+	static fromMoves(moves: readonly DuelmonMove[], context = 'DuelmonMovePp'): DuelmonMovePp {
+		return this.fromPrimitives(
+			moves.map(move => ({ current: move.pp, max: move.pp, moveId: move.id })),
+			context
+		);
 	}
 
 	/**
