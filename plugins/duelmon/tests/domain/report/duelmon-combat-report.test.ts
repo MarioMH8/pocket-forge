@@ -1,9 +1,11 @@
-import type { AttributeRecord } from '@pocket-forge/attribute/domain';
-import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonCombat, DuelmonCombatReport, DuelmonCombatStart } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
+import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders';
 import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
+
+const PLAYER = 'player-emberling';
+const PLAYER_MOVE = 'ember-burst';
 
 const EXPECTED_LINES = [
 	'Combat "combat-1"',
@@ -49,42 +51,35 @@ describe('DuelmonCombatReport', () => {
 	});
 
 	it('renders the current PP when it is below the maximum', () => {
-		const primitives = structuredClone(DuelmonCombatStartBuilder.primitives());
-		const player = primitives.groups
-			.flatMap(groupEntry => groupEntry.combatants)
-			.find(combatantEntry => combatantEntry.id === 'player-emberling');
-		const movePp = player?.attributes['movePp'];
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatStartBuilder.combat(),
+			PLAYER,
+			PLAYER_MOVE,
+			24
+		);
 
-		expect(Array.isArray(movePp)).toBe(true);
+		expect(DuelmonCombatReport.fromCombat(combat).toString()).toContain(
+			'ember-burst (Fire / Special / 40 power, PP 24/25)'
+		);
+	});
 
-		if (!Array.isArray(movePp)) {
-			return;
-		}
+	it('marks a Move with no uses left as unavailable', () => {
+		const combat = DuelmonCombatBuilder.withMovePpCurrent(
+			DuelmonCombatStartBuilder.combat(),
+			PLAYER,
+			PLAYER_MOVE,
+			0
+		);
+		const text = DuelmonCombatReport.fromCombat(combat).toString();
 
-		const records = movePp as AttributeRecord[];
-		const [first] = records;
-
-		if (!first) {
-			return;
-		}
-
-		records[0] = { ...first, current: 24 };
-
-		const text = DuelmonCombatReport.fromCombat(CombatEntity.fromPrimitives(primitives)).toString();
-
-		expect(text).toContain('ember-burst (Fire / Special / 40 power, PP 24/25)');
+		expect(text).toContain('ember-burst (Fire / Special / 40 power, PP 0/25, no uses left)');
+		expect(text).toContain('tackle (Normal / Physical / 35 power, PP 35/35)');
+		expect(text).not.toContain('tackle (Normal / Physical / 35 power, PP 35/35, no uses left)');
 	});
 
 	it('keeps the previous Move line for a combat without Move PP', () => {
-		const primitives = structuredClone(DuelmonCombatStartBuilder.primitives());
-
-		for (const groupEntry of primitives.groups) {
-			for (const combatantEntry of groupEntry.combatants) {
-				delete combatantEntry.attributes['movePp'];
-			}
-		}
-
-		const lines = DuelmonCombatReport.fromCombat(CombatEntity.fromPrimitives(primitives)).lines();
+		const combat = DuelmonCombatBuilder.withoutMovePp(DuelmonCombatStartBuilder.combat());
+		const lines = DuelmonCombatReport.fromCombat(combat).lines();
 
 		expect(lines).toContain('      - ember-burst (Fire / Special / 40 power)');
 	});

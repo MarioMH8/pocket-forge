@@ -36,7 +36,7 @@ A read-only semantic projection of a neutral Combatant Group. It exposes its com
 _Avoid_: Team view, side DTO
 
 **Duelmon Combat Report**:
-A human-readable text projection of a Duelmon Combat View for the minimal screen and the basic history. It renders only the state the current slice exposes, read from the combat snapshot it receives: the initial state and every action successor produce the same kind of report, including current and maximum HP, Moves, and their remaining and maximum PP. Keeps no manual copy of the combat.
+A human-readable text projection of a Duelmon Combat View for the minimal screen and the basic history. It renders only the state the current slice exposes, read from the combat snapshot it receives: the initial state and every action successor produce the same kind of report, including current and maximum HP, Moves, and their remaining and maximum PP; a Move with no uses left adds the shared `no uses left` marker to its line. Keeps no manual copy of the combat.
 _Avoid_: Log formatter, screen model
 
 **Duelmon Combat History**:

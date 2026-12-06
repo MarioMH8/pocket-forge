@@ -59,9 +59,10 @@ stats, the group active subset, and the required `movePp` definition. Inject it,
 or an equivalent catalog that includes `DuelmonMovePp.DEFINITION`.
 
 The report shows each group's active combatant, current and maximum HP, species
-types, loadout moves, and each Move's current and maximum PP. It does not render
-accuracy, priority, status conditions, stat stages, or other information outside
-the current slice. Views keep no manual copy of the state: the `Combat` snapshot
+types, loadout moves, and each Move's current and maximum PP. A Move with no uses
+left is marked `no uses left` in its line. The report does not render accuracy,
+priority, status conditions, stat stages, or other information outside the
+current slice. Views keep no manual copy of the state: the `Combat` snapshot
 remains the source of truth.
 
 ## Declaring a turn action
@@ -83,10 +84,12 @@ target scopes used by the other registered actions. A declaration without a
 `moveId` is rejected instead of selecting a default Move, and one declaration
 carries exactly one Move. The declaration is input, not state: parsing it does
 not change the `Combat`, and `Combat` has no pending or confirmed action state.
-Actor activity, Move ownership, and target validity are not checked by the
-parser; they belong to declaration validation against the combat before the
-turn resolves. `DuelmonTurnDeclaration.validate` owns those rules and the
-plugin applies them to `useMove` declarations before dispatch. Phase 2 move
+Actor activity, Move ownership, remaining Move PP, and target validity are not
+checked by the parser; they belong to declaration validation against the combat
+before the turn resolves. `DuelmonTurnDeclaration.validate` owns those rules and
+the plugin applies them to `useMove` declarations before dispatch. A Move with
+no uses left is rejected with `Move "<id>" has no uses left` and changes nothing;
+no other Move is selected in its place. Phase 2 move
 support is a different boundary: `DuelmonTurnDeclarations.receive` applies
 `Phase2MoveConstraints`, while the parser, the declaration, and the plugin stay
 generic. Phase 2 move declarations bind every content Move to `useMove`; generic
@@ -105,11 +108,11 @@ const declarations = DuelmonTurnDeclarations.receive(catalog, combat, [
 ```
 
 It parses each entry with `DuelmonCombatInput.parse` and validates it with
-`DuelmonTurnDeclaration.validate`, applies the Phase 2 move-support policy
-(`Phase2MoveConstraints`) at the turn boundary, and then requires exactly one
-declaration per group in a strict one-versus-one combat. Missing, duplicated,
-unsupported, or out-of-scope declarations are rejected with aggregated
-failures; nothing is resolved, no events are emitted, and the `Combat` stays
+`DuelmonTurnDeclaration.validate`, which applies the Move Availability rule, then
+applies the Phase 2 move-support policy (`Phase2MoveConstraints`) at the turn
+boundary, and finally requires exactly one declaration per group in a strict
+one-versus-one combat. Missing, duplicated, spent, unsupported, or out-of-scope
+declarations are rejected with aggregated failures; nothing is resolved, no events are emitted, and the `Combat` stays
 unchanged. The policy is a turn-content rule, not a generic action rule:
 `DuelmonTurnDeclaration.validate` and the plugin keep applying their own
 contracts; for callers that do not go through a turn, the engine still
@@ -422,8 +425,9 @@ another:
    injected `UseMoveMechanics`.
 4. Apply the hit or miss result and update the target HP through the injected
    numeric `hp` attribute definition.
-5. Spend one use of the resolved Move on the attacker, including a miss, and
-   clamp the current uses at zero without blocking it in this slice.
+5. Spend one use of the resolved Move on the attacker, including a miss.
+   Declaration validation rejects a Move with no uses left before the action
+   runs, so the spend never needs to block on its own.
 
 Status moves are rejected by category. Physical and Special moves are accepted
 even when their power is 0 by the generic action; a Phase 2 combat only starts
@@ -471,7 +475,7 @@ The per-type truncation matters: Ice against Water/Flying starts from a base of
 
 This slice covers a single damaging hit per action. It does not implement:
 
-- Blocking a Move without uses; the current slice clamps at zero and allows it.
+- Restoring spent Move PP and the no-available-Move resource fallback.
 - Switching.
 - Status conditions, volatile statuses, or stat stages.
 - Critical hits and their ratio.
