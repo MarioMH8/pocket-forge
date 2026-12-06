@@ -4,6 +4,7 @@ import type { Combatant } from '@pocket-forge/combat/domain';
 import { DuelmonMove } from '../move/duelmon-move';
 import { DuelmonSpecies } from '../species/duelmon-species';
 import { DuelmonAttributeReader } from '../support/duelmon-attribute-reader';
+import { DuelmonMoveAvailability } from './duelmon-move-availability';
 import { DuelmonMovePp } from './duelmon-move-pp';
 
 /**
@@ -107,6 +108,27 @@ class DuelmonCombatant {
 	 */
 	static fromCombatant(combatant: Combatant): DuelmonCombatant {
 		return new DuelmonCombatant(combatant);
+	}
+
+	/**
+	 * Known Moves that can be declared in the current combat state.
+	 *
+	 * @returns The Moves with uses left, in loadout order.
+	 */
+	availableMoves(): readonly DuelmonMove[] {
+		const movePp = this.optionalMovePp();
+
+		return this.moves().filter(move => DuelmonMoveAvailability.isAvailable(movePp, move.id));
+	}
+
+	/**
+	 * Whether one known Move can be declared in the current combat state.
+	 *
+	 * @param moveId - Move identifier.
+	 * @returns `false` when the Move has no uses left.
+	 */
+	isMoveAvailable(moveId: string): boolean {
+		return DuelmonMoveAvailability.isAvailable(this.optionalMovePp(), moveId);
 	}
 
 	/**

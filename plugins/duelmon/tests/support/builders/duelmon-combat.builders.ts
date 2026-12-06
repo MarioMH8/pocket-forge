@@ -505,4 +505,25 @@ export default class DuelmonCombatBuilder {
 			})),
 		});
 	}
+
+	/**
+	 * Removes the Move PP attribute from every combatant.
+	 *
+	 * Models a snapshot built before the Move PP slice, so tests can pin the
+	 * compatibility behaviour of the readers.
+	 *
+	 * @param combat - Combat snapshot.
+	 * @returns The combat snapshot without any `movePp` attribute.
+	 */
+	static withoutMovePp(combat: Combat): Combat {
+		const primitives = structuredClone(combat.toPrimitives());
+
+		for (const group of primitives.groups) {
+			for (const combatant of group.combatants) {
+				delete combatant.attributes['movePp'];
+			}
+		}
+
+		return CombatEntity.fromPrimitives(primitives);
+	}
 }
