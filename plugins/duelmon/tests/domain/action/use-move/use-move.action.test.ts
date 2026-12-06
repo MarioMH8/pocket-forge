@@ -198,13 +198,14 @@ describe('UseMoveAction', () => {
 		expect(transition.combat.randomPocket.toPrimitives()).toEqual(combat.randomPocket.toPrimitives());
 	});
 
-	it('clamps a Move with zero uses at zero instead of blocking it', () => {
+	it('rejects a Move with zero uses without changing the combat', () => {
 		const combat = DuelmonCombatBuilder.withMovePpCurrent(
 			DuelmonCombatBuilder.useMoveCombat(),
 			ATTACKER_ID,
 			'ember-burst',
 			0
 		);
+		const before = combat.toPrimitives();
 		const result = PLUGIN.resolve({
 			actionBindings: DuelmonCombatBuilder.useMoveBindings(),
 			combat,
@@ -215,8 +216,16 @@ describe('UseMoveAction', () => {
 			},
 		});
 
-		expect(result.isRight()).toBe(true);
-		expect(CombatAccessors.movePpCurrent(result.getRight().combat, ATTACKER_ID, 'ember-burst')).toBe(0);
+		expect(result.isLeft()).toBe(true);
+
+		if (result.isRight()) {
+			return;
+		}
+
+		expect(CombatAccessors.failureIds(result.getLeft())).toEqual([
+			'rejected at input.moveId: Move "ember-burst" has no uses left',
+		]);
+		expect(combat.toPrimitives()).toEqual(before);
 	});
 
 	it('reports an unknown move id as structured invalid input', () => {
