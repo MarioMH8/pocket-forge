@@ -491,6 +491,44 @@ export default class DuelmonCombatBuilder {
 	}
 
 	/**
+	 * Replaces the Moves one combatant knows and their Move PP.
+	 *
+	 * @param combat - Combat snapshot.
+	 * @param combatantId - Combatant whose loadout is replaced.
+	 * @param moveIds - Move identifiers from the catalog.
+	 * @returns The combat snapshot with the replacement.
+	 * @throws {Error} When a Move is missing from the catalog.
+	 */
+	static withCombatantMoves(combat: Combat, combatantId: string, moveIds: readonly string[]): Combat {
+		const moves = moveIds.map(moveId => {
+			const found = this.catalog().findMove(moveId);
+
+			if (!found) {
+				throw new Error(`Missing catalog move "${moveId}"`);
+			}
+
+			return found.toPrimitives();
+		});
+		const primitives = combat.toPrimitives();
+
+		return CombatEntity.fromPrimitives({
+			...primitives,
+			groups: primitives.groups.map(group => ({
+				...group,
+				combatants: group.combatants.map(combatant =>
+					combatant.id === combatantId
+						? {
+								...combatant,
+								attributes: { ...combatant.attributes, movePp: this.movePp(moveIds) },
+								creature: { ...combatant.creature, moves: [...moves] },
+							}
+						: combatant
+				),
+			})),
+		});
+	}
+
+	/**
 	 * Replaces the current uses of one Move known by one combatant.
 	 *
 	 * @param combat - Combat snapshot.
