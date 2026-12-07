@@ -2,25 +2,7 @@ import { DuelmonCombat, DuelmonCombatHistory, DuelmonCombatReport } from '@pocke
 import { describe, expect, it } from 'bun:test';
 
 import { CombatStartBuilder, CombatStartContentBuilder } from '../support/builders/combat-start.builders';
-
-const COMBATANT_ATTRIBUTE_KEYS = [
-	'accuracyStage',
-	'attack',
-	'attackStage',
-	'defense',
-	'defenseStage',
-	'evasionStage',
-	'hp',
-	'level',
-	'maxHp',
-	'sleepTurns',
-	'special',
-	'specialStage',
-	'speed',
-	'speedStage',
-	'status',
-	'toxicCounter',
-];
+import { CombatStateKeys } from '../support/helpers/combat-state.keys';
 
 describe('Combat start product scenarios', () => {
 	it('starts a valid one-on-one combat with two minimum-set creatures', () => {
@@ -122,9 +104,9 @@ describe('Combat start product scenarios', () => {
 		expect(combatants).toHaveLength(2);
 
 		for (const combatantView of combatants) {
-			expect(Object.keys(combatantView.attributes).toSorted((left, right) => left.localeCompare(right))).toEqual(
-				COMBATANT_ATTRIBUTE_KEYS
-			);
+			expect(Object.keys(combatantView.attributes).toSorted((left, right) => left.localeCompare(right))).toEqual([
+				...CombatStateKeys.ATTRIBUTE_KEYS,
+			]);
 			expect(combatantView.status).toBe('none');
 			expect(combatantView.movePp().entries).toHaveLength(combatantView.moves().length);
 			expect(combatantView.movePp().entries.map(entry => entry.moveId)).toEqual(

@@ -271,54 +271,74 @@ class DuelmonCombatant {
 	}
 
 	/**
-	 * Reads a counter, saturating a snapshot that predates the state bounds.
+	 * Reads a counter with the shared saturation rule.
 	 *
 	 * @param definition - Definition that governs the counter.
 	 * @returns The counter inside its declared range.
 	 */
 	private readCounter(definition: AttributeDefinition): number {
-		const raw = DuelmonAttributeReader.optionalNumber(this.values, definition.key) ?? 0;
+		return this.readSaturated(definition.key, definition);
+	}
+
+	/**
+	 * Reads a bounded state value, saturating a raw snapshot.
+	 *
+	 * The combat start rejects an out-of-range value, so saturation only applies
+	 * to a snapshot hydrated without validation. A wrong-typed value is a broken
+	 * invariant instead of a silent default.
+	 *
+	 * @param key - Attribute key.
+	 * @param definition - Definition that governs the value.
+	 * @returns The value inside its declared range.
+	 * @throws {InvalidArgumentError} When the value is present but not a finite number.
+	 */
+	private readSaturated(key: string, definition: AttributeDefinition): number {
+		const raw = this.values[key];
+
+		if (raw === undefined) {
+			return 0;
+		}
+
+		if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+			throw new InvalidArgumentError(`DuelmonCombatant "${this.id}" has an invalid "${key}"`, 'DuelmonCombatant');
+		}
 
 		return DuelmonCombatAttributes.saturate(raw, definition);
 	}
 
 	/**
-	 * Reads a stage, saturating a snapshot that predates the state bounds.
-	 *
-	 * The combat start rejects an out-of-range stage, so saturation only applies
-	 * to a raw snapshot hydrated without validation.
+	 * Reads a stage with the shared saturation rule.
 	 *
 	 * @param stat - Stat whose stage is read.
 	 * @returns The stage inside the -6..+6 range.
 	 */
 	private readStage(stat: Gen1Stat): number {
-		const definition = Gen1BattleState.STAGE_DEFINITIONS[stat];
-		const raw = DuelmonAttributeReader.optionalNumber(this.values, Gen1BattleState.STAGE_ATTRIBUTE_KEYS[stat]);
-
-		return DuelmonCombatAttributes.saturate(raw ?? 0, definition);
+		return this.readSaturated(Gen1BattleState.STAGE_ATTRIBUTE_KEYS[stat], Gen1BattleState.STAGE_DEFINITIONS[stat]);
 	}
 
 	/**
 	 * Reads the primary status of the combatant.
 	 *
 	 * @returns The status, or `none` when the snapshot predates the state.
-	 * @throws {InvalidArgumentError} When the status is present but unknown.
+	 * @throws {InvalidArgumentError} When the status is present but malformed or unknown.
 	 */
 	private readStatus(): Gen1Status {
-		const raw = DuelmonAttributeReader.optionalString(this.values, Gen1BattleState.STATUS_DEFINITION.key);
+		const raw = this.values[Gen1BattleState.STATUS_DEFINITION.key];
 
 		if (raw === undefined) {
 			return 'none';
 		}
 
-		if (!Gen1BattleState.isStatus(raw)) {
-			throw new InvalidArgumentError(
-				`DuelmonCombatant "${this.id}" has an unknown status "${raw}"`,
-				'DuelmonCombatant'
-			);
+		if (typeof raw === 'string' && Gen1BattleState.isStatus(raw)) {
+			return raw;
 		}
 
-		return raw;
+		const description = typeof raw === 'string' ? `"${raw}"` : `of type ${typeof raw}`;
+
+		throw new InvalidArgumentError(
+			`DuelmonCombatant "${this.id}" has an invalid status ${description}`,
+			'DuelmonCombatant'
+		);
 	}
 }
 

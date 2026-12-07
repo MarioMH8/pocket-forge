@@ -5,21 +5,11 @@ import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders
 import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 import { CombatantBuilder } from '../../support/builders/view.builders';
 import CombatAccessors from '../../support/helpers/combat.accessors';
+import { CombatStateKeys } from '../../support/helpers/combat-state.keys';
 
 const PLAYER = 'player-emberling';
 const PLAYER_MOVE = 'ember-burst';
 const OTHER_MOVE = 'tackle';
-const STATE_KEYS: ReadonlySet<string> = new Set([
-	'accuracyStage',
-	'attackStage',
-	'defenseStage',
-	'evasionStage',
-	'sleepTurns',
-	'specialStage',
-	'speedStage',
-	'status',
-	'toxicCounter',
-]);
 
 describe('DuelmonCombatant', () => {
 	it('exposes the battle attributes as typed getters', () => {
@@ -98,7 +88,7 @@ describe('DuelmonCombatant', () => {
 		const attributes: AttributeValues = {};
 
 		for (const [key, value] of Object.entries(source)) {
-			if (!STATE_KEYS.has(key)) {
+			if (!CombatStateKeys.INTERNAL_KEYS.includes(key)) {
 				attributes[key] = value;
 			}
 		}
@@ -118,8 +108,14 @@ describe('DuelmonCombatant', () => {
 		expect(legacy.toxicCounter).toBe(0);
 	});
 
-	it('rejects an unknown primary status', () => {
-		expect(() => CombatantBuilder.withState({ status: 'confusion' }).status).toThrow('unknown status');
+	it('rejects an unknown or malformed primary status', () => {
+		expect(() => CombatantBuilder.withState({ status: 'confusion' }).status).toThrow('invalid status');
+		expect(() => CombatantBuilder.withState({ status: 5 }).status).toThrow('invalid status');
+	});
+
+	it('rejects a malformed stage or counter instead of coercing it', () => {
+		expect(() => CombatantBuilder.withState({ attackStage: 'high' }).attackStage).toThrow('invalid "attackStage"');
+		expect(() => CombatantBuilder.withState({ sleepTurns: 'three' }).sleepTurns).toThrow('invalid "sleepTurns"');
 	});
 
 	it('exposes the embedded species and loadout moves', () => {

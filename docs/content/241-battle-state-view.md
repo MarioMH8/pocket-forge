@@ -57,8 +57,8 @@ Executed on 2026-12-07:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon --conditions=development` | 528 pass, 0 fail, 2076 expect() calls, 44 files |
-| `bun run test` | 775 pass, 0 fail, 3696 expect() calls, 72 files |
+| `bun test plugins/duelmon --conditions=development` | 530 pass, 0 fail, 2081 expect() calls, 44 files |
+| `bun run test` | 777 pass, 0 fail, 3701 expect() calls, 72 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
@@ -69,6 +69,15 @@ Executed on 2026-12-07:
 | The view reads the battle state | The getters read the combatant attribute map; the started fixture is the real start snapshot | pass |
 | Out-of-range values are rejected or saturated | `saturates a stage or counter outside the declared range`; the start rejects them in #240 | pass |
 | No new mechanic is applied | No action code changed; the full suite stays green | pass |
+
+## Review follow-up
+
+The spec review found that a wrong-typed status was silently coerced to `none`
+while an unknown string threw. The view now rejects any malformed or unknown
+status, and the stage and counter reader rejects a wrong-typed value instead of
+coercing it. The standards review found duplicated stage and counter readers;
+both now delegate to one saturation rule. The internal attribute-key lists used
+by the projection tests moved to `tests/support/helpers/combat-state.keys.ts`.
 
 ## Acceptance criteria
 
