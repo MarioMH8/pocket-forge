@@ -5,7 +5,7 @@ import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders
 import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 import { CombatantBuilder } from '../../support/builders/view.builders';
 import CombatAccessors from '../../support/helpers/combat.accessors';
-import { CombatStateKeys } from '../../support/helpers/combat-state.keys';
+import { CombatStateAccessors } from '../../support/helpers/combat-state.accessors';
 
 const PLAYER = 'player-emberling';
 const PLAYER_MOVE = 'ember-burst';
@@ -88,7 +88,7 @@ describe('DuelmonCombatant', () => {
 		const attributes: AttributeValues = {};
 
 		for (const [key, value] of Object.entries(source)) {
-			if (!CombatStateKeys.INTERNAL_KEYS.includes(key)) {
+			if (!CombatStateAccessors.internalKeys().includes(key)) {
 				attributes[key] = value;
 			}
 		}

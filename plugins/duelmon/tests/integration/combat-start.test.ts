@@ -2,7 +2,7 @@ import { DuelmonCombat, DuelmonCombatHistory, DuelmonCombatReport } from '@pocke
 import { describe, expect, it } from 'bun:test';
 
 import { CombatStartBuilder, CombatStartContentBuilder } from '../support/builders/combat-start.builders';
-import { CombatStateKeys } from '../support/helpers/combat-state.keys';
+import { CombatStateAccessors } from '../support/helpers/combat-state.accessors';
 
 describe('Combat start product scenarios', () => {
 	it('starts a valid one-on-one combat with two minimum-set creatures', () => {
@@ -105,7 +105,7 @@ describe('Combat start product scenarios', () => {
 
 		for (const combatantView of combatants) {
 			expect(Object.keys(combatantView.attributes).toSorted((left, right) => left.localeCompare(right))).toEqual([
-				...CombatStateKeys.ATTRIBUTE_KEYS,
+				...CombatStateAccessors.attributeKeys(),
 			]);
 			expect(combatantView.status).toBe('none');
 			expect(combatantView.movePp().entries).toHaveLength(combatantView.moves().length);

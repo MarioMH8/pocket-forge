@@ -24,7 +24,7 @@ A read-only semantic projection of a neutral Species. It exposes its types and b
 _Avoid_: Species wrapper, species DTO
 
 **Duelmon Combatant View**:
-A read-only semantic projection of a neutral Combatant. It exposes level, HP, battle stats, the six stat stages, the primary status and its counters, the embedded Species, the loadout Moves, which of them are available, and their Move PP; the full loadout keeps unavailable Moves, while the available list filters them without picking a default. It reads the combat snapshot, saturates a stage or counter outside its range when hydrating a raw snapshot, and rejects an unknown status. Battle-state writes still go through primitives.
+A read-only semantic projection of a neutral Combatant. It exposes level, HP, battle stats, the six stat stages, the primary status and its counters, the embedded Species, the loadout Moves, which of them are available, and their Move PP; the full loadout keeps unavailable Moves, while the available list filters them without picking a default. It reads the combat snapshot, reads a missing state as its initial value, saturates a stage or counter outside its range when hydrating a raw snapshot, and rejects an unknown status. Battle-state writes still go through primitives.
 _Avoid_: Combatant wrapper, battle DTO
 
 **Duelmon Combat View**:

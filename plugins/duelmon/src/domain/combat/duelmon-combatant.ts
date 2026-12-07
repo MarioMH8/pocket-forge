@@ -260,24 +260,20 @@ class DuelmonCombatant {
 			hp: DuelmonAttributeReader.number(this.values, 'hp', context),
 			level: DuelmonAttributeReader.number(this.values, 'level', context),
 			maxHp: DuelmonAttributeReader.number(this.values, 'maxHp', context),
-			sleepTurns: this.readCounter(Gen1BattleState.SLEEP_TURNS_DEFINITION),
+			sleepTurns: this.readSaturated(
+				Gen1BattleState.SLEEP_TURNS_DEFINITION.key,
+				Gen1BattleState.SLEEP_TURNS_DEFINITION
+			),
 			special: DuelmonAttributeReader.number(this.values, 'special', context),
 			specialStage: this.readStage('special'),
 			speed: DuelmonAttributeReader.number(this.values, 'speed', context),
 			speedStage: this.readStage('speed'),
 			status: this.readStatus(),
-			toxicCounter: this.readCounter(Gen1BattleState.TOXIC_COUNTER_DEFINITION),
+			toxicCounter: this.readSaturated(
+				Gen1BattleState.TOXIC_COUNTER_DEFINITION.key,
+				Gen1BattleState.TOXIC_COUNTER_DEFINITION
+			),
 		};
-	}
-
-	/**
-	 * Reads a counter with the shared saturation rule.
-	 *
-	 * @param definition - Definition that governs the counter.
-	 * @returns The counter inside its declared range.
-	 */
-	private readCounter(definition: AttributeDefinition): number {
-		return this.readSaturated(definition.key, definition);
 	}
 
 	/**

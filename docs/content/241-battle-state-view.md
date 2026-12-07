@@ -57,8 +57,8 @@ Executed on 2026-12-07:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon --conditions=development` | 530 pass, 0 fail, 2081 expect() calls, 44 files |
-| `bun run test` | 777 pass, 0 fail, 3701 expect() calls, 72 files |
+| `bun test plugins/duelmon --conditions=development` | 530 pass, 0 fail, 2083 expect() calls, 44 files |
+| `bun run test` | 777 pass, 0 fail, 3703 expect() calls, 72 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
@@ -76,8 +76,9 @@ The spec review found that a wrong-typed status was silently coerced to `none`
 while an unknown string threw. The view now rejects any malformed or unknown
 status, and the stage and counter reader rejects a wrong-typed value instead of
 coercing it. The standards review found duplicated stage and counter readers;
-both now delegate to one saturation rule. The internal attribute-key lists used
-by the projection tests moved to `tests/support/helpers/combat-state.keys.ts`.
+both now read through one saturation rule. The internal attribute-key lists used
+by the projection tests live in `tests/support/helpers/combat-state.accessors.ts`,
+and the glossary records that a missing state reads as its initial value.
 
 ## Acceptance criteria
 
