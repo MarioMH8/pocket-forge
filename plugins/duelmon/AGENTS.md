@@ -18,7 +18,7 @@ This package is a private implementation outside the neutral Combat core. It may
 ## Structure
 
 - `src/domain/` — actions, events, shared support helpers, the plugin composition root, and the initial combat start.
-- `src/domain/combat/` — semantic views over neutral Combat, Combatant Group, and Combatant state.
+- `src/domain/combat/` — the Gen 1 battle state schema and semantic views over neutral Combat, Combatant Group, and Combatant state.
 - `src/domain/history/` — ordered, serializable combat history and its start and action entries.
 - `src/domain/move/` — semantic view over neutral catalog Moves.
 - `src/domain/report/` — human-readable report over the combat views.
