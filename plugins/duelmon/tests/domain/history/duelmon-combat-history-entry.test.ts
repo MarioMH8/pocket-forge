@@ -5,39 +5,27 @@ import { describe, expect, it } from 'bun:test';
 import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders';
 import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 import { HistoryBuilder, HistoryEntryBuilder } from '../../support/builders/history.builders';
+import { CombatStateKeys } from '../../support/helpers/combat-state.keys';
 
 const EXPECTED_TEXT = [
 	'Combat "combat-1"',
 	'',
 	'Group "player" (active: player-emberling)',
 	'  * player-emberling (emberling) [Fire] HP 99/99',
-	'      Status: none, sleep turns 0, toxic counter 0',
+	'      Status: healthy',
 	'      Stages: attack 0, defense 0, special 0, speed 0, accuracy 0, evasion 0',
 	'      - ember-burst (Fire / Special / 40 power, PP 25/25)',
 	'      - tackle (Normal / Physical / 35 power, PP 35/35)',
 	'',
 	'Group "opponent" (active: opponent-aquafin)',
 	'  * opponent-aquafin (aquafin) [Water] HP 104/104',
-	'      Status: none, sleep turns 0, toxic counter 0',
+	'      Status: healthy',
 	'      Stages: attack 0, defense 0, special 0, speed 0, accuracy 0, evasion 0',
 	'      - aqua-burst (Water / Special / 40 power, PP 25/25)',
 	'      - tackle (Normal / Physical / 35 power, PP 35/35)',
 ].join('\n');
 
-const EXCLUDED_DETAILS = [
-	'priority',
-	'seed',
-	'level',
-	'movePp',
-	'attackStage',
-	'defenseStage',
-	'specialStage',
-	'speedStage',
-	'accuracyStage',
-	'evasionStage',
-	'sleepTurns',
-	'toxicCounter',
-];
+const EXCLUDED_DETAILS: readonly string[] = [...CombatStateKeys.INTERNAL_KEYS, 'priority', 'seed', 'level'];
 
 const EXCLUDED_VALUES = ['48', '50', '57', '65', '70'];
 
@@ -346,13 +334,15 @@ describe('DuelmonCombatHistoryEntry', () => {
 		for (const action of actions) {
 			const text = DuelmonCombatHistoryEntry.action(combat, action).text;
 
-			expect(text).not.toContain('effectiveness');
-			expect(text).not.toContain('multiplier');
-			expect(text).not.toContain('level');
-			expect(text).not.toContain('formula');
-			expect(text).not.toContain('attackStage');
-			expect(text).not.toContain('sleepTurns');
-			expect(text).not.toContain('toxicCounter');
+			for (const excluded of [
+				'effectiveness',
+				'multiplier',
+				'level',
+				'formula',
+				...CombatStateKeys.INTERNAL_KEYS,
+			]) {
+				expect(text).not.toContain(excluded);
+			}
 		}
 	});
 

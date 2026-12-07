@@ -8,10 +8,10 @@
 ## Scope and privacy
 
 This change renders the Phase 3 battle state in `DuelmonCombatReport`: every
-active combatant now shows its primary status, sleep and toxic counters, and the
-six stat stages with signed values. Every history entry embeds the same report,
-so the start, action, faint, and result entries show the state without a second
-implementation.
+active combatant now shows its primary status, the counter that belongs to it,
+and the six stat stages with signed values. Every history entry embeds the same
+report, so the start, action, faint, and result entries show the state without a
+second implementation.
 
 It does not test the product scenarios (#243). It does not show volatile
 statuses, secondary-effect details, or any later-phase data.
@@ -27,22 +27,24 @@ statuses, secondary-effect details, or any later-phase data.
 - **Stages are signed.** A positive stage renders as `+2`, zero as `0`, and a
   negative stage as `-2`, which matches the -6..+6 domain and avoids reading a
   buff as a large flat number.
-- **The lines are player-readable.** The report uses `Status`, `sleep turns`,
-  `toxic counter`, and the stat names; it never prints the internal attribute
-  keys such as `attackStage`, `sleepTurns`, or `toxicCounter`.
-- **The counters are always present.** Even with `none`, the report shows zero
-  sleep turns and a zero toxic counter, so the reader can see that the state was
-  read instead of omitted.
+- **The lines are player-readable.** The report maps the status enum to
+  `healthy`, `burned`, `frozen`, `paralyzed`, `poisoned`, `asleep`, or `badly
+  poisoned`, and it never prints the internal attribute keys such as
+  `attackStage`, `sleepTurns`, or `toxicCounter`.
+- **Only the relevant counter is shown.** `asleep` carries the remaining sleep
+  turns and `badly poisoned` carries the toxic counter; a counter that cannot
+  affect the combatant is omitted instead of printing a meaningless zero.
 
 ## Fixture and scenarios
 
-The fixture is the started `emberling` combat for the initial view and a
-combatant with `sleep`, three sleep turns, four toxic counters, and a `+2`
-attack stage for the non-zero view. The tests cover:
+The fixture is the started `emberling` combat for the initial view, a sleeping
+combatant with three turns left and a `+2` attack stage, and a badly poisoned
+combatant with a toxic counter for the non-zero views. The tests cover:
 
-1. the exact report lines for both started combatants, including status and
+1. the exact report lines for both started combatants with `healthy` and zero
    stages;
-2. non-zero stages, status, and counters with their readable formatting;
+2. a sleeping combatant with three turns left and a `+2` attack stage, and a
+   badly poisoned combatant with a toxic counter;
 3. the absence of internal attribute keys, base-stat values, priority, and the
    seed;
 4. the start history entry rendering the same text as the report;
@@ -56,7 +58,7 @@ Executed on 2026-12-07:
 
 | Command | Result |
 | --- | --- |
-| `bun run test` | 776 pass, 0 fail, 3728 expect() calls, 72 files |
+| `bun run test` | 778 pass, 0 fail, 3764 expect() calls, 72 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
@@ -67,6 +69,15 @@ Executed on 2026-12-07:
 | The texts are readable | `does not render internal details`; the action and history exclusion lists reject internal keys | pass |
 | No volatile status or later-phase data is shown | No volatile field is read; the report only reads the six stages, status, and counters | pass |
 | The view and the report match the state | The report reads the semantic view from the same snapshot; the serialized snapshot test re-renders the entry text | pass |
+
+## Review follow-up
+
+The spec review found raw enum values and meaningless counters in the text. The
+report now uses player-readable status labels and shows only the counter that
+belongs to the active status. The standards review found repeated
+`statStages()` calls and a stale `Phase 1` description; the stages are read
+once per combatant, the description is current, and the projection tests share
+the internal key list from `tests/support/helpers/combat-state.keys.ts`.
 
 ## Acceptance criteria
 
