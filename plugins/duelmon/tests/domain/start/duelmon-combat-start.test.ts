@@ -12,6 +12,30 @@ describe('DuelmonCombatStart.create', () => {
 		expect(result.getRight().toPrimitives()).toEqual(primitives);
 	});
 
+	it('rejects a state that is not the initial one', () => {
+		const primitives = CombatStartBuilder.validPrimitives();
+		const attributes = CombatStartBuilder.attributes(primitives);
+
+		attributes['attackStage'] = 3;
+		attributes['status'] = 'sleep';
+		attributes['sleepTurns'] = 2;
+
+		const errors = EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(primitives));
+
+		EitherAssertions.expectError(errors, {
+			path: 'groups.0.combatants.0.attributes.attackStage',
+			reason: 'invalid-attribute',
+		});
+		EitherAssertions.expectError(errors, {
+			path: 'groups.0.combatants.0.attributes.status',
+			reason: 'invalid-attribute',
+		});
+		EitherAssertions.expectError(errors, {
+			path: 'groups.0.combatants.0.attributes.sleepTurns',
+			reason: 'invalid-attribute',
+		});
+	});
+
 	it('rejects a missing combat id', () => {
 		const primitives = CombatStartBuilder.validPrimitives();
 
@@ -158,6 +182,48 @@ describe('DuelmonCombatStart.create', () => {
 		combatantAttributes['movePp'] = [];
 		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(primitives)), {
 			path: 'groups.0.combatants.0.attributes.movePp',
+			reason: 'invalid-attribute',
+		});
+	});
+
+	it('rejects missing, out-of-range, or unknown Gen 1 battle state', () => {
+		const missingStage = CombatStartBuilder.validPrimitives();
+
+		delete CombatStartBuilder.attributes(missingStage)['attackStage'];
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(missingStage)), {
+			path: 'groups.0.combatants.0.attributes.attackStage',
+			reason: 'missing-attribute',
+		});
+
+		const outOfRangeStage = CombatStartBuilder.validPrimitives();
+
+		CombatStartBuilder.attributes(outOfRangeStage)['speedStage'] = 7;
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(outOfRangeStage)), {
+			path: 'groups.0.combatants.0.attributes.speedStage',
+			reason: 'invalid-attribute',
+		});
+
+		const unknownStatus = CombatStartBuilder.validPrimitives();
+
+		CombatStartBuilder.attributes(unknownStatus)['status'] = 'confusion';
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(unknownStatus)), {
+			path: 'groups.0.combatants.0.attributes.status',
+			reason: 'invalid-attribute',
+		});
+
+		const outOfRangeSleep = CombatStartBuilder.validPrimitives();
+
+		CombatStartBuilder.attributes(outOfRangeSleep)['sleepTurns'] = 8;
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(outOfRangeSleep)), {
+			path: 'groups.0.combatants.0.attributes.sleepTurns',
+			reason: 'invalid-attribute',
+		});
+
+		const outOfRangeToxic = CombatStartBuilder.validPrimitives();
+
+		CombatStartBuilder.attributes(outOfRangeToxic)['toxicCounter'] = -1;
+		EitherAssertions.expectError(EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(outOfRangeToxic)), {
+			path: 'groups.0.combatants.0.attributes.toxicCounter',
 			reason: 'invalid-attribute',
 		});
 	});

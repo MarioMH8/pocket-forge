@@ -1,6 +1,6 @@
 import { Combat } from '@pocket-forge/combat/domain';
 import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
-import { DuelmonCombatStart, Phase2MoveConstraints } from '@pocket-forge/duelmon/domain';
+import { DuelmonCombatStart, Gen1BattleState, Phase2MoveConstraints } from '@pocket-forge/duelmon/domain';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
 import { describe, expect, it } from 'bun:test';
 
@@ -32,7 +32,7 @@ describe('DuelmonCombatStart.fromContent', () => {
 		expect(Combat.fromPrimitives(first).toPrimitives()).toEqual(first);
 	});
 
-	it('only carries the Phase 2 battle attributes', () => {
+	it('only carries the Phase 3 battle attributes', () => {
 		const primitives = CombatStartContentBuilder.start(DuelmonCombatStartBuilder.request())
 			.getRight()
 			.toPrimitives();
@@ -45,9 +45,39 @@ describe('DuelmonCombatStart.fromContent', () => {
 			for (const combatantEntry of groupEntry.combatants) {
 				expect(
 					Object.keys(combatantEntry.attributes).toSorted((left, right) => left.localeCompare(right))
-				).toEqual(['attack', 'defense', 'hp', 'level', 'maxHp', 'movePp', 'special', 'speed']);
-				expect(combatantEntry.attributes['status']).toBeUndefined();
+				).toEqual([
+					'accuracyStage',
+					'attack',
+					'attackStage',
+					'defense',
+					'defenseStage',
+					'evasionStage',
+					'hp',
+					'level',
+					'maxHp',
+					'movePp',
+					'sleepTurns',
+					'special',
+					'specialStage',
+					'speed',
+					'speedStage',
+					'status',
+					'toxicCounter',
+				]);
 				expect(combatantEntry.attributes['movePp']).toBeDefined();
+			}
+		}
+	});
+
+	it('initializes the Gen 1 battle state on every combatant', () => {
+		const primitives = CombatStartContentBuilder.start(DuelmonCombatStartBuilder.request())
+			.getRight()
+			.toPrimitives();
+		const combatants = primitives.groups.flatMap(groupEntry => groupEntry.combatants);
+
+		for (const combatantEntry of combatants) {
+			for (const [key, value] of Object.entries(Gen1BattleState.initialValues())) {
+				expect(combatantEntry.attributes[key]).toBe(value);
 			}
 		}
 	});

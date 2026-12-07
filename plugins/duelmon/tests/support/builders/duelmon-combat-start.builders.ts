@@ -3,7 +3,7 @@ import type { CombatantPrimitives, CombatPrimitives } from '@pocket-forge/combat
 import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import type { DuelmonCombatStartDefinitions, DuelmonCombatStartRequest } from '@pocket-forge/duelmon/domain';
-import { DuelmonCombatStart, DuelmonMove, DuelmonMovePp } from '@pocket-forge/duelmon/domain';
+import { DuelmonCombatStart, DuelmonMove, DuelmonMovePp, Gen1BattleState } from '@pocket-forge/duelmon/domain';
 import { DuelmonDatasetMother } from '@pocket-forge/duelmon-dataset/mother/domain';
 import { RandomPocketMother } from '@pocket-forge/rng/mother/domain';
 
@@ -11,6 +11,7 @@ const EMBERLING_MOVES = ['ember-burst', 'tackle'] as const;
 const AQUAFIN_MOVES = ['aqua-burst', 'tackle'] as const;
 
 const EMBERLING_ATTRIBUTES: AttributeValues = {
+	...Gen1BattleState.initialValues(),
 	attack: 57,
 	defense: 48,
 	hp: 99,
@@ -21,6 +22,7 @@ const EMBERLING_ATTRIBUTES: AttributeValues = {
 };
 
 const AQUAFIN_ATTRIBUTES: AttributeValues = {
+	...Gen1BattleState.initialValues(),
 	attack: 53,
 	defense: 70,
 	hp: 104,

@@ -48,7 +48,7 @@ One immutable item of the Duelmon Combat History. Its `kind` is `start`, `action
 _Avoid_: Log line, message
 
 **Duelmon Combat Start**:
-The start contract that resolves Phase 1 content references into a validated initial Combat. It derives Gen 1 battle attributes, rejects unknown or unsupported content, aggregates every failure, and never returns a partial combat.
+The start contract that resolves Phase 1 content references into a validated initial Combat. It derives Gen 1 battle attributes, initializes the stat stages, primary status, and counters, rejects unknown or unsupported content, aggregates every failure, and never returns a partial combat.
 _Avoid_: Battle bootstrap, battle factory, initial-state builder
 
 **Phase 2 Move Support**:
@@ -100,11 +100,11 @@ The rule that a Move can be declared only while its Move PP record has uses left
 _Avoid_: Move permission, cooldown
 
 **Status Condition**:
-A primary battle status: burn, freeze, paralysis, poison, sleep, or toxic. A combatant has at most one, carried by the `status` attribute plus its counters.
+A primary battle status: burn, freeze, paralysis, poison, sleep, or toxic. A combatant has at most one, carried by the `status` attribute plus its counters. A started combat carries `none` with zero sleep turns and a zero toxic counter; ordinary poison has no counter.
 _Avoid_: Ailment, debuff
 
 **Stat Stage**:
-A battle attribute in the -6..+6 range for attack, defense, special, speed, accuracy, or evasion. Stage changes are emitted as Attribute Modified events.
+A battle attribute in the -6..+6 range for attack, defense, special, speed, accuracy, or evasion. A started combat carries every stage at zero. Stage changes are emitted as Attribute Modified events.
 _Avoid_: Stat modifier, buff
 
 **Duelmon Combat Turn**:

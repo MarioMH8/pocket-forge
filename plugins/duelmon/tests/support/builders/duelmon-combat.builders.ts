@@ -19,6 +19,7 @@ import {
 import { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import {
 	DuelmonCombatPlugin,
+	Gen1BattleState,
 	Gen1BattleStats,
 	Gen1UseMoveMechanics,
 	ModifyAttributeAction,
@@ -183,7 +184,7 @@ export default class DuelmonCombatBuilder {
 		moveIds: readonly string[] = []
 	): CombatantPrimitives {
 		return CombatantMother.primitives({
-			attributes,
+			attributes: { ...Gen1BattleState.initialValues(), ...attributes },
 			creature: this.creature(speciesId, moveIds),
 			groupId,
 			id,

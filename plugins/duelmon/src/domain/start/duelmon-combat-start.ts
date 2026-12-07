@@ -16,6 +16,7 @@ import RandomPocket from '@pocket-forge/rng/domain';
 import { Gen1BattleStats } from '../action/use-move/gen1/battle-stats';
 import type { DuelmonMovePpEntry } from '../combat/duelmon-move-pp';
 import { DuelmonMovePp } from '../combat/duelmon-move-pp';
+import { Gen1BattleState } from '../combat/gen1-battle-state';
 import { DuelmonMove } from '../move/duelmon-move';
 import { DuelmonSpecies } from '../species/duelmon-species';
 import type { UnknownRecord } from '../support/duelmon-record';
@@ -61,13 +62,13 @@ class DuelmonCombatStart {
 	/**
 	 * Definitions that govern the initial combat state.
 	 *
-	 * The bundle is the composition edge's default: the Gen 1 battle stats, the
-	 * group active subset, and the required `movePp` attribute. A host that wired
-	 * the previous stats-only bundle must use this one or inject the PP definition
-	 * itself.
+	 * The bundle is the composition edge's default: the Gen 1 battle stats and
+	 * battle state, the group active subset, and the required `movePp` attribute.
+	 * A host that wired a previous bundle must use this one or inject the missing
+	 * definitions itself.
 	 */
 	static readonly DEFINITIONS: DuelmonCombatStartDefinitions = {
-		combatant: [...Gen1BattleStats.DEFINITIONS, DuelmonMovePp.DEFINITION],
+		combatant: [...Gen1BattleStats.DEFINITIONS, ...Gen1BattleState.DEFINITIONS, DuelmonMovePp.DEFINITION],
 		group: [...Gen1BattleStats.GROUP_DEFINITIONS],
 	};
 
@@ -81,6 +82,10 @@ class DuelmonCombatStart {
 
 	/**
 	 * Validates a complete initial state and hydrates it.
+	 *
+	 * Every combatant must carry the Phase 3 initial values: zero stages,
+	 * `none`, and zero counters. A later snapshot is restored through
+	 * `Combat.fromPrimitives`, not through the start contract.
 	 *
 	 * @param primitives - Initial combat snapshot.
 	 * @param definitions - Definitions that govern combatant and group attributes.
@@ -253,6 +258,7 @@ class DuelmonCombatStart {
 
 		return {
 			attributes: {
+				...Gen1BattleState.initialValues(),
 				...Gen1BattleStats.derive(baseStats, this.STARTING_LEVEL),
 				[DuelmonMovePp.KEY]: movePp,
 			},
@@ -517,6 +523,7 @@ class DuelmonCombatStart {
 			`${path}.attributes`,
 			errors
 		);
+		this.validateInitialState(combatant['attributes'], `${path}.attributes`, errors);
 		this.validateHp(combatant['attributes'], `${path}.attributes`, errors);
 		this.validateCreature(combatant['creature'], `${path}.creature`, creatureIds, errors);
 		this.validateMovePp(combatant, path, errors);
@@ -717,6 +724,39 @@ class DuelmonCombatStart {
 					'invalid-hp',
 					`Current hp ${String(hp)} must be positive and at most maxHp ${String(maxHp)}`,
 					`${path}.${HP}`
+				)
+			);
+		}
+	}
+
+	/**
+	 * Checks that the Phase 3 battle state starts at its documented values.
+	 *
+	 * The attribute definitions accept any value inside their bounds, so this
+	 * cross-attribute rule is what makes the start contract initial instead of a
+	 * general snapshot validator.
+	 *
+	 * @param attributes - Combatant attributes to check.
+	 * @param path - Path of the combatant attributes inside the combat primitives.
+	 * @param errors - Accumulated validation failures.
+	 */
+	private static validateInitialState(attributes: unknown, path: string, errors: DuelmonCombatStartError[]): void {
+		if (!DuelmonRecord.isRecord(attributes)) {
+			return;
+		}
+
+		for (const [key, expected] of Object.entries(Gen1BattleState.INITIAL_VALUES)) {
+			const actual = attributes[key];
+
+			if (actual === undefined || actual === expected) {
+				continue;
+			}
+
+			errors.push(
+				new DuelmonCombatStartError(
+					'invalid-attribute',
+					`Attribute "${key}" must start at ${JSON.stringify(expected)}`,
+					`${path}.${key}`
 				)
 			);
 		}
