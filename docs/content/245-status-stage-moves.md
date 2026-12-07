@@ -41,9 +41,12 @@ the story.
   runs the accuracy check and returns zero damage without consuming the damage
   random factor. The alternative, a second mechanics method, would duplicate
   the accuracy flow the issue asks to reuse.
-- **A Status Move ignores the type chart.** `UseMoveResolution` resolves its
-  multiplier as `[1]`, so a Normal self Move never becomes immune against a
-  Ghost user and a Status Move never enters the immunity branch.
+- **A Status Move aimed at the user ignores the type chart.** A self Status Move
+  resolves with a neutral multiplier, so a Normal self Move never becomes immune
+  against a Ghost user. A Status Move aimed at the opponent keeps the type chart
+  and can fail on an immune target, which is the Gen 1 behavior; the immunity
+  branch consumes PP, emits `move-used` with effectiveness `0`, and applies no
+  stage change or randomness.
 - **Nothing is applied yet.** The action emits `move-used` with damage `0` and
   effectiveness `1`, consumes one PP, and advances only the accuracy draw. The
   successor combat keeps the stages it had, which is what #246 changes.

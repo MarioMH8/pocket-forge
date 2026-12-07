@@ -22,20 +22,22 @@ effects, volatile states, objects, and abilities stay outside the story.
   The receiver's write path comes from the resolved combatant, so the action
   never guesses a group.
 - **Saturation drops the no-op.** `Gen1StageChange.apply` runs every boost
-  through the stat-stage rule. A boost that lands on the value already held
+  through the stat-stage rule, each one seeing the stage left by the previous
+  one, so two boosts on the same stat (or on `spa` and `spd`, which collapse
+  into Special) apply in sequence. A boost that lands on the value already held
   (`+1` at `+6`, `-1` at `-6`) produces no change and therefore no event; a
   boost that crosses the bound stores the bound and reports the applied delta
   (`+2` at `+5` resolves to `+6`, delta `+1`).
 - **One event per change, in declaration order.** The `move-used` event stays
   first; each change follows with sequence `2..N`. The payload carries the
-  attribute key, the before and after values, `operation: add`, the
-  `combatant` scope, and the receiver id, so a consumer can reconstruct the
-  same state from the events alone.
-- **Unknown stat keys are content errors.** `DuelmonMove.changesOnlyStages` now
-  also requires every declared stat to resolve through `Gen1StatStages`, so an
-  unknown key is rejected by the Phase 2 policy before a turn can declare the
-  Move. `Gen1StageChange.apply` still throws if one slips through, instead of
-  ignoring it.
+  attribute key, the before and after values, `operation: set` (the action
+  writes the absolute clamped stage), the `combatant` scope, and the receiver
+  id, so a consumer can reconstruct the same state from the events alone.
+- **Unknown stat keys are content errors.** The Phase 2 policy now also requires
+  every declared stat of a stage-changing Status Move to resolve through
+  `Gen1StatStages`, so an unknown key is rejected before a turn can declare the
+  Move. The neutral Move view keeps a shape-only predicate; `Gen1StageChange`
+  still throws if one slips through, instead of ignoring it.
 - **The history does not print zero damage for a Status Move.** The action
   emits `move-used` with damage `0` and effectiveness `1`; the outcome line now
   skips the damage sentence for a non-immune zero-damage action, so a Status
