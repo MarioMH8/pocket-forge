@@ -10,9 +10,9 @@
 This change adds the Phase 3 product scenarios for the battle state. The suite
 starts from the real content contract and composes the real plugin, bindings,
 rules, and mechanics. It proves the initial values, the report and history text,
-the complete serialization round trip, the documented stage bounds, and the
-absence of new mechanics both in a damaging turn and in the moves the Phase 2
-policy still rejects.
+the complete serialization round trip, the documented stage bounds, the
+follow-up content, and the absence of new mechanics both in a damaging turn and
+in the moves the Phase 2 policy still rejects.
 
 It does not implement stage or status mechanics; those arrive in stories #233
 and #234. The non-zero state is written into a started snapshot through the
@@ -28,6 +28,10 @@ shared builder because no Move can reach it yet.
   stages, and counters into the started primitives because the mechanics that
   produce them are deliberately out of scope. The record states that the
   scenario is not reachable through Move resolution in this story.
+- **The fixture carries the follow-up content.** `growl` declares an attack
+  stage change and `flare` declares a burn secondary, so stories #233 and #234
+  have one move of each kind to exercise. The suite asserts both are present
+  even though the Phase 2 policy still rejects them.
 - **The bounds have two documented outcomes.** The start rejects a stage outside
   -6..+6 with `invalid-attribute`, while a raw snapshot hydrated without the
   start saturates on read. The scenario proves both signs and pins the reports
@@ -47,16 +51,17 @@ shared builder because no Move can reach it yet.
 The fixture is the default `emberling` versus `aquafin` combat with the fixed
 seed. The product suite covers:
 
-1. both combatants start with zero stages, `none`, and zero counters;
-2. a sleeping combatant with a `+2` attack stage and a toxic opponent render in
+1. the fixture exposes a stage-changing move and a status-applying move;
+2. both combatants start with zero stages, `none`, and zero counters;
+3. a sleeping combatant with a `+2` attack stage and a toxic opponent render in
    the report, the start entry, and the complete history;
-3. the state survives `Combat.fromPrimitives`, `DuelmonCombatStart.create`, and
+4. the state survives `Combat.fromPrimitives`, `DuelmonCombatStart.create`, and
    the history primitives round trip;
-4. a `+7` and a `-7` stage are rejected at start, a `-6` stage is accepted,
+5. a `+7` and a `-7` stage are rejected at start, a `-6` stage is accepted,
    while raw `+9` and `-9` stages saturate to `+6` and `-6` and render signed;
-5. a Status move and a move with a secondary effect are rejected before any
+6. a Status move and a move with a secondary effect are rejected before any
    state can change;
-6. a resolved damaging turn leaves every stage, the status, and both counters
+7. a resolved damaging turn leaves every stage, the status, and both counters
    unchanged.
 
 ## Results
@@ -65,8 +70,8 @@ Executed on 2026-12-07:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/integration/combat-state-product.test.ts --conditions=development` | 6 pass, 0 fail, 46 expect() calls |
-| `bun run test` | 784 pass, 0 fail, 3810 expect() calls, 73 files |
+| `bun test plugins/duelmon/tests/integration/combat-state-product.test.ts --conditions=development` | 7 pass, 0 fail, 48 expect() calls |
+| `bun run test` | 785 pass, 0 fail, 3813 expect() calls, 73 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
@@ -86,7 +91,8 @@ spec review asked for both bound directions and for evidence that the slice
 cannot leak a status: the suite now rejects `+7` and `-7`, accepts `-6`,
 saturates `+9` and `-9`, and proves that a Status move and a move with a
 secondary effect are rejected at the declaration boundary with the state
-unchanged.
+unchanged. The fixture now carries `growl` for the stage-changing content and
+keeps `flare` for the status-applying content required by stories #233 and #234.
 
 ## Acceptance criteria
 

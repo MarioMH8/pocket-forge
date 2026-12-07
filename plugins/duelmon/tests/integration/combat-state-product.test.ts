@@ -4,6 +4,7 @@ import {
 	DuelmonCombatHistory,
 	DuelmonCombatReport,
 	DuelmonCombatStart,
+	DuelmonMove,
 } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
@@ -51,6 +52,19 @@ describe('Gen 1 battle state product scenarios', () => {
 			expect(combatant.sleepTurns).toBe(0);
 			expect(combatant.toxicCounter).toBe(0);
 		}
+	});
+
+	it('provides a stage-changing and a status-applying move for the next stories', () => {
+		const catalog = DuelmonCombatStartBuilder.catalog();
+		const stageMove = catalog.findMove('growl');
+		const statusMove = catalog.findMove('flare');
+
+		if (!stageMove || !statusMove) {
+			throw new Error('Expected the fixture to expose the follow-up content');
+		}
+
+		expect(DuelmonMove.fromMove(stageMove).changesStages).toBe(true);
+		expect(DuelmonMove.fromMove(statusMove).hasSecondaryEffect).toBe(true);
 	});
 
 	it('shows the status, counters, and stages in the report and the history', () => {
