@@ -4,6 +4,7 @@ import type RandomPocket from '@pocket-forge/rng/domain';
 
 import { DuelmonCombat } from '../combat/duelmon-combat';
 import type { DuelmonCombatant } from '../combat/duelmon-combatant';
+import { Gen1StatStages } from '../combat/gen1-stat-stages';
 import type { DuelmonTurnDeclaration } from './duelmon-turn-declaration';
 
 /**
@@ -47,15 +48,16 @@ interface DuelmonTurnOrderGroup {
  *
  * The order is total and reproducible for the same starting combat and
  * declarations: the higher Move priority goes first, equal priority compares
- * the raw battle Speed, and equal priority and Speed are broken by the combat
- * random state. A Move without a declared priority is treated as priority `0`.
+ * the effective battle Speed, and equal priority and Speed are broken by the
+ * combat random state. A Move without a declared priority is treated as
+ * priority `0`.
  *
  * The order is built once from the combat that starts the turn and the
  * validated declarations. It never reads a loose priority value: priority
  * always comes from the Move of the declaration.
  *
- * Stat stages and paralysis do not participate. The order reads the `speed`
- * battle attribute directly from the combat state.
+ * The Speed stage participates through the effective Speed read from the state
+ * used to order the turn. Paralysis does not participate yet.
  */
 class DuelmonTurnOrder {
 	private readonly entries: readonly DuelmonOrderedDeclaration[];
@@ -159,18 +161,21 @@ class DuelmonTurnOrder {
 	}
 
 	/**
-	 * Reads the Speed of one combatant from a combat snapshot.
+	 * Reads the effective Speed of one combatant from a combat snapshot.
+	 *
+	 * The battle Speed is multiplied by the Speed stage before it is compared,
+	 * so a stage change made in an earlier turn changes this turn's order.
 	 *
 	 * @param combat - Combat that defines the current battle state.
 	 * @param actorId - Combatant identifier.
-	 * @returns The actor Speed.
+	 * @returns The effective actor Speed.
 	 * @throws {InvalidArgumentError} When the combatant is not part of the combat.
 	 */
 	private static speedOf(combat: Combat, actorId: string): number {
 		const combatant = this.findCombatant(combat, actorId);
 
 		if (combatant) {
-			return combatant.speed;
+			return Gen1StatStages.stat(combatant.speed, combatant.statStages().speed);
 		}
 
 		throw new InvalidArgumentError(
