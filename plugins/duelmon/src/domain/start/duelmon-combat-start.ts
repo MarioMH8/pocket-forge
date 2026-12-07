@@ -16,6 +16,7 @@ import RandomPocket from '@pocket-forge/rng/domain';
 import { Gen1BattleStats } from '../action/use-move/gen1/battle-stats';
 import type { DuelmonMovePpEntry } from '../combat/duelmon-move-pp';
 import { DuelmonMovePp } from '../combat/duelmon-move-pp';
+import { Gen1BattleState } from '../combat/gen1-battle-state';
 import { DuelmonMove } from '../move/duelmon-move';
 import { DuelmonSpecies } from '../species/duelmon-species';
 import type { UnknownRecord } from '../support/duelmon-record';
@@ -61,13 +62,13 @@ class DuelmonCombatStart {
 	/**
 	 * Definitions that govern the initial combat state.
 	 *
-	 * The bundle is the composition edge's default: the Gen 1 battle stats, the
-	 * group active subset, and the required `movePp` attribute. A host that wired
-	 * the previous stats-only bundle must use this one or inject the PP definition
-	 * itself.
+	 * The bundle is the composition edge's default: the Gen 1 battle stats and
+	 * battle state, the group active subset, and the required `movePp` attribute.
+	 * A host that wired a previous bundle must use this one or inject the missing
+	 * definitions itself.
 	 */
 	static readonly DEFINITIONS: DuelmonCombatStartDefinitions = {
-		combatant: [...Gen1BattleStats.DEFINITIONS, DuelmonMovePp.DEFINITION],
+		combatant: [...Gen1BattleStats.DEFINITIONS, ...Gen1BattleState.DEFINITIONS, DuelmonMovePp.DEFINITION],
 		group: [...Gen1BattleStats.GROUP_DEFINITIONS],
 	};
 
@@ -253,6 +254,7 @@ class DuelmonCombatStart {
 
 		return {
 			attributes: {
+				...Gen1BattleState.initialValues(),
 				...Gen1BattleStats.derive(baseStats, this.STARTING_LEVEL),
 				[DuelmonMovePp.KEY]: movePp,
 			},
