@@ -68,20 +68,7 @@ describe('UseMoveAction', () => {
 
 		const transition = result.getRight();
 
-		expect(transition.events).toEqual([
-			{
-				payload: {
-					actionId: UseMoveAction.ID,
-					attackerId: ATTACKER_ID,
-					damage: 0,
-					effectiveness: 1,
-					moveId: 'swords-dance',
-					targetId: ATTACKER_ID,
-				},
-				sequence: 1,
-				type: 'move-used',
-			},
-		]);
+		expect(transition.events.map(event => event.type)).toEqual(['move-used', 'attribute-modified']);
 		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'swords-dance')).toBe(29);
 		expect(CombatAccessors.combatantHp(transition.combat, ATTACKER_ID)).toBe(100);
 		expect(transition.combat.randomPocket.toPrimitives()).toEqual(combat.randomPocket.toPrimitives());
@@ -161,6 +148,150 @@ describe('UseMoveAction', () => {
 		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(100);
 		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'screech')).toBe(39);
 		expect(transition.combat.randomPocket.toPrimitives()).toEqual(afterAccuracy.toPrimitives());
+	});
+
+	it('applies a self Status Move stage change to the user and emits one event', () => {
+		const combat = DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['swords-dance'] });
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['swords-dance']),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'swords-dance',
+				target: { id: ATTACKER_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(result.isRight()).toBe(true);
+
+		const transition = result.getRight();
+
+		expect(CombatAccessors.combatant(transition.combat, ATTACKER_ID).attackStage).toBe(2);
+		expect(CombatAccessors.combatant(transition.combat, TARGET_ID).attackStage).toBe(0);
+		expect(transition.events).toEqual([
+			{
+				payload: {
+					actionId: UseMoveAction.ID,
+					attackerId: ATTACKER_ID,
+					damage: 0,
+					effectiveness: 1,
+					moveId: 'swords-dance',
+					targetId: ATTACKER_ID,
+				},
+				sequence: 1,
+				type: 'move-used',
+			},
+			{
+				payload: {
+					actionId: UseMoveAction.ID,
+					after: 2,
+					attributeKey: 'attackStage',
+					before: 0,
+					operation: 'add',
+					scope: 'combatant',
+					targetId: ATTACKER_ID,
+				},
+				sequence: 2,
+				type: 'attribute-modified',
+			},
+		]);
+	});
+
+	it('applies a foe Status Move stage change to the target', () => {
+		const combat = DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['growl'] });
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['growl']),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'growl',
+				target: { id: TARGET_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(result.isRight()).toBe(true);
+
+		const transition = result.getRight();
+
+		expect(CombatAccessors.combatant(transition.combat, TARGET_ID).attackStage).toBe(-1);
+		expect(CombatAccessors.combatant(transition.combat, ATTACKER_ID).attackStage).toBe(0);
+		expect(transition.events[1]?.payload).toMatchObject({
+			after: -1,
+			attributeKey: 'attackStage',
+			before: 0,
+			scope: 'combatant',
+			targetId: TARGET_ID,
+		});
+	});
+
+	it('emits no stage event when the stage is already saturated', () => {
+		const combat = DuelmonCombatBuilder.withCombatantAttributes(
+			DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['swords-dance'] }),
+			ATTACKER_ID,
+			{ attackStage: 6 }
+		);
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['swords-dance']),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'swords-dance',
+				target: { id: ATTACKER_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(result.isRight()).toBe(true);
+
+		const transition = result.getRight();
+
+		expect(transition.events).toHaveLength(1);
+		expect(transition.events[0]?.type).toBe('move-used');
+		expect(CombatAccessors.combatant(transition.combat, ATTACKER_ID).attackStage).toBe(6);
+	});
+
+	it('keeps the successor combat serializable after a stage change', () => {
+		const combat = DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['swords-dance'] });
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['swords-dance']),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'swords-dance',
+				target: { id: ATTACKER_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(result.isRight()).toBe(true);
+
+		const primitives = result.getRight().combat.toPrimitives();
+		const restored = structuredClone(primitives);
+
+		expect(restored).toEqual(primitives);
+		expect(
+			restored.groups.flatMap(group => group.combatants).find(combatant => combatant.id === ATTACKER_ID)
+				?.attributes['attackStage']
+		).toBe(2);
+	});
+
+	it('does not apply a primary status or a secondary effect with a stage change', () => {
+		const combat = DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['growl'] });
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['growl']),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'growl',
+				target: { id: TARGET_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(result.isRight()).toBe(true);
+
+		const target = CombatAccessors.combatant(result.getRight().combat, TARGET_ID);
+
+		expect(target.status).toBe('none');
+		expect(target.sleepTurns).toBe(0);
+		expect(target.toxicCounter).toBe(0);
 	});
 
 	it('skips the accuracy draw for a full-accuracy move without alwaysHits', () => {
