@@ -5,6 +5,31 @@ import type { Gen1Stat } from './gen1-battle-state';
 import { Gen1StatStages } from './gen1-stat-stages';
 
 /**
+ * Serialized shape of one stat-stage change.
+ *
+ * The value object, the resolved turn action, and the history entry share this
+ * shape so the change crosses the three layers without being restated.
+ */
+interface Gen1StageChangePrimitives {
+	/**
+	 * Stage after the change, in the -6..+6 range.
+	 */
+	readonly after: number;
+	/**
+	 * Battle attribute key that carries the stage.
+	 */
+	readonly attributeKey: string;
+	/**
+	 * Stage before the change, in the -6..+6 range.
+	 */
+	readonly before: number;
+	/**
+	 * Combatant receiving the change.
+	 */
+	readonly targetId: string;
+}
+
+/**
  * One stat-stage change a Move applies to one combatant.
  *
  * The value keeps the stat, its battle attribute key, and the stage before and
@@ -12,7 +37,7 @@ import { Gen1StatStages } from './gen1-stat-stages';
  * without recomputing the rule. A change that saturates into the same value is
  * not a change and is never represented.
  */
-class Gen1StageChange {
+class Gen1StageChange implements Gen1StageChangePrimitives {
 	/**
 	 * Stage after the change, in the -6..+6 range.
 	 */
@@ -99,6 +124,7 @@ class Gen1StageChange {
 	}
 }
 
+export type { Gen1StageChangePrimitives };
 export { Gen1StageChange };
 
 export default Gen1StageChange;

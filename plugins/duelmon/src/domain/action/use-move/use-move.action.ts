@@ -6,6 +6,7 @@ import type {
 	CombatActionBinding,
 	CombatActionContext,
 	CombatActionDescriptor,
+	CombatEvent,
 	CombatResolutionError,
 } from '@pocket-forge/combat-engine/domain';
 import { CombatTransition } from '@pocket-forge/combat-engine/domain';
@@ -134,19 +135,8 @@ class UseMoveAction implements DuelmonAction {
 
 		if (move.effectiveness === 0) {
 			const consumed = UseMoveAction.successor(context.combat.toPrimitives(), move.attacker.id, move.moveId);
-			const event = DuelmonCombatEvents.moveUsed(
-				{
-					actionId: this.id,
-					attackerId: move.attacker.id,
-					damage: 0,
-					effectiveness: 0,
-					moveId: move.moveId,
-					targetId: move.target.id,
-				},
-				1
-			);
 
-			return Either.right(CombatTransition.create(consumed, [event]));
+			return Either.right(CombatTransition.create(consumed, [this.moveUsed(move, 0, 0)]));
 		}
 
 		const outcome = this.mechanics.resolve(
@@ -212,17 +202,7 @@ class UseMoveAction implements DuelmonAction {
 
 			const successor = UseMoveAction.successor(primitives, move.attacker.id, move.moveId, result.randomPocket);
 			const events = [
-				DuelmonCombatEvents.moveUsed(
-					{
-						actionId: this.id,
-						attackerId: move.attacker.id,
-						damage: result.damage,
-						effectiveness: move.effectiveness,
-						moveId: move.moveId,
-						targetId: move.target.id,
-					},
-					1
-				),
+				this.moveUsed(move, result.damage, move.effectiveness),
 				...changes.map((change, index) =>
 					DuelmonCombatEvents.attributeModified(
 						{
@@ -261,19 +241,35 @@ class UseMoveAction implements DuelmonAction {
 		);
 
 		const successor = UseMoveAction.successor(primitives, move.attacker.id, move.moveId, result.randomPocket);
-		const event = DuelmonCombatEvents.moveUsed(
+
+		return Either.right(
+			CombatTransition.create(successor, [this.moveUsed(move, result.damage, move.effectiveness)])
+		);
+	}
+
+	/**
+	 * Builds the `move-used` event of one resolved Move.
+	 *
+	 * The event always uses sequence one; the turn renumbers the events it
+	 * merges, so the action only owns the payload.
+	 *
+	 * @param move - Resolved move inputs of the action.
+	 * @param damage - Damage the action dealt.
+	 * @param effectiveness - Type multiplier of the action.
+	 * @returns The `move-used` event.
+	 */
+	private moveUsed(move: UseMoveResolution, damage: number, effectiveness: number): CombatEvent {
+		return DuelmonCombatEvents.moveUsed(
 			{
 				actionId: this.id,
 				attackerId: move.attacker.id,
-				damage: result.damage,
-				effectiveness: move.effectiveness,
+				damage,
+				effectiveness,
 				moveId: move.moveId,
 				targetId: move.target.id,
 			},
 			1
 		);
-
-		return Either.right(CombatTransition.create(successor, [event]));
 	}
 }
 

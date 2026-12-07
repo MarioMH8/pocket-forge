@@ -9,10 +9,10 @@ import {
 import type { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 
 import { DuelmonCombat } from '../combat/duelmon-combat';
+import type { Gen1StageChangePrimitives } from '../combat/gen1-stage-change';
 import { Gen1StatStages } from '../combat/gen1-stat-stages';
 import type { AttributeModifiedEvent, MoveMissedEvent, MoveUsedEvent } from '../event';
 import { DUELMON_COMBAT_EVENT_TYPES } from '../event';
-import type { DuelmonCombatTurnStageChange } from './duelmon-combat-turn-action';
 import { DuelmonCombatTurnAction } from './duelmon-combat-turn-action';
 import { DuelmonCombatTurnResult } from './duelmon-combat-turn-result';
 import type { DuelmonTurnDeclaration } from './duelmon-turn-declaration';
@@ -172,8 +172,8 @@ class DuelmonCombatTurn {
 	 * @param events - Events produced by one action.
 	 * @returns The stage changes, one per real change.
 	 */
-	private static stageChanges(events: readonly CombatEvent[]): readonly DuelmonCombatTurnStageChange[] {
-		const changes: DuelmonCombatTurnStageChange[] = [];
+	private static stageChanges(events: readonly CombatEvent[]): readonly Gen1StageChangePrimitives[] {
+		const changes: Gen1StageChangePrimitives[] = [];
 
 		for (const event of events) {
 			if (
