@@ -1,4 +1,5 @@
 import { DuelmonMove, UseMoveAction } from '@pocket-forge/duelmon/domain';
+import RandomPocket from '@pocket-forge/rng/domain';
 import { describe, expect, it } from 'bun:test';
 
 import { UseMoveBuilder } from '../../../support/builders/action.builders';
@@ -48,6 +49,118 @@ describe('UseMoveAction', () => {
 		expect(transition.combat.randomPocket.toPrimitives()).toEqual(expectedRandomPocket.toPrimitives());
 		expect(transition.combat.randomPocket.toPrimitives()).not.toEqual(combat.randomPocket.toPrimitives());
 		expect(combat.toPrimitives()).toEqual(before);
+	});
+
+	it('resolves a Status Move that only changes stages without damage', () => {
+		const combat = DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['swords-dance'] });
+		const before = combat.toPrimitives();
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['swords-dance']),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'swords-dance',
+				target: { id: ATTACKER_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(result.isRight()).toBe(true);
+
+		const transition = result.getRight();
+
+		expect(transition.events).toEqual([
+			{
+				payload: {
+					actionId: UseMoveAction.ID,
+					attackerId: ATTACKER_ID,
+					damage: 0,
+					effectiveness: 1,
+					moveId: 'swords-dance',
+					targetId: ATTACKER_ID,
+				},
+				sequence: 1,
+				type: 'move-used',
+			},
+		]);
+		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'swords-dance')).toBe(29);
+		expect(CombatAccessors.combatantHp(transition.combat, ATTACKER_ID)).toBe(100);
+		expect(transition.combat.randomPocket.toPrimitives()).toEqual(combat.randomPocket.toPrimitives());
+		expect(combat.toPrimitives()).toEqual(before);
+	});
+
+	it('resolves a Status Move against the opponent without damage', () => {
+		const combat = DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['growl'] });
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['growl']),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'growl',
+				target: { id: TARGET_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(result.isRight()).toBe(true);
+
+		const transition = result.getRight();
+
+		expect(transition.events[0]?.payload).toMatchObject({
+			damage: 0,
+			effectiveness: 1,
+			moveId: 'growl',
+			targetId: TARGET_ID,
+		});
+		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(100);
+		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'growl')).toBe(39);
+	});
+
+	it('draws only accuracy for a missable Status Move that hits', () => {
+		const combat = DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['screech'] });
+		const [hit, afterAccuracy] = combat.randomPocket.chance(0.85);
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['screech']),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'screech',
+				target: { id: TARGET_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(hit).toBe(true);
+		expect(result.isRight()).toBe(true);
+
+		const transition = result.getRight();
+
+		expect(transition.events[0]?.type).toBe('move-used');
+		expect(transition.combat.randomPocket.toPrimitives()).toEqual(afterAccuracy.toPrimitives());
+	});
+
+	it('emits a miss for a missable Status Move without damage', () => {
+		const combat = DuelmonCombatBuilder.useMoveCombat(
+			{ randomPocket: RandomPocket.create(4).toPrimitives() },
+			{ attackerMoves: ['screech'] }
+		);
+		const [hit, afterAccuracy] = combat.randomPocket.chance(0.85);
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['screech']),
+			combat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'screech',
+				target: { id: TARGET_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(hit).toBe(false);
+		expect(result.isRight()).toBe(true);
+
+		const transition = result.getRight();
+
+		expect(transition.events[0]?.type).toBe('move-missed');
+		expect(CombatAccessors.combatantHp(transition.combat, TARGET_ID)).toBe(100);
+		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'screech')).toBe(39);
+		expect(transition.combat.randomPocket.toPrimitives()).toEqual(afterAccuracy.toPrimitives());
 	});
 
 	it('skips the accuracy draw for a full-accuracy move without alwaysHits', () => {
@@ -274,7 +387,7 @@ describe('UseMoveAction', () => {
 			input: {
 				actorId: ATTACKER_ID,
 				moveId: 'oath',
-				target: { id: TARGET_ID, scope: 'combatant' },
+				target: { id: ATTACKER_ID, scope: 'combatant' },
 			},
 		});
 

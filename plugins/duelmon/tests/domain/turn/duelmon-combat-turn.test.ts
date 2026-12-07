@@ -360,7 +360,7 @@ describe('DuelmonCombatTurn', () => {
 		const result = CombatTurnBuilder.turnWith(resolver, [PLAYER_MOVE, OPPONENT_MOVE, 'oath']).resolve(
 			CombatBuilder.combatWithKnownMoves(PLAYER, ['oath']),
 			[
-				CombatInputBuilder.declaration(PLAYER, 'oath', OPPONENT),
+				CombatInputBuilder.declaration(PLAYER, 'oath', PLAYER),
 				CombatInputBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 			]
 		);
@@ -385,7 +385,7 @@ describe('DuelmonCombatTurn', () => {
 	});
 
 	it('rejects a Move outside the Phase 2 content set at the turn boundary', () => {
-		for (const moveId of ['dragonrage', 'self-bash', 'seismictoss', 'thrash'] as const) {
+		for (const moveId of ['dragonrage', 'seismictoss', 'thrash'] as const) {
 			const resolver = new StubResolver();
 			const combatState = CombatBuilder.combatWithKnownMoves(PLAYER, [moveId]);
 			const before = combatState.toPrimitives();

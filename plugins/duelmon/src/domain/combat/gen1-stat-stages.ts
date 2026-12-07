@@ -5,8 +5,12 @@ import { Gen1BattleState } from './gen1-battle-state';
 
 /**
  * Dataset stat key, as declared by a Move boost.
+ *
+ * The extracted Showdown data uses the short keys; a fixture may also declare
+ * the neutral stat name. Both resolve to the same Gen 1 stat.
  */
-type Gen1DatasetStat = 'accuracy' | 'atk' | 'def' | 'evasion' | 'spa' | 'spd' | 'spe';
+type Gen1DatasetStat =
+	'accuracy' | 'atk' | 'attack' | 'def' | 'defense' | 'evasion' | 'spa' | 'spd' | 'spe' | 'special' | 'speed';
 
 /**
  * Numeric multiplier expressed as an integer numerator and denominator.
@@ -23,11 +27,15 @@ interface Gen1StatMultiplier {
 const DATASET_STATS: Readonly<Record<Gen1DatasetStat, Gen1Stat>> = Object.freeze({
 	accuracy: 'accuracy',
 	atk: 'attack',
+	attack: 'attack',
 	def: 'defense',
+	defense: 'defense',
 	evasion: 'evasion',
 	spa: 'special',
 	spd: 'special',
 	spe: 'speed',
+	special: 'special',
+	speed: 'speed',
 });
 
 /**

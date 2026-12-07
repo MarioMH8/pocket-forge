@@ -237,7 +237,6 @@ describe('DuelmonTurnDeclarations', () => {
 			'psywave',
 			'rage',
 			'seismictoss',
-			'self-bash',
 			'thrash',
 		] as const) {
 			const result = TurnDeclarationsBuilder.receive(
@@ -264,9 +263,43 @@ describe('DuelmonTurnDeclarations', () => {
 		}
 	});
 
+	it('rejects a self-targeting Move declared against the opponent before the move-support policy', () => {
+		const result = TurnDeclarationsBuilder.receive(
+			TurnDeclarationsBuilder.combatWithKnownMoves(PLAYER, ['swords-dance']),
+			[
+				TurnDeclarationsBuilder.declaration(PLAYER, 'swords-dance', OPPONENT),
+				TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+			]
+		);
+
+		TurnDeclarationsBuilder.expectRejected(result, {
+			path: 'declarations.0.input.target.id',
+			reason: 'invalid-target',
+		});
+		expect(
+			result
+				.getLeft()
+				.some(
+					error => error.message === `Target "${OPPONENT}" is not the combatant using a self-targeting Move`
+				)
+		).toBe(true);
+	});
+
+	it('accepts a self-targeting Move declared against the actor', () => {
+		const result = TurnDeclarationsBuilder.receive(
+			TurnDeclarationsBuilder.combatWithKnownMoves(PLAYER, ['swords-dance']),
+			[
+				TurnDeclarationsBuilder.declaration(PLAYER, 'swords-dance', PLAYER),
+				TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
+			]
+		);
+
+		expect(result.isRight()).toBe(true);
+	});
+
 	it('rejects a Status Move at the turn boundary with the move-support policy', () => {
 		const result = TurnDeclarationsBuilder.receive(TurnDeclarationsBuilder.combatWithKnownMoves(PLAYER, ['oath']), [
-			TurnDeclarationsBuilder.declaration(PLAYER, 'oath', OPPONENT),
+			TurnDeclarationsBuilder.declaration(PLAYER, 'oath', PLAYER),
 			TurnDeclarationsBuilder.declaration(OPPONENT, OPPONENT_MOVE, PLAYER),
 		]);
 

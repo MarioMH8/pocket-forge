@@ -16,7 +16,7 @@ The neutral bridge built by `DuelmonCatalog.fromDataset` from the Duelmon Datase
 _Avoid_: Dataset loader, content registry
 
 **Duelmon Move View**:
-A read-only semantic projection of a neutral Move. It exposes typed getters and predicates such as `isStatus`, `hasSecondaryEffect`, and `drains`, and hides the attribute map; the neutral Move remains the source of truth.
+A read-only semantic projection of a neutral Move. It exposes typed getters and predicates such as `isStatus`, `changesOnlyStages`, `hasSecondaryEffect`, and `drains`, and hides the attribute map; the neutral Move remains the source of truth.
 _Avoid_: Move wrapper, move DTO
 
 **Duelmon Species View**:
@@ -52,7 +52,7 @@ The start contract that resolves Phase 1 content references into a validated ini
 _Avoid_: Battle bootstrap, battle factory, initial-state builder
 
 **Phase 2 Move Support**:
-The subset of Moves a Phase 2 combat may start with: the seven selected content moves, damaging, with an accuracy that may be below 100, a single-opponent target, and without captured primary status, stat-stage, or secondary effects or unsupported flags. A declared priority is allowed and may be positive; the catalog maps the declaration into the neutral Move, so the policy never reads the private dataset.
+The subset of Moves a Phase 2 combat may start with: the selected content moves. A damaging Move may have accuracy below 100, must target a single opponent, and carries no primary status, stat-stage, or secondary effect and no unsupported flag. A Status Move is accepted only when its sole effect is a stat-stage change, applied to the user or to a single opponent; any other Status Move stays outside. A declared priority is allowed and may be positive; the catalog maps the declaration into the neutral Move, so the policy never reads the private dataset.
 _Avoid_: Supported moves, content allowlist
 
 **Duelmon Type Chart**:
@@ -68,7 +68,7 @@ The neutral taxonomy that maps a Showdown target selector to single-opponent, al
 _Avoid_: Showdown target string, raw target
 
 **Use Move Action**:
-The Duelmon action that resolves one Move from a combatant against its declared target. Both categories consume PP; damaging Moves resolve accuracy, immunity, damage, and secondary effects, while Status Moves resolve accuracy, stat-stage changes, and primary status conditions.
+The Duelmon action that resolves one Move from a combatant against its declared target. Both categories consume PP and share the accuracy flow; damaging Moves resolve immunity and damage, while a Status Move whose only effect is a stat-stage change resolves without damage and draws no damage randomness. Primary status, secondary effects, and volatile states stay outside the slice.
 _Avoid_: Attack action, skill resolution
 
 **Use Move Resolution**:
@@ -80,7 +80,7 @@ The implemented subset of the original damage formula: base damage, STAB, one tr
 _Avoid_: Full battle engine, combat simulator
 
 **Use Move Mechanics**:
-The generation-specific seam behind the damaging branch of the Use Move Action. It reads battle stats, owns the base accuracy draw and the damage random factor, and calculates damage; status draws live in Gen 1 Status Mechanics.
+The generation-specific seam behind the Use Move Action. It reads battle stats, owns the accuracy draw for both categories and the damage random factor, and calculates damage; a Status Move resolves accuracy without drawing damage, and status-condition draws live in Gen 1 Status Mechanics.
 _Avoid_: Damage utility, formula helper
 
 **Gen 1 Accuracy**:
@@ -124,7 +124,7 @@ The order the Phase 2 turn applies to the combatants that declare an action: hig
 _Avoid_: Initiative, fixed tie-break, Phase 1 speed order
 
 **Duelmon Turn Declaration**:
-The parsed input of one declared turn action: one actor, one Move, and one target. Phase 1 declarations use the `combatant` target scope; validation restricts it to an active combatant of the only opposing group, requires the Move to have uses left, and rejects before any action, randomness, or state change. Validation lives in `DuelmonTurnDeclaration` and runs at the plugin boundary for `useMove` bindings. A declaration is input, not state; it is never stored in `Combat` and has no pending or confirmed variant.
+The parsed input of one declared turn action: one actor, one Move, and one target. Phase 1 declarations use the `combatant` target scope; validation restricts the target to an active combatant of the only opposing group, or to the actor itself when the Move targets the user, requires the Move to have uses left, and rejects before any action, randomness, or state change. Validation lives in `DuelmonTurnDeclaration` and runs at the plugin boundary for `useMove` bindings. A declaration is input, not state; it is never stored in `Combat` and has no pending or confirmed variant.
 _Avoid_: Pending action, selected move state, action queue item
 
 **Duelmon Turn Declarations**:
