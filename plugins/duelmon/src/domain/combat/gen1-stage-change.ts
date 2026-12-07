@@ -81,8 +81,10 @@ class Gen1StageChange implements Gen1StageChangePrimitives {
 	/**
 	 * Applies every declared boost to a combatant's current stages.
 	 *
-	 * The result keeps the declaration order and drops a boost that saturates
-	 * into the value it already has. A stat key the rule cannot resolve is a
+	 * Each boost sees the stage left by the previous one, so two boosts on the
+	 * same stat (or on two keys that collapse into one) apply in sequence. The
+	 * result keeps the declaration order and drops a boost that saturates into
+	 * the value it already has. A stat key the rule cannot resolve is a
 	 * content error, so it is rejected instead of being ignored.
 	 *
 	 * @param boosts - Stat-stage changes declared by the Move.
@@ -101,6 +103,7 @@ class Gen1StageChange implements Gen1StageChangePrimitives {
 		stages: Readonly<Record<Gen1Stat, number>>
 	): readonly Gen1StageChange[] {
 		const changes: Gen1StageChange[] = [];
+		const working: Record<Gen1Stat, number> = { ...stages };
 
 		for (const boost of boosts) {
 			const stat = Gen1StatStages.statOf(boost.stat);
@@ -112,10 +115,11 @@ class Gen1StageChange implements Gen1StageChangePrimitives {
 				);
 			}
 
-			const before = stages[stat];
+			const before = working[stat];
 			const after = Gen1StatStages.apply(before, boost.stages);
 
 			if (after !== before) {
+				working[stat] = after;
 				changes.push(new Gen1StageChange(targetId, stat, before, after));
 			}
 		}

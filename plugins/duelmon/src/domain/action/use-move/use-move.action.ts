@@ -139,6 +139,16 @@ class UseMoveAction implements DuelmonAction {
 			return Either.right(CombatTransition.create(consumed, [this.moveUsed(move, 0, 0)]));
 		}
 
+		const hpDefinition = this.attributeDefinitions.find(entry => entry.key === HP_KEY);
+
+		if (hpDefinition?.type !== 'number') {
+			return DuelmonFailure.fail(
+				'invalid-action',
+				'The "useMove" action requires a numeric "hp" attribute definition',
+				'attributeDefinitions'
+			);
+		}
+
 		const outcome = this.mechanics.resolve(
 			{
 				attacker: move.attacker,
@@ -210,7 +220,7 @@ class UseMoveAction implements DuelmonAction {
 							after: change.after,
 							attributeKey: change.attributeKey,
 							before: change.before,
-							operation: 'add',
+							operation: 'set',
 							scope: 'combatant',
 							targetId: change.targetId,
 						},
@@ -220,16 +230,6 @@ class UseMoveAction implements DuelmonAction {
 			];
 
 			return Either.right(CombatTransition.create(successor, events));
-		}
-
-		const hpDefinition = this.attributeDefinitions.find(entry => entry.key === HP_KEY);
-
-		if (hpDefinition?.type !== 'number') {
-			return DuelmonFailure.fail(
-				'invalid-action',
-				'The "useMove" action requires a numeric "hp" attribute definition',
-				'attributeDefinitions'
-			);
 		}
 
 		const currentHp = DuelmonCombatant.fromCombatant(move.target).hp;

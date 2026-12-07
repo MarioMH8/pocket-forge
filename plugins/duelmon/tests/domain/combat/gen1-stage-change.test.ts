@@ -30,6 +30,38 @@ describe('Gen1StageChange', () => {
 		expect(changes.map(change => change.targetId)).toEqual(['player', 'player']);
 	});
 
+	it('applies two boosts on the same stat in sequence', () => {
+		const changes = Gen1StageChange.apply(
+			[
+				{ stages: 1, stat: 'atk' },
+				{ stages: 1, stat: 'attack' },
+			],
+			'player',
+			NEUTRAL_STAGES
+		);
+
+		expect(changes.map(change => [change.before, change.after])).toEqual([
+			[0, 1],
+			[1, 2],
+		]);
+	});
+
+	it('applies two boosts that collapse into the special stat in sequence', () => {
+		const changes = Gen1StageChange.apply(
+			[
+				{ stages: 1, stat: 'spa' },
+				{ stages: 1, stat: 'spd' },
+			],
+			'player',
+			NEUTRAL_STAGES
+		);
+
+		expect(changes.map(change => [change.stat, change.before, change.after])).toEqual([
+			['special', 0, 1],
+			['special', 1, 2],
+		]);
+	});
+
 	it('reports the applied amount when the change saturates', () => {
 		const changes = Gen1StageChange.apply([{ stages: 3, stat: 'attack' }], 'opponent', {
 			...NEUTRAL_STAGES,
