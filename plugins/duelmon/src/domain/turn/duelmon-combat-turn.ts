@@ -9,8 +9,10 @@ import {
 import type { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 
 import { DuelmonCombat } from '../combat/duelmon-combat';
-import type { MoveMissedEvent, MoveUsedEvent } from '../event';
+import { Gen1StatStages } from '../combat/gen1-stat-stages';
+import type { AttributeModifiedEvent, MoveMissedEvent, MoveUsedEvent } from '../event';
 import { DUELMON_COMBAT_EVENT_TYPES } from '../event';
+import type { DuelmonCombatTurnStageChange } from './duelmon-combat-turn-action';
 import { DuelmonCombatTurnAction } from './duelmon-combat-turn-action';
 import { DuelmonCombatTurnResult } from './duelmon-combat-turn-result';
 import type { DuelmonTurnDeclaration } from './duelmon-turn-declaration';
@@ -48,9 +50,10 @@ interface DuelmonTurnActionInput {
  * randomness. A combat that is already completed rejects the turn before the
  * declarations are validated, so no action can be accepted after the end.
  *
- * The order reads the declared Move priority first and the raw battle Speed
- * second. Stat stages and paralysis are not applied. A declaration is input,
- * not state; the service never stores a pending action in `Combat`.
+ * The order reads the declared Move priority first and the effective Speed
+ * (the battle Speed with its stage) second. Paralysis is not applied. A
+ * declaration is input, not state; the service never stores a pending action
+ * in `Combat`.
  */
 class DuelmonCombatTurn {
 	private readonly catalog: DuelmonCatalog;
@@ -73,6 +76,16 @@ class DuelmonCombatTurn {
 			moveId: declaration.moveId,
 			target: { id: declaration.target.id, scope: 'combatant' },
 		};
+	}
+
+	/**
+	 * Narrows a Combat event to the `attribute-modified` event of a Duelmon action.
+	 *
+	 * @param event - Event produced by one action.
+	 * @returns Whether the event is the `attribute-modified` event.
+	 */
+	private static isAttributeModifiedEvent(event: CombatEvent): event is AttributeModifiedEvent {
+		return event.type === DUELMON_COMBAT_EVENT_TYPES.attributeModified;
 	}
 
 	/**
@@ -146,6 +159,40 @@ class DuelmonCombatTurn {
 	 */
 	private static renumber(events: readonly CombatEvent[], offset: number): readonly CombatEvent[] {
 		return events.map((event, index) => ({ ...event, sequence: offset + index + 1 }));
+	}
+
+	/**
+	 * Reads the stat-stage changes of one action from its real events.
+	 *
+	 * Only `attribute-modified` events whose attribute is a stage count, and the
+	 * payload must carry the previous and next numeric stage and the receiver id.
+	 * The result keeps the event order, which is the declaration order of the
+	 * boosts the action applied.
+	 *
+	 * @param events - Events produced by one action.
+	 * @returns The stage changes, one per real change.
+	 */
+	private static stageChanges(events: readonly CombatEvent[]): readonly DuelmonCombatTurnStageChange[] {
+		const changes: DuelmonCombatTurnStageChange[] = [];
+
+		for (const event of events) {
+			if (
+				!this.isAttributeModifiedEvent(event) ||
+				!Gen1StatStages.isStageAttributeKey(event.payload.attributeKey)
+			) {
+				continue;
+			}
+
+			const { after, attributeKey, before, targetId } = event.payload;
+
+			if (typeof after !== 'number' || typeof before !== 'number' || typeof targetId !== 'string') {
+				continue;
+			}
+
+			changes.push({ after, attributeKey, before, targetId });
+		}
+
+		return Object.freeze(changes);
 	}
 
 	/**
@@ -250,6 +297,7 @@ class DuelmonCombatTurn {
 					order: actions.length,
 					priority: orderedDeclaration.priority,
 					speed: orderedDeclaration.speed,
+					stageChanges: DuelmonCombatTurn.stageChanges(resolved.events),
 					targetId: declaration.target.id,
 					tieBreak: orderedDeclaration.tieBreak,
 				})
