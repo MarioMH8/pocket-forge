@@ -30,8 +30,9 @@ shared builder because no Move can reach it yet.
   scenario is not reachable through Move resolution in this story.
 - **The fixture carries the follow-up content.** `growl` declares an attack
   stage change and `flare` declares a burn secondary, so stories #233 and #234
-  have one move of each kind to exercise. The suite asserts both are present
-  even though the Phase 2 policy still rejects them.
+  have one move of each kind to exercise. The catalog test pins the `growl`
+  boosts, and the rejection scenario loads both into a combatant even though the
+  Phase 2 policy still rejects them.
 - **The bounds have two documented outcomes.** The start rejects a stage outside
   -6..+6 with `invalid-attribute`, while a raw snapshot hydrated without the
   start saturates on read. The scenario proves both signs and pins the reports
@@ -51,17 +52,17 @@ shared builder because no Move can reach it yet.
 The fixture is the default `emberling` versus `aquafin` combat with the fixed
 seed. The product suite covers:
 
-1. the fixture exposes a stage-changing move and a status-applying move;
-2. both combatants start with zero stages, `none`, and zero counters;
-3. a sleeping combatant with a `+2` attack stage and a toxic opponent render in
+1. both combatants start with zero stages, `none`, and zero counters;
+2. a sleeping combatant with a `+2` attack stage and a toxic opponent render in
    the report, the start entry, and the complete history;
-4. the state survives `Combat.fromPrimitives`, `DuelmonCombatStart.create`, and
-   the history primitives round trip;
-5. a `+7` and a `-7` stage are rejected at start, a `-6` stage is accepted,
-   while raw `+9` and `-9` stages saturate to `+6` and `-6` and render signed;
-6. a Status move and a move with a secondary effect are rejected before any
-   state can change;
-7. a resolved damaging turn leaves every stage, the status, and both counters
+3. the initial state validates through `DuelmonCombatStart.create`, a later
+   state restores through `Combat.fromPrimitives`, the start rejects that later
+   state, and the history primitives round trip;
+4. a `+7` and a `-7` stage are rejected as out of bounds, a raw `-6` stage stays
+   `-6`, and raw `+9` and `-9` stages saturate to `+6` and `-6`;
+5. `growl` and `oath` as Status moves and `flare` with a secondary effect are
+   rejected before any state can change;
+6. a resolved damaging turn leaves every stage, the status, and both counters
    unchanged.
 
 ## Results
@@ -70,8 +71,8 @@ Executed on 2026-12-07:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/integration/combat-state-product.test.ts --conditions=development` | 7 pass, 0 fail, 48 expect() calls |
-| `bun run test` | 785 pass, 0 fail, 3813 expect() calls, 73 files |
+| `bun test plugins/duelmon/tests/integration/combat-state-product.test.ts --conditions=development` | 6 pass, 0 fail, 52 expect() calls |
+| `bun run test` | 784 pass, 0 fail, 3819 expect() calls, 73 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
@@ -93,6 +94,11 @@ saturates `+9` and `-9`, and proves that a Status move and a move with a
 secondary effect are rejected at the declaration boundary with the state
 unchanged. The fixture now carries `growl` for the stage-changing content and
 keeps `flare` for the status-applying content required by stories #233 and #234.
+The second spec pass required the primitive start to reject later values and a
+stage-change rejection: the serialization scenario now validates the initial
+state through the start, restores a later state through `Combat.fromPrimitives`,
+asserts the start rejects that later state, and the rejection scenario includes
+`growl` with its stages unchanged.
 
 ## Acceptance criteria
 

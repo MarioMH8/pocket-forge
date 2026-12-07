@@ -4,7 +4,6 @@ import {
 	DuelmonCombatHistory,
 	DuelmonCombatReport,
 	DuelmonCombatStart,
-	DuelmonMove,
 } from '@pocket-forge/duelmon/domain';
 import { describe, expect, it } from 'bun:test';
 
@@ -54,19 +53,6 @@ describe('Gen 1 battle state product scenarios', () => {
 		}
 	});
 
-	it('provides a stage-changing and a status-applying move for the next stories', () => {
-		const catalog = DuelmonCombatStartBuilder.catalog();
-		const stageMove = catalog.findMove('growl');
-		const statusMove = catalog.findMove('flare');
-
-		if (!stageMove || !statusMove) {
-			throw new Error('Expected the fixture to expose the follow-up content');
-		}
-
-		expect(DuelmonMove.fromMove(stageMove).changesStages).toBe(true);
-		expect(DuelmonMove.fromMove(statusMove).hasSecondaryEffect).toBe(true);
-	});
-
 	it('shows the status, counters, and stages in the report and the history', () => {
 		const sleeping = DuelmonCombatBuilder.withCombatantAttributes(CombatStartBuilder.started(), PLAYER, {
 			attackStage: 2,
@@ -81,9 +67,9 @@ describe('Gen 1 battle state product scenarios', () => {
 		const history = DuelmonCombatHistory.start(toxic);
 		const [entry] = history.entries();
 
-		expect(report.toString()).toContain('Status: asleep, 3 sleep turns left');
+		expect(report.toString()).toContain('Status: asleep (sleep turns 3, toxic counter 0)');
 		expect(report.toString()).toContain('Stages: attack +2, defense 0, special 0, speed 0, accuracy 0, evasion 0');
-		expect(report.toString()).toContain('Status: badly poisoned, toxic counter 5');
+		expect(report.toString()).toContain('Status: badly poisoned (sleep turns 0, toxic counter 5)');
 		expect(entry?.text).toBe(report.toString());
 		expect(history.toString()).toBe(report.toString());
 	});
@@ -96,16 +82,21 @@ describe('Gen 1 battle state product scenarios', () => {
 		});
 		const report = DuelmonCombatReport.fromCombat(combat).toString();
 		const restored = Combat.fromPrimitives(combat.toPrimitives());
-		const started = DuelmonCombatStart.create(combat.toPrimitives(), DuelmonCombatStartBuilder.DEFINITIONS);
+		const initial = DuelmonCombatStart.create(
+			CombatStartBuilder.started().toPrimitives(),
+			DuelmonCombatStartBuilder.DEFINITIONS
+		);
+		const rejected = DuelmonCombatStart.create(combat.toPrimitives(), DuelmonCombatStartBuilder.DEFINITIONS);
 
 		expect(DuelmonCombatReport.fromCombat(restored).toString()).toBe(report);
-		expect(started.isRight()).toBe(true);
+		expect(initial.isRight()).toBe(true);
+		expect(rejected.isLeft()).toBe(true);
 
-		if (started.isLeft()) {
-			throw new Error('Expected a valid serialized state');
+		if (rejected.isRight()) {
+			throw new Error('Expected the start to reject a later state');
 		}
 
-		expect(started.getRight().toPrimitives()).toEqual(combat.toPrimitives());
+		expect(rejected.getLeft().map(error => error.reason)).toContain('invalid-attribute');
 
 		const history = DuelmonCombatHistory.start(combat);
 		const restoredHistory = DuelmonCombatHistory.fromPrimitives(history.toPrimitives());
@@ -130,12 +121,9 @@ describe('Gen 1 battle state product scenarios', () => {
 			expect(rejected.getLeft().map(error => error.reason)).toContain('invalid-attribute');
 		}
 
-		const accepted = CombatStartBuilder.validPrimitives();
-
-		CombatStartBuilder.attributes(accepted)['attackStage'] = -6;
-
-		expect(CombatStartBuilder.fromPrimitives(accepted).isRight()).toBe(true);
-
+		const withinBounds = DuelmonCombatBuilder.withCombatantAttributes(CombatStartBuilder.started(), PLAYER, {
+			attackStage: -6,
+		});
 		const high = DuelmonCombatBuilder.withCombatantAttributes(CombatStartBuilder.started(), PLAYER, {
 			attackStage: 9,
 		});
@@ -143,8 +131,12 @@ describe('Gen 1 battle state product scenarios', () => {
 			attackStage: -9,
 		});
 
+		expect(CombatAccessors.combatant(withinBounds, PLAYER).attackStage).toBe(-6);
 		expect(CombatAccessors.combatant(high, PLAYER).attackStage).toBe(6);
 		expect(CombatAccessors.combatant(low, PLAYER).attackStage).toBe(-6);
+		expect(DuelmonCombatReport.fromCombat(withinBounds).toString()).toContain(
+			'Stages: attack -6, defense 0, special 0, speed 0, accuracy 0, evasion 0'
+		);
 		expect(DuelmonCombatReport.fromCombat(high).toString()).toContain(
 			'Stages: attack +6, defense 0, special 0, speed 0, accuracy 0, evasion 0'
 		);
@@ -156,6 +148,7 @@ describe('Gen 1 battle state product scenarios', () => {
 	it('rejects a status or secondary move before it can apply state', () => {
 		for (const [moveId, reason] of [
 			['oath', 'is a Status move'],
+			['growl', 'is a Status move'],
 			['flare', 'has a secondary effect'],
 		] as const) {
 			const combat = CombatBuilder.combatWithKnownMoves(PLAYER, [moveId]);
@@ -199,6 +192,8 @@ describe('Gen 1 battle state product scenarios', () => {
 			expect(after.toxicCounter).toBe(initial.toxicCounter);
 		}
 
-		expect(DuelmonCombatReport.fromCombat(turn.resolution.combat).toString()).toContain('Status: healthy');
+		expect(DuelmonCombatReport.fromCombat(turn.resolution.combat).toString()).toContain(
+			'Status: no condition (sleep turns 0, toxic counter 0)'
+		);
 	});
 });
