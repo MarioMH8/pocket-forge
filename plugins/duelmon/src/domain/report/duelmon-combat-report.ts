@@ -53,15 +53,6 @@ class DuelmonCombatReport {
 	}
 
 	/**
-	 * Builds the readable status line.
-	 *
-	 * The counter that belongs to the active status is shown next to it; a
-	 * counter that cannot affect the combatant is omitted.
-	 *
-	 * @param combatant - Active combatant view.
-	 * @returns The status line.
-	 */
-	/**
 	 * Maps the primary status to player-readable text.
 	 *
 	 * @param status - Primary status of the combatant.
@@ -76,7 +67,7 @@ class DuelmonCombatReport {
 				return 'frozen';
 			}
 			case 'none': {
-				return 'healthy';
+				return 'no condition';
 			}
 			case 'paralysis': {
 				return 'paralyzed';
@@ -94,26 +85,16 @@ class DuelmonCombatReport {
 	}
 
 	/**
-	 * Builds the readable status line.
-	 *
-	 * The counter that belongs to the active status is shown next to it; a
-	 * counter that cannot affect the combatant is omitted.
+	 * Builds the readable status and counter line.
 	 *
 	 * @param combatant - Active combatant view.
 	 * @returns The status line.
 	 */
 	private static statusLine(combatant: DuelmonCombatant): string {
-		const status = this.statusLabel(combatant.status);
-
-		if (combatant.status === 'sleep') {
-			return `      Status: ${status}, ${String(combatant.sleepTurns)} sleep turns left`;
-		}
-
-		if (combatant.status === 'toxic') {
-			return `      Status: ${status}, toxic counter ${String(combatant.toxicCounter)}`;
-		}
-
-		return `      Status: ${status}`;
+		return (
+			`      Status: ${this.statusLabel(combatant.status)} ` +
+			`(sleep turns ${String(combatant.sleepTurns)}, toxic counter ${String(combatant.toxicCounter)})`
+		);
 	}
 
 	/**

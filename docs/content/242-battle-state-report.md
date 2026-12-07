@@ -8,10 +8,10 @@
 ## Scope and privacy
 
 This change renders the Phase 3 battle state in `DuelmonCombatReport`: every
-active combatant now shows its primary status, the counter that belongs to it,
-and the six stat stages with signed values. Every history entry embeds the same
-report, so the start, action, faint, and result entries show the state without a
-second implementation.
+active combatant now shows its primary status, both counters, and the six stat
+stages with signed values. Every history entry embeds the same report, so the
+start, action, faint, and result entries show the state without a second
+implementation.
 
 It does not test the product scenarios (#243). It does not show volatile
 statuses, secondary-effect details, or any later-phase data.
@@ -28,12 +28,13 @@ statuses, secondary-effect details, or any later-phase data.
   negative stage as `-2`, which matches the -6..+6 domain and avoids reading a
   buff as a large flat number.
 - **The lines are player-readable.** The report maps the status enum to
-  `healthy`, `burned`, `frozen`, `paralyzed`, `poisoned`, `asleep`, or `badly
-  poisoned`, and it never prints the internal attribute keys such as
+  `no condition`, `burned`, `frozen`, `paralyzed`, `poisoned`, `asleep`, or
+  `badly poisoned`, and it never prints the internal attribute keys such as
   `attackStage`, `sleepTurns`, or `toxicCounter`.
-- **Only the relevant counter is shown.** `asleep` carries the remaining sleep
-  turns and `badly poisoned` carries the toxic counter; a counter that cannot
-  affect the combatant is omitted instead of printing a meaningless zero.
+- **Both counters are always shown.** The acceptance criterion asks for the
+  counters, so the status line renders the sleep turns and the toxic counter
+  even when the active status does not use one. `no condition` avoids implying
+  that a fainted combatant is healthy.
 
 ## Fixture and scenarios
 
@@ -41,8 +42,8 @@ The fixture is the started `emberling` combat for the initial view, a sleeping
 combatant with three turns left and a `+2` attack stage, and a badly poisoned
 combatant with a toxic counter for the non-zero views. The tests cover:
 
-1. the exact report lines for both started combatants with `healthy` and zero
-   stages;
+1. the exact report lines for both started combatants with `no condition` and
+   zero stages;
 2. a sleeping combatant with three turns left and a `+2` attack stage, and a
    badly poisoned combatant with a toxic counter;
 3. the absence of internal attribute keys, base-stat values, priority, and the
@@ -58,7 +59,7 @@ Executed on 2026-12-07:
 
 | Command | Result |
 | --- | --- |
-| `bun run test` | 778 pass, 0 fail, 3764 expect() calls, 72 files |
+| `bun run test` | 778 pass, 0 fail, 3766 expect() calls, 72 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
@@ -77,7 +78,10 @@ report now uses player-readable status labels and shows only the counter that
 belongs to the active status. The standards review found repeated
 `statStages()` calls and a stale `Phase 1` description; the stages are read
 once per combatant, the description is current, and the projection tests share
-the internal key list from `tests/support/helpers/combat-state.keys.ts`.
+the internal key list from `tests/support/helpers/combat-state.accessors.ts`.
+The second spec pass asked for both counters in the text; the status line now
+shows them unconditionally, and `no condition` replaces `healthy` so a fainted
+combatant is not described as healthy.
 
 ## Acceptance criteria
 

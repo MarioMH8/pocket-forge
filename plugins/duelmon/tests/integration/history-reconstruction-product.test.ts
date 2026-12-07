@@ -4,7 +4,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { HistoryReconstructionBuilder } from '../support/builders/history.builders';
 import CombatAccessors from '../support/helpers/combat.accessors';
-import { CombatStateKeys } from '../support/helpers/combat-state.keys';
+import { CombatStateAccessors } from '../support/helpers/combat-state.accessors';
 
 /*
  * Product tests for the basic combat history reconstruction (#151).
@@ -155,7 +155,7 @@ describe('Basic combat history reconstruction product scenarios', () => {
 			'formula',
 			'multiplier',
 			'level',
-			...CombatStateKeys.INTERNAL_KEYS,
+			...CombatStateAccessors.internalKeys(),
 		]) {
 			expect(text).not.toContain(excluded);
 		}

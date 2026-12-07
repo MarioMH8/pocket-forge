@@ -134,12 +134,12 @@ describe('Combat start product scenarios', () => {
 		const text = DuelmonCombatReport.fromCombat(combat).toString();
 		const historyText = DuelmonCombatHistory.start(combat).entries()[0]?.text;
 
-		expect(text).toContain('Status: healthy');
+		expect(text).toContain('Status: no condition (sleep turns 0, toxic counter 0)');
 		expect(text).toContain('Stages: attack 0, defense 0, special 0, speed 0, accuracy 0, evasion 0');
-		expect(historyText).toContain('Status: healthy');
+		expect(historyText).toContain('Status: no condition (sleep turns 0, toxic counter 0)');
 		expect(historyText).toContain('Stages: attack 0, defense 0, special 0, speed 0, accuracy 0, evasion 0');
 
-		for (const detail of [...CombatStateKeys.INTERNAL_KEYS, 'priority', 'seed', 'level']) {
+		for (const detail of [...CombatStateAccessors.internalKeys(), 'priority', 'seed', 'level']) {
 			expect(text).not.toContain(detail);
 			expect(historyText).not.toContain(detail);
 		}

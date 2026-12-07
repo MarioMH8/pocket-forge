@@ -9,7 +9,7 @@ import { describe, expect, it } from 'bun:test';
 
 import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 import { HistoryBuilder } from '../../support/builders/history.builders';
-import { CombatStateKeys } from '../../support/helpers/combat-state.keys';
+import { CombatStateAccessors } from '../../support/helpers/combat-state.accessors';
 
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
@@ -346,7 +346,7 @@ describe('DuelmonCombatHistory', () => {
 			'formula',
 			'multiplier',
 			'level',
-			...CombatStateKeys.INTERNAL_KEYS,
+			...CombatStateAccessors.internalKeys(),
 		]) {
 			expect(text).not.toContain(excluded);
 		}
