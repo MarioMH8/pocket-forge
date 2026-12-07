@@ -95,6 +95,30 @@ describe('Turn history', () => {
 		);
 	});
 
+	it('records the stage change of a Status Move with its before and after values', () => {
+		const combatState = CombatBuilder.combatWithKnownMoves(PLAYER, ['growl']);
+		const result = CombatBuilder.turn(undefined, undefined, ['growl', OPPONENT_MOVE]).resolve(
+			combatState,
+			CombatBuilder.declarations('growl')
+		);
+
+		expect(result.isRight()).toBe(true);
+
+		if (result.isLeft()) {
+			return;
+		}
+
+		const turnResult = result.getRight();
+		const recorded = DuelmonCombatHistory.start(combatState).recordTurn(turnResult);
+		const growl = recorded.entries().find(entry => entry.action?.moveId === 'growl');
+
+		expect(growl?.action?.stages).toEqual([
+			{ after: -1, attributeKey: 'attackStage', before: 0, targetId: OPPONENT },
+		]);
+		expect(growl?.text).toContain(`${OPPONENT}'s attack fell by 1 (stage 0 → -1).`);
+		expect(CombatAccessors.combatant(turnResult.resolution.combat, OPPONENT).attackStage).toBe(-1);
+	});
+
 	it('records the damage and effectiveness of the real resolution in the action entries', () => {
 		const combatState = CombatStartBuilder.started();
 		const result = CombatBuilder.turn().resolve(combatState, CombatBuilder.declarations());
