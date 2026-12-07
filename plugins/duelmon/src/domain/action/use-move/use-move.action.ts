@@ -13,9 +13,10 @@ import type { DuelmonCatalog } from '@pocket-forge/duelmon/catalog';
 import type RandomPocket from '@pocket-forge/rng/domain';
 
 import { DuelmonCombatant } from '../../combat/duelmon-combatant';
+import { Gen1StageChange } from '../../combat/gen1-stage-change';
 import { DuelmonCombatEvents } from '../../event';
 import type { DuelmonCombatInput } from '../../support';
-import { DuelmonCombatAttributes, DuelmonFailure } from '../../support';
+import { DuelmonCombatAttributes, DuelmonFailure, ResolvedDuelmonTarget } from '../../support';
 import { DuelmonTurnDeclaration } from '../../turn/duelmon-turn-declaration';
 import type DuelmonAction from '../duelmon-action';
 import type { UseMoveMechanics } from './use-move.mechanics';
@@ -85,7 +86,8 @@ class UseMoveAction implements DuelmonAction {
 	 *
 	 * Damaging Moves resolve accuracy, immunity, damage, and the target HP. A
 	 * Status Move whose only effect is a stat-stage change resolves accuracy,
-	 * spends PP, and returns without damage.
+	 * spends PP, applies the declared stages to the user or the target, and
+	 * returns without damage.
 	 *
 	 * Validation happens before any randomness is consumed. The input Combat is
 	 * never mutated: the successor is hydrated from changed primitives.
@@ -189,25 +191,55 @@ class UseMoveAction implements DuelmonAction {
 		 * spends PP and advances randomness but never reads or writes HP.
 		 */
 		if (move.move.category === 'Status') {
-			const consumed = UseMoveAction.successor(
-				context.combat.toPrimitives(),
-				move.attacker.id,
-				move.moveId,
-				result.randomPocket
+			const receiver = turnDeclaration.move.target === 'self' ? move.attacker : move.target;
+			const receiverTarget = ResolvedDuelmonTarget.fromCombatant(receiver);
+			const receiverView = DuelmonCombatant.fromCombatant(receiver);
+			const changes = Gen1StageChange.apply(
+				turnDeclaration.move.boosts ?? [],
+				receiver.id,
+				receiverView.statStages()
 			);
-			const event = DuelmonCombatEvents.moveUsed(
-				{
-					actionId: this.id,
-					attackerId: move.attacker.id,
-					damage: result.damage,
-					effectiveness: move.effectiveness,
-					moveId: move.moveId,
-					targetId: move.target.id,
-				},
-				1
-			);
+			let primitives = context.combat.toPrimitives();
 
-			return Either.right(CombatTransition.create(consumed, [event]));
+			for (const change of changes) {
+				primitives = DuelmonCombatAttributes.update(
+					primitives,
+					receiverTarget,
+					change.attributeKey,
+					change.after
+				);
+			}
+
+			const successor = UseMoveAction.successor(primitives, move.attacker.id, move.moveId, result.randomPocket);
+			const events = [
+				DuelmonCombatEvents.moveUsed(
+					{
+						actionId: this.id,
+						attackerId: move.attacker.id,
+						damage: result.damage,
+						effectiveness: move.effectiveness,
+						moveId: move.moveId,
+						targetId: move.target.id,
+					},
+					1
+				),
+				...changes.map((change, index) =>
+					DuelmonCombatEvents.attributeModified(
+						{
+							actionId: this.id,
+							after: change.after,
+							attributeKey: change.attributeKey,
+							before: change.before,
+							operation: 'add',
+							scope: 'combatant',
+							targetId: change.targetId,
+						},
+						index + 2
+					)
+				),
+			];
+
+			return Either.right(CombatTransition.create(successor, events));
 		}
 
 		const hpDefinition = this.attributeDefinitions.find(entry => entry.key === HP_KEY);
