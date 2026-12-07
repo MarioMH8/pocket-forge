@@ -222,6 +222,26 @@ describe('DuelmonCombatHistoryEntry', () => {
 		expect(entry.text).toContain('(Priority 0, Speed 70 = 70, random tie-break)');
 	});
 
+	it('explains the order with the effective Speed of the other combatant', () => {
+		const primitives = DuelmonCombatStartBuilder.primitives();
+		const player = primitives.groups.find(group => group.id === 'player')?.combatants[0];
+		const opponent = primitives.groups.find(group => group.id === 'opponent')?.combatants[0];
+
+		if (!player || !opponent) {
+			throw new Error('The start combat is missing a combatant');
+		}
+
+		player.attributes['speedStage'] = 6;
+		opponent.attributes['speedStage'] = -2;
+
+		const entry = DuelmonCombatHistoryEntry.action(Combat.fromPrimitives(primitives), {
+			...ACTION,
+			speed: 280,
+		});
+
+		expect(entry.text).toContain('(Priority 0, Speed 280 > 24)');
+	});
+
 	it('shows the declared priority in the action text', () => {
 		const combat = HistoryEntryBuilder.combatAfterHit();
 		const entry = DuelmonCombatHistoryEntry.action(combat, { ...ACTION, priority: 1 });

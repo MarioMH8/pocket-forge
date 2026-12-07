@@ -2,6 +2,8 @@ import Either from '@hexadrop/either';
 import type { CombatResolutionError } from '@pocket-forge/combat-engine/domain';
 import type RandomPocket from '@pocket-forge/rng/domain';
 
+import { DuelmonCombatant } from '../../../combat/duelmon-combatant';
+import { Gen1StatStages } from '../../../combat/gen1-stat-stages';
 import type { UseMoveInput, UseMoveMechanics, UseMoveOutcome } from '../use-move.mechanics';
 import { Gen1BattleStats } from './battle-stats';
 import { Gen1Damage } from './damage';
@@ -14,9 +16,9 @@ const PERCENT = 100;
  * Gen 1 implementation of the `useMove` mechanics seam.
  *
  * Gen 1 reads level, HP, Attack, Defense, and Special from combatant
- * attributes, checks accuracy with a percentage draw only when the Move can
- * miss, and calculates damage with the original integer truncation order and
- * the 217–255 random factor.
+ * attributes and their stat stages, checks accuracy with the combined accuracy
+ * and evasion stages, and calculates damage with the original integer
+ * truncation order and the 217–255 random factor.
  */
 class Gen1UseMoveMechanics implements UseMoveMechanics {
 	/**
@@ -29,12 +31,15 @@ class Gen1UseMoveMechanics implements UseMoveMechanics {
 	resolve(input: UseMoveInput, randomPocket: RandomPocket): Either<CombatResolutionError[], UseMoveOutcome> {
 		const stats = Gen1BattleStats.fromCombatant(input.attacker);
 		const defender = Gen1BattleStats.fromCombatant(input.target);
+		const attackerStages = DuelmonCombatant.fromCombatant(input.attacker).statStages();
+		const defenderStages = DuelmonCombatant.fromCombatant(input.target).statStages();
+		const accuracy = Gen1StatStages.accuracy(input.move.accuracy, attackerStages.accuracy, defenderStages.evasion);
 
 		let nextRandomPocket = randomPocket;
 
-		// A full-accuracy Move cannot fail in Phase 2, so it must not burn the draw.
-		if (!input.move.alwaysHits && input.move.accuracy < PERCENT) {
-			const [hit, afterAccuracy] = nextRandomPocket.chance(input.move.accuracy / PERCENT);
+		// A full-accuracy Move cannot fail, so it must not burn the draw.
+		if (!input.move.alwaysHits && accuracy < PERCENT) {
+			const [hit, afterAccuracy] = nextRandomPocket.chance(accuracy / PERCENT);
 			nextRandomPocket = afterAccuracy;
 
 			if (!hit) {
@@ -49,9 +54,17 @@ class Gen1UseMoveMechanics implements UseMoveMechanics {
 
 		const [randomFactor, afterDamage] = nextRandomPocket.nextInt(MIN_RANDOM_FACTOR, MAX_RANDOM_FACTOR);
 		const isPhysical = input.move.category === 'Physical';
+		const attack = Gen1StatStages.stat(
+			isPhysical ? stats.attack : stats.special,
+			isPhysical ? attackerStages.attack : attackerStages.special
+		);
+		const defense = Gen1StatStages.stat(
+			isPhysical ? defender.defense : defender.special,
+			isPhysical ? defenderStages.defense : defenderStages.special
+		);
 		const damage = Gen1Damage.calculate({
-			attack: isPhysical ? stats.attack : stats.special,
-			defense: isPhysical ? defender.defense : defender.special,
+			attack,
+			defense,
 			level: stats.level,
 			power: input.move.power,
 			randomFactor,

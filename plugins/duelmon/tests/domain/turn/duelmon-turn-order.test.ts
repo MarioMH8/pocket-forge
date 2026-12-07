@@ -44,10 +44,19 @@ describe('DuelmonTurnOrder', () => {
 		expect(order.map(entry => entry.declaration.actor.id)).toEqual([PLAYER, OPPONENT]);
 	});
 
-	it('ignores speed stages and compares the battle speed attribute', () => {
+	it('applies the speed stage before comparing the battle speed', () => {
 		const combat = TurnOrderScenarioBuilder.combat({
 			opponent: { attributes: { speedStage: -6 }, speed: 60 },
 			player: { attributes: { speedStage: 6 }, speed: 50 },
+		});
+
+		expect(TurnOrderScenarioBuilder.orderIds(combat)).toEqual([PLAYER, OPPONENT]);
+	});
+
+	it('reverses the order when a speed stage lowers the faster combatant', () => {
+		const combat = TurnOrderScenarioBuilder.combat({
+			opponent: { speed: 60 },
+			player: { attributes: { speedStage: -2 }, speed: 100 },
 		});
 
 		expect(TurnOrderScenarioBuilder.orderIds(combat)).toEqual([OPPONENT, PLAYER]);
