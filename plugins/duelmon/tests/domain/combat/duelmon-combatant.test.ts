@@ -1,9 +1,11 @@
+import type { AttributeValues } from '@pocket-forge/attribute/domain';
 import { describe, expect, it } from 'bun:test';
 
 import DuelmonCombatBuilder from '../../support/builders/duelmon-combat.builders';
 import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 import { CombatantBuilder } from '../../support/builders/view.builders';
 import CombatAccessors from '../../support/helpers/combat.accessors';
+import { CombatStateAccessors } from '../../support/helpers/combat-state.accessors';
 
 const PLAYER = 'player-emberling';
 const PLAYER_MOVE = 'ember-burst';
@@ -23,6 +25,97 @@ describe('DuelmonCombatant', () => {
 		expect(combatant.special).toBe(65);
 		expect(combatant.speed).toBe(70);
 		expect(combatant.isFainted).toBe(false);
+	});
+
+	it('exposes the six stages, the status, and the counters from the started state', () => {
+		const combatant = CombatantBuilder.view();
+
+		expect(combatant.statStages()).toEqual({
+			accuracy: 0,
+			attack: 0,
+			defense: 0,
+			evasion: 0,
+			special: 0,
+			speed: 0,
+		});
+		expect(combatant.status).toBe('none');
+		expect(combatant.sleepTurns).toBe(0);
+		expect(combatant.toxicCounter).toBe(0);
+	});
+
+	it('exposes non-zero stages, status, and counters', () => {
+		const combatant = CombatantBuilder.withState({
+			accuracyStage: -2,
+			attackStage: 3,
+			defenseStage: -1,
+			evasionStage: 1,
+			sleepTurns: 3,
+			specialStage: 2,
+			speedStage: 0,
+			status: 'sleep',
+			toxicCounter: 0,
+		});
+
+		expect(combatant.statStages()).toEqual({
+			accuracy: -2,
+			attack: 3,
+			defense: -1,
+			evasion: 1,
+			special: 2,
+			speed: 0,
+		});
+		expect(combatant.attackStage).toBe(3);
+		expect(combatant.status).toBe('sleep');
+		expect(combatant.sleepTurns).toBe(3);
+		expect(combatant.toxicCounter).toBe(0);
+	});
+
+	it('saturates a stage or counter outside the declared range', () => {
+		const combatant = CombatantBuilder.withState({
+			attackStage: 9,
+			sleepTurns: -1,
+			toxicCounter: 99,
+		});
+
+		expect(combatant.attackStage).toBe(6);
+		expect(combatant.sleepTurns).toBe(0);
+		expect(combatant.toxicCounter).toBe(15);
+	});
+
+	it('reads a snapshot without the Phase 3 state as the initial state', () => {
+		const primitives = DuelmonCombatStartBuilder.primitives();
+		const source = CombatantBuilder.firstCombatant(primitives).attributes;
+		const attributes: AttributeValues = {};
+
+		for (const [key, value] of Object.entries(source)) {
+			if (!CombatStateAccessors.internalKeys().includes(key)) {
+				attributes[key] = value;
+			}
+		}
+
+		const legacy = CombatantBuilder.view(CombatantBuilder.withAttributes(attributes));
+
+		expect(legacy.statStages()).toEqual({
+			accuracy: 0,
+			attack: 0,
+			defense: 0,
+			evasion: 0,
+			special: 0,
+			speed: 0,
+		});
+		expect(legacy.status).toBe('none');
+		expect(legacy.sleepTurns).toBe(0);
+		expect(legacy.toxicCounter).toBe(0);
+	});
+
+	it('rejects an unknown or malformed primary status', () => {
+		expect(() => CombatantBuilder.withState({ status: 'confusion' }).status).toThrow('invalid status');
+		expect(() => CombatantBuilder.withState({ status: 5 }).status).toThrow('invalid status');
+	});
+
+	it('rejects a malformed stage or counter instead of coercing it', () => {
+		expect(() => CombatantBuilder.withState({ attackStage: 'high' }).attackStage).toThrow('invalid "attackStage"');
+		expect(() => CombatantBuilder.withState({ sleepTurns: 'three' }).sleepTurns).toThrow('invalid "sleepTurns"');
 	});
 
 	it('exposes the embedded species and loadout moves', () => {

@@ -63,6 +63,19 @@ class CombatantBuilder {
 			groups: [{ ...first, combatants: [{ ...this.firstCombatant(primitives), attributes }] }, second],
 		};
 	}
+
+	/**
+	 * Builds the first combatant view with replaced battle attributes.
+	 *
+	 * @param overrides - Attributes that replace the start values.
+	 * @returns The combatant view.
+	 */
+	static withState(overrides: AttributeValues): DuelmonCombatant {
+		const primitives = DuelmonCombatStartBuilder.primitives();
+		const attributes = { ...this.firstCombatant(primitives).attributes, ...overrides };
+
+		return this.view(this.withAttributes(attributes));
+	}
 }
 
 /**
