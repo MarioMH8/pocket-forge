@@ -1,11 +1,15 @@
-import type { AttributeValues } from '@pocket-forge/attribute/domain';
+import InvalidArgumentError from '@hexadrop/error/invalid-argument';
+import type { AttributeDefinition, AttributeValues } from '@pocket-forge/attribute/domain';
 import type { Combatant } from '@pocket-forge/combat/domain';
 
 import { DuelmonMove } from '../move/duelmon-move';
 import { DuelmonSpecies } from '../species/duelmon-species';
+import { DuelmonCombatAttributes } from '../support/combat-attributes';
 import { DuelmonAttributeReader } from '../support/duelmon-attribute-reader';
 import { DuelmonMoveAvailability } from './duelmon-move-availability';
 import { DuelmonMovePp } from './duelmon-move-pp';
+import type { Gen1Stat, Gen1Status } from './gen1-battle-state';
+import { Gen1BattleState } from './gen1-battle-state';
 
 /**
  * Semantic view of a neutral Combatant.
@@ -43,6 +47,13 @@ class DuelmonCombatant {
 	}
 
 	/**
+	 * Attack stage in the -6..+6 range.
+	 */
+	get attackStage(): number {
+		return this.attributes.attackStage;
+	}
+
+	/**
 	 * Typed semantic battle attributes of the combatant.
 	 */
 	get attributes(): DuelmonCombatantAttributes {
@@ -56,6 +67,20 @@ class DuelmonCombatant {
 	 */
 	get defense(): number {
 		return this.attributes.defense;
+	}
+
+	/**
+	 * Defense stage in the -6..+6 range.
+	 */
+	get defenseStage(): number {
+		return this.attributes.defenseStage;
+	}
+
+	/**
+	 * Evasion stage in the -6..+6 range.
+	 */
+	get evasionStage(): number {
+		return this.attributes.evasionStage;
 	}
 
 	/**
@@ -87,6 +112,13 @@ class DuelmonCombatant {
 	}
 
 	/**
+	 * Remaining sleep turns.
+	 */
+	get sleepTurns(): number {
+		return this.attributes.sleepTurns;
+	}
+
+	/**
 	 * Special attack and special defense stat.
 	 */
 	get special(): number {
@@ -94,10 +126,38 @@ class DuelmonCombatant {
 	}
 
 	/**
+	 * Special stage in the -6..+6 range.
+	 */
+	get specialStage(): number {
+		return this.attributes.specialStage;
+	}
+
+	/**
 	 * Speed stat.
 	 */
 	get speed(): number {
 		return this.attributes.speed;
+	}
+
+	/**
+	 * Speed stage in the -6..+6 range.
+	 */
+	get speedStage(): number {
+		return this.attributes.speedStage;
+	}
+
+	/**
+	 * Primary status condition.
+	 */
+	get status(): Gen1Status {
+		return this.attributes.status;
+	}
+
+	/**
+	 * Escalation counter of the toxic status.
+	 */
+	get toxicCounter(): number {
+		return this.attributes.toxicCounter;
 	}
 
 	/**
@@ -171,18 +231,94 @@ class DuelmonCombatant {
 		return DuelmonSpecies.fromPrimitives(this.combatant.creature.species);
 	}
 
+	/**
+	 * Every stat stage keyed by its stat.
+	 *
+	 * @returns The six stages in the report order.
+	 */
+	statStages(): Readonly<Record<Gen1Stat, number>> {
+		return {
+			accuracy: this.attributes.accuracyStage,
+			attack: this.attributes.attackStage,
+			defense: this.attributes.defenseStage,
+			evasion: this.attributes.evasionStage,
+			special: this.attributes.specialStage,
+			speed: this.attributes.speedStage,
+		};
+	}
+
 	private readAttributes(): DuelmonCombatantAttributes {
 		const context = `DuelmonCombatant "${this.id}"`;
 
 		return {
+			accuracyStage: this.readStage('accuracy'),
 			attack: DuelmonAttributeReader.number(this.values, 'attack', context),
+			attackStage: this.readStage('attack'),
 			defense: DuelmonAttributeReader.number(this.values, 'defense', context),
+			defenseStage: this.readStage('defense'),
+			evasionStage: this.readStage('evasion'),
 			hp: DuelmonAttributeReader.number(this.values, 'hp', context),
 			level: DuelmonAttributeReader.number(this.values, 'level', context),
 			maxHp: DuelmonAttributeReader.number(this.values, 'maxHp', context),
+			sleepTurns: this.readCounter(Gen1BattleState.SLEEP_TURNS_DEFINITION),
 			special: DuelmonAttributeReader.number(this.values, 'special', context),
+			specialStage: this.readStage('special'),
 			speed: DuelmonAttributeReader.number(this.values, 'speed', context),
+			speedStage: this.readStage('speed'),
+			status: this.readStatus(),
+			toxicCounter: this.readCounter(Gen1BattleState.TOXIC_COUNTER_DEFINITION),
 		};
+	}
+
+	/**
+	 * Reads a counter, saturating a snapshot that predates the state bounds.
+	 *
+	 * @param definition - Definition that governs the counter.
+	 * @returns The counter inside its declared range.
+	 */
+	private readCounter(definition: AttributeDefinition): number {
+		const raw = DuelmonAttributeReader.optionalNumber(this.values, definition.key) ?? 0;
+
+		return DuelmonCombatAttributes.saturate(raw, definition);
+	}
+
+	/**
+	 * Reads a stage, saturating a snapshot that predates the state bounds.
+	 *
+	 * The combat start rejects an out-of-range stage, so saturation only applies
+	 * to a raw snapshot hydrated without validation.
+	 *
+	 * @param stat - Stat whose stage is read.
+	 * @returns The stage inside the -6..+6 range.
+	 */
+	private readStage(stat: Gen1Stat): number {
+		const definition = Gen1BattleState.STAGE_DEFINITIONS[stat];
+		const raw = DuelmonAttributeReader.optionalNumber(this.values, Gen1BattleState.STAGE_ATTRIBUTE_KEYS[stat]);
+
+		return DuelmonCombatAttributes.saturate(raw ?? 0, definition);
+	}
+
+	/**
+	 * Reads the primary status of the combatant.
+	 *
+	 * @returns The status, or `none` when the snapshot predates the state.
+	 * @throws {InvalidArgumentError} When the status is present but unknown.
+	 */
+	private readStatus(): Gen1Status {
+		const raw = DuelmonAttributeReader.optionalString(this.values, Gen1BattleState.STATUS_DEFINITION.key);
+
+		if (raw === undefined) {
+			return 'none';
+		}
+
+		if (!Gen1BattleState.isStatus(raw)) {
+			throw new InvalidArgumentError(
+				`DuelmonCombatant "${this.id}" has an unknown status "${raw}"`,
+				'DuelmonCombatant'
+			);
+		}
+
+		return raw;
 	}
 }
 
@@ -190,13 +326,22 @@ class DuelmonCombatant {
  * Typed semantic battle attributes of a Combatant.
  */
 interface DuelmonCombatantAttributes {
+	readonly accuracyStage: number;
 	readonly attack: number;
+	readonly attackStage: number;
 	readonly defense: number;
+	readonly defenseStage: number;
+	readonly evasionStage: number;
 	readonly hp: number;
 	readonly level: number;
 	readonly maxHp: number;
+	readonly sleepTurns: number;
 	readonly special: number;
+	readonly specialStage: number;
 	readonly speed: number;
+	readonly speedStage: number;
+	readonly status: Gen1Status;
+	readonly toxicCounter: number;
 }
 
 export type { DuelmonCombatantAttributes };
