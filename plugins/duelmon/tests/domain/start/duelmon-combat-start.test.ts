@@ -12,6 +12,22 @@ describe('DuelmonCombatStart.create', () => {
 		expect(result.getRight().toPrimitives()).toEqual(primitives);
 	});
 
+	it('hydrates a valid later state without resetting it', () => {
+		const primitives = CombatStartBuilder.validPrimitives();
+
+		CombatStartBuilder.attributes(primitives)['attackStage'] = 3;
+
+		const result = CombatStartBuilder.fromPrimitives(primitives);
+
+		expect(result.isRight()).toBe(true);
+
+		if (result.isLeft()) {
+			throw new Error('Expected the start to accept a valid later state');
+		}
+
+		expect(result.getRight().toPrimitives()).toEqual(primitives);
+	});
+
 	it('rejects a missing combat id', () => {
 		const primitives = CombatStartBuilder.validPrimitives();
 

@@ -59,8 +59,8 @@ Executed on 2026-12-07:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/domain/start plugins/duelmon/tests/integration/combat-start.test.ts --conditions=development` | 77 pass, 0 fail, 369 expect() calls |
-| `bun run test` | 770 pass, 0 fail, 3679 expect() calls, 72 files |
+| `bun test plugins/duelmon/tests/domain/start plugins/duelmon/tests/integration/combat-start.test.ts --conditions=development` | 78 pass, 0 fail, 371 expect() calls |
+| `bun run test` | 771 pass, 0 fail, 3681 expect() calls, 72 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
@@ -71,6 +71,14 @@ Executed on 2026-12-07:
 | The counters start at their defined value | `initializes the Gen 1 battle state on every combatant` | pass |
 | The initial state is valid and serializable | `produces the same state twice and survives a round trip`; the started primitives equal the fixture | pass |
 | No stage change or status is applied from a Move | No action code changed; `bun run test` keeps the Move tests green | pass |
+
+## Review follow-up
+
+The spec review asked whether the primitive start enforces the initial values.
+It does not: `create` validates any state inside the declared bounds, like the
+stored Move PP and HP, while `fromContent` is the authored path that writes the
+initial bundle. The class documentation now states that contract and a start
+test pins it, so the two entry points are explicit instead of ambiguous.
 
 ## Acceptance criteria
 

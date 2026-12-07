@@ -81,11 +81,15 @@ class DuelmonCombatStart {
 	static readonly STARTING_LEVEL = 50;
 
 	/**
-	 * Validates a complete initial state and hydrates it.
+	 * Validates a complete combat snapshot and hydrates it.
 	 *
-	 * @param primitives - Initial combat snapshot.
+	 * The snapshot may be the authored initial state or a valid later one: the
+	 * content path writes the documented initial values, while this path accepts
+	 * any state inside the declared bounds, like the stored Move PP and HP.
+	 *
+	 * @param primitives - Combat snapshot to validate.
 	 * @param definitions - Definitions that govern combatant and group attributes.
-	 * @returns The initial combat, or every validation failure.
+	 * @returns The hydrated combat, or every validation failure.
 	 * @example
 	 * ```ts
 	 * const result = DuelmonCombatStart.create(primitives, DuelmonCombatStart.DEFINITIONS);
