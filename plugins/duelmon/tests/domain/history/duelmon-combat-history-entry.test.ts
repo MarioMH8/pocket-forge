@@ -11,16 +11,33 @@ const EXPECTED_TEXT = [
 	'',
 	'Group "player" (active: player-emberling)',
 	'  * player-emberling (emberling) [Fire] HP 99/99',
+	'      Status: none, sleep turns 0, toxic counter 0',
+	'      Stages: attack 0, defense 0, special 0, speed 0, accuracy 0, evasion 0',
 	'      - ember-burst (Fire / Special / 40 power, PP 25/25)',
 	'      - tackle (Normal / Physical / 35 power, PP 35/35)',
 	'',
 	'Group "opponent" (active: opponent-aquafin)',
 	'  * opponent-aquafin (aquafin) [Water] HP 104/104',
+	'      Status: none, sleep turns 0, toxic counter 0',
+	'      Stages: attack 0, defense 0, special 0, speed 0, accuracy 0, evasion 0',
 	'      - aqua-burst (Water / Special / 40 power, PP 25/25)',
 	'      - tackle (Normal / Physical / 35 power, PP 35/35)',
 ].join('\n');
 
-const EXCLUDED_DETAILS = ['accuracy', 'priority', 'status', 'seed', 'attack', 'defense', 'special', 'speed', 'level'];
+const EXCLUDED_DETAILS = [
+	'priority',
+	'seed',
+	'level',
+	'movePp',
+	'attackStage',
+	'defenseStage',
+	'specialStage',
+	'speedStage',
+	'accuracyStage',
+	'evasionStage',
+	'sleepTurns',
+	'toxicCounter',
+];
 
 const EXCLUDED_VALUES = ['48', '50', '57', '65', '70'];
 
@@ -331,11 +348,11 @@ describe('DuelmonCombatHistoryEntry', () => {
 
 			expect(text).not.toContain('effectiveness');
 			expect(text).not.toContain('multiplier');
-			expect(text).not.toContain('attack');
-			expect(text).not.toContain('defense');
-			expect(text).not.toContain('special');
 			expect(text).not.toContain('level');
 			expect(text).not.toContain('formula');
+			expect(text).not.toContain('attackStage');
+			expect(text).not.toContain('sleepTurns');
+			expect(text).not.toContain('toxicCounter');
 		}
 	});
 

@@ -336,10 +336,25 @@ describe('DuelmonCombatHistory', () => {
 		expect(history.toString()).toBe(history.lines().join('\n'));
 	});
 
-	it('does not expose internal formulas or later-phase state', () => {
+	it('does not expose internal formulas or attribute keys', () => {
 		const text = HistoryBuilder.history().recordTurn(HistoryBuilder.knockoutTurn()).toString();
 
-		for (const excluded of ['accuracy', 'status', 'stat stage', 'seed', 'formula', 'multiplier', 'level']) {
+		for (const excluded of [
+			'stat stage',
+			'seed',
+			'formula',
+			'multiplier',
+			'level',
+			'movePp',
+			'attackStage',
+			'defenseStage',
+			'specialStage',
+			'speedStage',
+			'accuracyStage',
+			'evasionStage',
+			'sleepTurns',
+			'toxicCounter',
+		]) {
 			expect(text).not.toContain(excluded);
 		}
 	});

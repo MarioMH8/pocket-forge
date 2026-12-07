@@ -149,16 +149,20 @@ describe('Basic combat history reconstruction product scenarios', () => {
 		}
 
 		for (const excluded of [
-			'accuracy',
-			'status',
 			'stat stage',
 			'seed',
-			'attack',
-			'defense',
-			'special',
 			'formula',
 			'multiplier',
 			'level',
+			'movePp',
+			'attackStage',
+			'defenseStage',
+			'specialStage',
+			'speedStage',
+			'accuracyStage',
+			'evasionStage',
+			'sleepTurns',
+			'toxicCounter',
 		]) {
 			expect(text).not.toContain(excluded);
 		}

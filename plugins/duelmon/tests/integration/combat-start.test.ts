@@ -129,12 +129,30 @@ describe('Combat start product scenarios', () => {
 		}
 	});
 
-	it('does not expose information outside Phase 2 in the readable text', () => {
+	it('renders the battle state without internal details', () => {
 		const combat = CombatStartBuilder.started();
 		const text = DuelmonCombatReport.fromCombat(combat).toString();
 		const historyText = DuelmonCombatHistory.start(combat).entries()[0]?.text;
 
-		for (const detail of ['accuracy', 'priority', 'status', 'seed', 'attack', 'defense', 'speed', 'level']) {
+		expect(text).toContain('Status: none, sleep turns 0, toxic counter 0');
+		expect(text).toContain('Stages: attack 0, defense 0, special 0, speed 0, accuracy 0, evasion 0');
+		expect(historyText).toContain('Status: none, sleep turns 0, toxic counter 0');
+		expect(historyText).toContain('Stages: attack 0, defense 0, special 0, speed 0, accuracy 0, evasion 0');
+
+		for (const detail of [
+			'priority',
+			'seed',
+			'level',
+			'movePp',
+			'attackStage',
+			'defenseStage',
+			'specialStage',
+			'speedStage',
+			'accuracyStage',
+			'evasionStage',
+			'sleepTurns',
+			'toxicCounter',
+		]) {
 			expect(text).not.toContain(detail);
 			expect(historyText).not.toContain(detail);
 		}
