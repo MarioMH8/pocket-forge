@@ -27,10 +27,11 @@ status conditions from a Move.
   now composes the Gen 1 stats, the Gen 1 battle state, and `movePp`. A host
   that wired an older bundle fails validation instead of silently starting an
   incomplete combatant.
-- **The primitives path validates but does not reset.** `DuelmonCombatStart.create`
-  accepts any snapshot inside the declared bounds, including a non-zero stage,
-  because it hydrates state the same way the Move PP path accepts spent uses.
-  The authored content path is what guarantees the documented initial values.
+- **Both start paths require the initial state.** The attribute definitions
+  accept any value inside their bounds, so a cross-attribute rule checks that
+  every combatant starts with zero stages, `none`, and zero counters. A later
+  snapshot is restored through `Combat.fromPrimitives`, not through the start
+  contract.
 - **Out-of-range values stay rejected.** A stage outside -6..+6, an unknown
   status, or a counter outside its range fails with the existing
   `invalid-attribute` reason and its attribute path. No saturation happens at
@@ -59,8 +60,8 @@ Executed on 2026-12-07:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/domain/start plugins/duelmon/tests/integration/combat-start.test.ts --conditions=development` | 78 pass, 0 fail, 371 expect() calls |
-| `bun run test` | 771 pass, 0 fail, 3681 expect() calls, 72 files |
+| `bun test plugins/duelmon/tests/domain/start plugins/duelmon/tests/integration/combat-start.test.ts --conditions=development` | 78 pass, 0 fail, 373 expect() calls |
+| `bun run test` | 771 pass, 0 fail, 3683 expect() calls, 72 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
@@ -74,11 +75,12 @@ Executed on 2026-12-07:
 
 ## Review follow-up
 
-The spec review asked whether the primitive start enforces the initial values.
-It does not: `create` validates any state inside the declared bounds, like the
-stored Move PP and HP, while `fromContent` is the authored path that writes the
-initial bundle. The class documentation now states that contract and a start
-test pins it, so the two entry points are explicit instead of ambiguous.
+The spec review required both start paths to enforce the initial values. The
+start now checks every Phase 3 attribute against `Gen1BattleState.INITIAL_VALUES`
+and reports `invalid-attribute` with its path when a combatant starts with a
+stage, a status, or a counter. A later snapshot is restored through
+`Combat.fromPrimitives`, and the test that previously accepted a later state now
+pins the rejection.
 
 ## Acceptance criteria
 

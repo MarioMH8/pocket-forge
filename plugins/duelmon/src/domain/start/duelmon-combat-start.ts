@@ -81,15 +81,15 @@ class DuelmonCombatStart {
 	static readonly STARTING_LEVEL = 50;
 
 	/**
-	 * Validates a complete combat snapshot and hydrates it.
+	 * Validates a complete initial state and hydrates it.
 	 *
-	 * The snapshot may be the authored initial state or a valid later one: the
-	 * content path writes the documented initial values, while this path accepts
-	 * any state inside the declared bounds, like the stored Move PP and HP.
+	 * Every combatant must carry the Phase 3 initial values: zero stages,
+	 * `none`, and zero counters. A later snapshot is restored through
+	 * `Combat.fromPrimitives`, not through the start contract.
 	 *
-	 * @param primitives - Combat snapshot to validate.
+	 * @param primitives - Initial combat snapshot.
 	 * @param definitions - Definitions that govern combatant and group attributes.
-	 * @returns The hydrated combat, or every validation failure.
+	 * @returns The initial combat, or every validation failure.
 	 * @example
 	 * ```ts
 	 * const result = DuelmonCombatStart.create(primitives, DuelmonCombatStart.DEFINITIONS);
@@ -523,6 +523,7 @@ class DuelmonCombatStart {
 			`${path}.attributes`,
 			errors
 		);
+		this.validateInitialState(combatant['attributes'], `${path}.attributes`, errors);
 		this.validateHp(combatant['attributes'], `${path}.attributes`, errors);
 		this.validateCreature(combatant['creature'], `${path}.creature`, creatureIds, errors);
 		this.validateMovePp(combatant, path, errors);
@@ -723,6 +724,39 @@ class DuelmonCombatStart {
 					'invalid-hp',
 					`Current hp ${String(hp)} must be positive and at most maxHp ${String(maxHp)}`,
 					`${path}.${HP}`
+				)
+			);
+		}
+	}
+
+	/**
+	 * Checks that the Phase 3 battle state starts at its documented values.
+	 *
+	 * The attribute definitions accept any value inside their bounds, so this
+	 * cross-attribute rule is what makes the start contract initial instead of a
+	 * general snapshot validator.
+	 *
+	 * @param attributes - Combatant attributes to check.
+	 * @param path - Path of the combatant attributes inside the combat primitives.
+	 * @param errors - Accumulated validation failures.
+	 */
+	private static validateInitialState(attributes: unknown, path: string, errors: DuelmonCombatStartError[]): void {
+		if (!DuelmonRecord.isRecord(attributes)) {
+			return;
+		}
+
+		for (const [key, expected] of Object.entries(Gen1BattleState.INITIAL_VALUES)) {
+			const actual = attributes[key];
+
+			if (actual === undefined || actual === expected) {
+				continue;
+			}
+
+			errors.push(
+				new DuelmonCombatStartError(
+					'invalid-attribute',
+					`Attribute "${key}" must start at ${JSON.stringify(expected)}`,
+					`${path}.${key}`
 				)
 			);
 		}

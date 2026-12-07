@@ -12,20 +12,28 @@ describe('DuelmonCombatStart.create', () => {
 		expect(result.getRight().toPrimitives()).toEqual(primitives);
 	});
 
-	it('hydrates a valid later state without resetting it', () => {
+	it('rejects a state that is not the initial one', () => {
 		const primitives = CombatStartBuilder.validPrimitives();
+		const attributes = CombatStartBuilder.attributes(primitives);
 
-		CombatStartBuilder.attributes(primitives)['attackStage'] = 3;
+		attributes['attackStage'] = 3;
+		attributes['status'] = 'sleep';
+		attributes['sleepTurns'] = 2;
 
-		const result = CombatStartBuilder.fromPrimitives(primitives);
+		const errors = EitherAssertions.errorsOf(CombatStartBuilder.fromPrimitives(primitives));
 
-		expect(result.isRight()).toBe(true);
-
-		if (result.isLeft()) {
-			throw new Error('Expected the start to accept a valid later state');
-		}
-
-		expect(result.getRight().toPrimitives()).toEqual(primitives);
+		EitherAssertions.expectError(errors, {
+			path: 'groups.0.combatants.0.attributes.attackStage',
+			reason: 'invalid-attribute',
+		});
+		EitherAssertions.expectError(errors, {
+			path: 'groups.0.combatants.0.attributes.status',
+			reason: 'invalid-attribute',
+		});
+		EitherAssertions.expectError(errors, {
+			path: 'groups.0.combatants.0.attributes.sleepTurns',
+			reason: 'invalid-attribute',
+		});
 	});
 
 	it('rejects a missing combat id', () => {
