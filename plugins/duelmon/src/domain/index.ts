@@ -24,6 +24,8 @@ export { DuelmonCombatantGroup } from './combat/duelmon-combatant-group';
 export { DuelmonMoveAvailability } from './combat/duelmon-move-availability';
 export type { DuelmonMovePpEntry } from './combat/duelmon-move-pp';
 export { DuelmonMovePp } from './combat/duelmon-move-pp';
+export type { Gen1Stat, Gen1Status } from './combat/gen1-battle-state';
+export { Gen1BattleState } from './combat/gen1-battle-state';
 export { DuelmonCombatPlugin } from './duelmon-combat.plugin';
 export type {
 	AttributeModificationFailedEvent,
