@@ -9,6 +9,7 @@ import { describe, expect, it } from 'bun:test';
 
 import DuelmonCombatStartBuilder from '../../support/builders/duelmon-combat-start.builders';
 import { HistoryBuilder } from '../../support/builders/history.builders';
+import { CombatStateAccessors } from '../../support/helpers/combat-state.accessors';
 
 const PLAYER = 'player-emberling';
 const OPPONENT = 'opponent-aquafin';
@@ -336,10 +337,17 @@ describe('DuelmonCombatHistory', () => {
 		expect(history.toString()).toBe(history.lines().join('\n'));
 	});
 
-	it('does not expose internal formulas or later-phase state', () => {
+	it('does not expose internal formulas or attribute keys', () => {
 		const text = HistoryBuilder.history().recordTurn(HistoryBuilder.knockoutTurn()).toString();
 
-		for (const excluded of ['accuracy', 'status', 'stat stage', 'seed', 'formula', 'multiplier', 'level']) {
+		for (const excluded of [
+			'stat stage',
+			'seed',
+			'formula',
+			'multiplier',
+			'level',
+			...CombatStateAccessors.internalKeys(),
+		]) {
 			expect(text).not.toContain(excluded);
 		}
 	});

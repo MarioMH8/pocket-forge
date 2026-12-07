@@ -467,6 +467,30 @@ export default class DuelmonCombatBuilder {
 	}
 
 	/**
+	 * Replaces attributes of one combatant.
+	 *
+	 * @param combat - Combat snapshot.
+	 * @param combatantId - Combatant whose attributes are replaced.
+	 * @param overrides - Attributes that replace the current values.
+	 * @returns The combat snapshot with the replacement.
+	 */
+	static withCombatantAttributes(combat: Combat, combatantId: string, overrides: AttributeValues): Combat {
+		const primitives = combat.toPrimitives();
+
+		return CombatEntity.fromPrimitives({
+			...primitives,
+			groups: primitives.groups.map(group => ({
+				...group,
+				combatants: group.combatants.map(combatant =>
+					combatant.id === combatantId
+						? { ...combatant, attributes: { ...combatant.attributes, ...overrides } }
+						: combatant
+				),
+			})),
+		});
+	}
+
+	/**
 	 * Replaces the current uses of one Move known by one combatant.
 	 *
 	 * @param combat - Combat snapshot.

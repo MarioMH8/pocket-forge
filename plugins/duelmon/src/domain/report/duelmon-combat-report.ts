@@ -1,15 +1,19 @@
 import type { Combat } from '@pocket-forge/combat/domain';
 
 import { DuelmonCombat } from '../combat/duelmon-combat';
+import type { DuelmonCombatant } from '../combat/duelmon-combatant';
 import { DuelmonMoveAvailability } from '../combat/duelmon-move-availability';
+import type { Gen1Status } from '../combat/gen1-battle-state';
+import { Gen1BattleState } from '../combat/gen1-battle-state';
 
 /**
- * Human-readable projection of a Combat for the minimal Phase 1 screen.
+ * Human-readable projection of a Combat for the minimal screen.
  *
  * The report reads the same Combat as battle resolution through the semantic
  * views. It keeps no manual copy of the state and only renders the information
- * Phase 2 exposes: active combatants, current and maximum HP, types, Moves,
- * their remaining and maximum PP, and whether a Move has no uses left.
+ * Phase 3 exposes: active combatants, current and maximum HP, types, stat
+ * stages, primary status and its relevant counter, Moves, their remaining and
+ * maximum PP, and whether a Move has no uses left.
  */
 class DuelmonCombatReport {
 	private readonly combat: DuelmonCombat;
@@ -39,6 +43,61 @@ class DuelmonCombatReport {
 	}
 
 	/**
+	 * Formats a stage with its sign.
+	 *
+	 * @param value - Stage inside the -6..+6 range.
+	 * @returns The readable stage.
+	 */
+	private static formatStage(value: number): string {
+		return value > 0 ? `+${String(value)}` : String(value);
+	}
+
+	/**
+	 * Maps the primary status to player-readable text.
+	 *
+	 * @param status - Primary status of the combatant.
+	 * @returns The readable label.
+	 */
+	private static statusLabel(status: Gen1Status): string {
+		switch (status) {
+			case 'burn': {
+				return 'burned';
+			}
+			case 'freeze': {
+				return 'frozen';
+			}
+			case 'none': {
+				return 'no condition';
+			}
+			case 'paralysis': {
+				return 'paralyzed';
+			}
+			case 'poison': {
+				return 'poisoned';
+			}
+			case 'sleep': {
+				return 'asleep';
+			}
+			case 'toxic': {
+				return 'badly poisoned';
+			}
+		}
+	}
+
+	/**
+	 * Builds the readable status and counter line.
+	 *
+	 * @param combatant - Active combatant view.
+	 * @returns The status line.
+	 */
+	private static statusLine(combatant: DuelmonCombatant): string {
+		return (
+			`      Status: ${this.statusLabel(combatant.status)} ` +
+			`(sleep turns ${String(combatant.sleepTurns)}, toxic counter ${String(combatant.toxicCounter)})`
+		);
+	}
+
+	/**
 	 * Readable lines that describe the combat state.
 	 *
 	 * @returns The report lines.
@@ -52,10 +111,15 @@ class DuelmonCombatReport {
 			for (const combatant of group.activeCombatants()) {
 				const species = combatant.species();
 				const movePp = combatant.optionalMovePp();
+				const stages = combatant.statStages();
 
 				lines.push(
 					`  * ${combatant.id} (${species.id}) [${species.types.join(', ')}] ` +
-						`HP ${String(combatant.hp)}/${String(combatant.maxHp)}`
+						`HP ${String(combatant.hp)}/${String(combatant.maxHp)}`,
+					DuelmonCombatReport.statusLine(combatant),
+					`      Stages: ${Gen1BattleState.STATS.map(
+						stat => `${stat} ${DuelmonCombatReport.formatStage(stages[stat])}`
+					).join(', ')}`
 				);
 
 				for (const move of combatant.moves()) {
