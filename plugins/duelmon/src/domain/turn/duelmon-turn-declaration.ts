@@ -58,9 +58,11 @@ class DuelmonTurnDeclaration {
 	 * The target must use the `combatant` scope. The actor must exist and be
 	 * active in its group, the Move must exist in the catalog and belong to the
 	 * actor's creature, the Move must still have uses left, and the target must
-	 * be an active combatant of the only opposing group (Phase 1 is one versus
-	 * one). A rejected declaration is returned before any action, randomness, or
-	 * state change, so the caller keeps the original combat.
+	 * be an active combatant. A Move that targets the user requires the actor
+	 * itself as target; any other Move requires an active combatant of the only
+	 * opposing group (Phase 1 is one versus one). A rejected declaration is
+	 * returned before any action, randomness, or state change, so the caller
+	 * keeps the original combat.
 	 *
 	 * @param catalog - Duelmon catalog.
 	 * @param combat - Current combat snapshot.
@@ -148,19 +150,29 @@ class DuelmonTurnDeclaration {
 			);
 		}
 
-		const opposingGroups = combatView.groups().filter(group => group.id !== actorGroup.id);
+		const moveView = DuelmonMove.fromMove(catalogMove);
 
-		if (opposingGroups.length !== 1 || target.groupId !== opposingGroups[0]?.id) {
-			return DuelmonFailure.fail(
-				'invalid-target',
-				`Target "${target.id}" is not in the opposing group`,
-				'input.target.id'
-			);
+		if (moveView.target === 'self') {
+			if (target.id !== actor.id) {
+				return DuelmonFailure.fail(
+					'invalid-target',
+					`Target "${target.id}" is not the combatant using a self-targeting Move`,
+					'input.target.id'
+				);
+			}
+		} else {
+			const opposingGroups = combatView.groups().filter(group => group.id !== actorGroup.id);
+
+			if (opposingGroups.length !== 1 || target.groupId !== opposingGroups[0]?.id) {
+				return DuelmonFailure.fail(
+					'invalid-target',
+					`Target "${target.id}" is not in the opposing group`,
+					'input.target.id'
+				);
+			}
 		}
 
-		return Either.right(
-			new DuelmonTurnDeclaration(actor, DuelmonMove.fromMove(catalogMove), input.moveId, targetResolution, target)
-		);
+		return Either.right(new DuelmonTurnDeclaration(actor, moveView, input.moveId, targetResolution, target));
 	}
 }
 
