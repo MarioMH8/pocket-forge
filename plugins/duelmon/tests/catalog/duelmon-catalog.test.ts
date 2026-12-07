@@ -13,7 +13,7 @@ describe('DuelmonCatalog.fromDataset', () => {
 
 		expect(result.isRight()).toBe(true);
 		expect(current.species).toHaveLength(7);
-		expect(current.moves).toHaveLength(19);
+		expect(current.moves).toHaveLength(20);
 		expect(species?.id).toBe('stonelet');
 		expect(species?.attributes.value).toMatchObject({
 			baseAtk: 80,
@@ -36,6 +36,9 @@ describe('DuelmonCatalog.fromDataset', () => {
 		});
 		expect(current.findMove('oath')?.attributes.toPrimitives()['target']).toBe('self');
 		expect(current.findMove('thrash')?.attributes.toPrimitives()['target']).toBe('randomOpponent');
+		expect(current.findMove('growl')?.attributes.toPrimitives()['boosts']).toEqual([
+			{ stages: -1, stat: 'attack' },
+		]);
 	});
 
 	it('maps numeric accuracy to a hit check', () => {
