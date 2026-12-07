@@ -82,6 +82,14 @@ Executed on 2026-12-07:
 | The initial values are documented | `starts every combatant with zero stages, no status, and zero counters`; the definitions carry the same defaults | pass |
 | The state is serializable | `is validated by the attribute schema and survives serialization` | pass |
 
+## Review follow-up
+
+The standards review found duplicated module/class constants and unused public
+statics. The schema now builds the six stage definitions from one helper and
+exposes only the definitions, keys, stats, and initial values its consumers
+read; the bounds stay in the definitions. No behavior changed and the unit test
+still passes.
+
 ## Acceptance criteria
 
 - [x] The six stages from -6 to +6 are defined.
