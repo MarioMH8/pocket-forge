@@ -4,7 +4,6 @@ import type { DuelmonMoveCategory, DuelmonMoveTarget, DuelmonType } from '@pocke
 import { DuelmonTypes } from '@pocket-forge/duelmon-dataset';
 import type { Move, MovePrimitives } from '@pocket-forge/move/domain';
 
-import { Gen1StatStages } from '../combat/gen1-stat-stages';
 import { DuelmonAttributeReader } from '../support/duelmon-attribute-reader';
 import { DuelmonRecord } from '../support/duelmon-record';
 
@@ -141,7 +140,6 @@ class DuelmonMove {
 		return (
 			this.isStatus &&
 			this.attributes.boosts !== undefined &&
-			this.attributes.boosts.every(boost => Gen1StatStages.statOf(boost.stat) !== undefined) &&
 			!this.hasPrimaryStatus &&
 			!this.hasVolatileStatus &&
 			!this.hasSecondaryEffect &&

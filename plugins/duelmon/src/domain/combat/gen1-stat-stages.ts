@@ -44,6 +44,8 @@ const DATASET_STATS: Readonly<Record<Gen1DatasetStat, Gen1Stat>> = Object.freeze
  */
 const STAGE_PERCENTAGES: readonly number[] = Object.freeze([25, 28, 33, 40, 50, 66, 100, 150, 200, 250, 300, 350, 400]);
 
+const STAGE_ATTRIBUTE_KEY_SET: ReadonlySet<string> = new Set(Object.values(Gen1BattleState.STAGE_ATTRIBUTE_KEYS));
+
 const PERCENT = 100;
 const ACCURACY_SCALE = 3;
 const MIN_ACCURACY = 1;
@@ -179,9 +181,7 @@ class Gen1StatStages {
 	 * @returns Whether the key is one of the six stage attributes.
 	 */
 	static isStageAttributeKey(key: string): boolean {
-		const stageKeys: readonly string[] = Object.values(Gen1BattleState.STAGE_ATTRIBUTE_KEYS);
-
-		return stageKeys.includes(key);
+		return STAGE_ATTRIBUTE_KEY_SET.has(key);
 	}
 
 	/**
