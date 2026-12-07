@@ -10,7 +10,7 @@ import { describe, expect, it } from 'bun:test';
 import { CombatStartBuilder } from '../support/builders/combat-start.builders';
 import DuelmonCombatBuilder from '../support/builders/duelmon-combat.builders';
 import DuelmonCombatStartBuilder from '../support/builders/duelmon-combat-start.builders';
-import { TurnOrderScenarioBuilder } from '../support/builders/turn.builders';
+import { CombatBuilder, TurnOrderScenarioBuilder } from '../support/builders/turn.builders';
 import CombatAccessors from '../support/helpers/combat.accessors';
 
 /*
@@ -67,9 +67,9 @@ describe('Gen 1 battle state product scenarios', () => {
 		const history = DuelmonCombatHistory.start(toxic);
 		const [entry] = history.entries();
 
-		expect(report.toString()).toContain('Status: sleep, sleep turns 3, toxic counter 0');
+		expect(report.toString()).toContain('Status: asleep, 3 sleep turns left');
 		expect(report.toString()).toContain('Stages: attack +2, defense 0, special 0, speed 0, accuracy 0, evasion 0');
-		expect(report.toString()).toContain('Status: toxic, sleep turns 0, toxic counter 5');
+		expect(report.toString()).toContain('Status: badly poisoned, toxic counter 5');
 		expect(entry?.text).toBe(report.toString());
 		expect(history.toString()).toBe(report.toString());
 	});
@@ -100,28 +100,65 @@ describe('Gen 1 battle state product scenarios', () => {
 	});
 
 	it('rejects a stage outside -6..+6 at start and saturates it in a raw snapshot', () => {
-		const primitives = CombatStartBuilder.validPrimitives();
+		for (const stage of [7, -7]) {
+			const primitives = CombatStartBuilder.validPrimitives();
 
-		CombatStartBuilder.attributes(primitives)['attackStage'] = 7;
+			CombatStartBuilder.attributes(primitives)['attackStage'] = stage;
 
-		const rejected = CombatStartBuilder.fromPrimitives(primitives);
+			const rejected = CombatStartBuilder.fromPrimitives(primitives);
 
-		expect(rejected.isLeft()).toBe(true);
+			expect(rejected.isLeft()).toBe(true);
 
-		if (rejected.isRight()) {
-			throw new Error('Expected the start to reject the stage');
+			if (rejected.isRight()) {
+				throw new Error(`Expected the start to reject stage ${String(stage)}`);
+			}
+
+			expect(rejected.getLeft().map(error => error.reason)).toContain('invalid-attribute');
 		}
 
-		expect(rejected.getLeft().map(error => error.reason)).toContain('invalid-attribute');
+		const accepted = CombatStartBuilder.validPrimitives();
 
-		const raw = DuelmonCombatBuilder.withCombatantAttributes(CombatStartBuilder.started(), PLAYER, {
+		CombatStartBuilder.attributes(accepted)['attackStage'] = -6;
+
+		expect(CombatStartBuilder.fromPrimitives(accepted).isRight()).toBe(true);
+
+		const high = DuelmonCombatBuilder.withCombatantAttributes(CombatStartBuilder.started(), PLAYER, {
 			attackStage: 9,
 		});
+		const low = DuelmonCombatBuilder.withCombatantAttributes(CombatStartBuilder.started(), PLAYER, {
+			attackStage: -9,
+		});
 
-		expect(CombatAccessors.combatant(raw, PLAYER).attackStage).toBe(6);
-		expect(DuelmonCombatReport.fromCombat(raw).toString()).toContain(
+		expect(CombatAccessors.combatant(high, PLAYER).attackStage).toBe(6);
+		expect(CombatAccessors.combatant(low, PLAYER).attackStage).toBe(-6);
+		expect(DuelmonCombatReport.fromCombat(high).toString()).toContain(
 			'Stages: attack +6, defense 0, special 0, speed 0, accuracy 0, evasion 0'
 		);
+		expect(DuelmonCombatReport.fromCombat(low).toString()).toContain(
+			'Stages: attack -6, defense 0, special 0, speed 0, accuracy 0, evasion 0'
+		);
+	});
+
+	it('rejects a status or secondary move before it can apply state', () => {
+		for (const [moveId, reason] of [
+			['oath', 'is a Status move'],
+			['flare', 'has a secondary effect'],
+		] as const) {
+			const combat = CombatBuilder.combatWithKnownMoves(PLAYER, [moveId]);
+			const result = TurnOrderScenarioBuilder.resolve(combat, moveId, OPPONENT_MOVE);
+
+			expect(result.isLeft()).toBe(true);
+
+			if (result.isRight()) {
+				throw new Error(`Expected the turn to reject "${moveId}"`);
+			}
+
+			expect(CombatAccessors.failureIds(result.getLeft())).toContain(
+				`rejected at declarations.0.input.moveId: Move "${moveId}" ${reason}, which is outside Phase 2`
+			);
+			expect(CombatAccessors.combatant(combat, PLAYER).status).toBe('none');
+			expect(CombatAccessors.combatant(combat, PLAYER).statStages()).toEqual(INITIAL_STAGES);
+		}
 	});
 
 	it('resolves a damaging turn without applying stages or a status', () => {
@@ -131,7 +168,7 @@ describe('Gen 1 battle state product scenarios', () => {
 		expect(result.isRight()).toBe(true);
 
 		if (result.isLeft()) {
-			return;
+			throw new Error('Expected the damaging turn to resolve');
 		}
 
 		const turn = result.getRight();
@@ -148,8 +185,6 @@ describe('Gen 1 battle state product scenarios', () => {
 			expect(after.toxicCounter).toBe(initial.toxicCounter);
 		}
 
-		expect(DuelmonCombatReport.fromCombat(turn.resolution.combat).toString()).toContain(
-			'Status: none, sleep turns 0, toxic counter 0'
-		);
+		expect(DuelmonCombatReport.fromCombat(turn.resolution.combat).toString()).toContain('Status: healthy');
 	});
 });

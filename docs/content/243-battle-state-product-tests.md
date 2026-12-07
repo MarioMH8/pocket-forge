@@ -11,7 +11,8 @@ This change adds the Phase 3 product scenarios for the battle state. The suite
 starts from the real content contract and composes the real plugin, bindings,
 rules, and mechanics. It proves the initial values, the report and history text,
 the complete serialization round trip, the documented stage bounds, and the
-absence of new mechanics in a damaging turn.
+absence of new mechanics both in a damaging turn and in the moves the Phase 2
+policy still rejects.
 
 It does not implement stage or status mechanics; those arrive in stories #233
 and #234. The non-zero state is written into a started snapshot through the
@@ -29,11 +30,13 @@ shared builder because no Move can reach it yet.
   scenario is not reachable through Move resolution in this story.
 - **The bounds have two documented outcomes.** The start rejects a stage outside
   -6..+6 with `invalid-attribute`, while a raw snapshot hydrated without the
-  start saturates on read. The scenario proves both and pins the report at `+6`.
-- **The no-mechanics scenario runs a real turn.** A damaging turn resolves
-  through the real turn service, and the scenario asserts that the stage,
-  status, and counter state is identical before and after. This is the direct
-  proof that the slice only represents the state.
+  start saturates on read. The scenario proves both signs and pins the reports
+  at `+6` and `-6`.
+- **The no-mechanics scenarios run the real turn service.** A damaging turn
+  resolves and the scenario asserts that the stage, status, and counter state is
+  identical before and after. A Status move and a move with a secondary effect
+  are rejected at the declaration boundary before they can apply anything. This
+  is the direct proof that the slice only represents the state.
 - **Serialization is checked through both entry points.** The scenario restores
   the combat with `Combat.fromPrimitives`, validates it with
   `DuelmonCombatStart.create`, and round-trips the history primitives, so the
@@ -49,9 +52,11 @@ seed. The product suite covers:
    the report, the start entry, and the complete history;
 3. the state survives `Combat.fromPrimitives`, `DuelmonCombatStart.create`, and
    the history primitives round trip;
-4. a `+7` stage is rejected at start, while a `+9` raw stage saturates to `+6`
-   and renders as `+6`;
-5. a resolved damaging turn leaves every stage, the status, and both counters
+4. a `+7` and a `-7` stage are rejected at start, a `-6` stage is accepted,
+   while raw `+9` and `-9` stages saturate to `+6` and `-6` and render signed;
+5. a Status move and a move with a secondary effect are rejected before any
+   state can change;
+6. a resolved damaging turn leaves every stage, the status, and both counters
    unchanged.
 
 ## Results
@@ -60,8 +65,8 @@ Executed on 2026-12-07:
 
 | Command | Result |
 | --- | --- |
-| `bun test plugins/duelmon/tests/integration/combat-state-product.test.ts --conditions=development` | 5 pass, 0 fail, 33 expect() calls |
-| `bun run test` | 781 pass, 0 fail, 3761 expect() calls, 73 files |
+| `bun test plugins/duelmon/tests/integration/combat-state-product.test.ts --conditions=development` | 6 pass, 0 fail, 46 expect() calls |
+| `bun run test` | 784 pass, 0 fail, 3810 expect() calls, 73 files |
 | `bun run typecheck` | Pass |
 | `bun run lint:fix` | Pass |
 
@@ -72,6 +77,16 @@ Executed on 2026-12-07:
 | Serialization test | `keeps the complete state through serialization and start validation` | pass |
 | Report and history visualization test | `shows the status, counters, and stages in the report and the history` | pass |
 | Results documented | This record with the executed commands and their counts | pass |
+
+## Review follow-up
+
+The standards review found that the no-mechanics scenario returned early when
+the turn failed, so the proof could pass without assertions; it now throws. The
+spec review asked for both bound directions and for evidence that the slice
+cannot leak a status: the suite now rejects `+7` and `-7`, accepts `-6`,
+saturates `+9` and `-9`, and proves that a Status move and a move with a
+secondary effect are rejected at the declaration boundary with the state
+unchanged.
 
 ## Acceptance criteria
 
