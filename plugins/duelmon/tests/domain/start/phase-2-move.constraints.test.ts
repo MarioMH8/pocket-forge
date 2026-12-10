@@ -17,6 +17,41 @@ describe('Phase2MoveConstraints', () => {
 		expect(Phase2MoveConstraints.unsupportedReason(MoveBuilder.catalogMove('oath'))).toContain('Status move');
 	});
 
+	it('supports Status moves whose only effect is a stat-stage change', () => {
+		for (const moveId of ['growl', 'swords-dance', 'agility', 'sand-attack', 'screech', 'double-team'] as const) {
+			expect(Phase2MoveConstraints.unsupportedReason(MoveBuilder.catalogMove(moveId))).toBeUndefined();
+		}
+
+		expect(
+			Phase2MoveConstraints.unsupportedReason(
+				MoveBuilder.move({ boosts: [{ stages: 1, stat: 'atk' }], category: 'Status', power: 0 })
+			)
+		).toBeUndefined();
+	});
+
+	it('rejects a Status Move that also applies a status or a secondary effect', () => {
+		expect(
+			Phase2MoveConstraints.unsupportedReason(
+				MoveBuilder.move({
+					boosts: [{ stages: 1, stat: 'atk' }],
+					category: 'Status',
+					power: 0,
+					status: 'brn',
+				})
+			)
+		).toContain('Status move');
+		expect(
+			Phase2MoveConstraints.unsupportedReason(
+				MoveBuilder.move({
+					boosts: [{ stages: 1, stat: 'atk' }],
+					category: 'Status',
+					power: 0,
+					secondary: { chance: 10, status: 'brn' },
+				})
+			)
+		).toContain('Status move');
+	});
+
 	it('rejects moves without base power', () => {
 		expect(Phase2MoveConstraints.unsupportedReason(MoveBuilder.move({ power: 0 }))).toContain('base power');
 	});
