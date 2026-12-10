@@ -40,6 +40,13 @@ class DuelmonCombatant {
 	}
 
 	/**
+	 * Accuracy stage in the -6..+6 range.
+	 */
+	get accuracyStage(): number {
+		return this.attributes.accuracyStage;
+	}
+
+	/**
 	 * Physical attack stat.
 	 */
 	get attack(): number {

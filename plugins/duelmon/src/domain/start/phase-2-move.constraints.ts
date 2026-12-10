@@ -1,3 +1,4 @@
+import { Gen1StatStages } from '../combat/gen1-stat-stages';
 import type { DuelmonMove } from '../move/duelmon-move';
 
 /**
@@ -13,7 +14,7 @@ const UNSUPPORTED_FLAGS = ['charge', 'mustrecharge', 'noreturn', 'recharge'] as 
  * change, secondary effect, or unsupported flag. A Status Move is accepted
  * only when its sole effect is a stat-stage change applied to the user or to a
  * single opponent. A Move may have accuracy below 100 and miss; the accuracy
- * and evasion stages affect that draw from Phase 3 on. Priority itself is
+ * and evasion stages affect that draw when the combat carries them. Priority itself is
  * allowed, so a positive-priority Move can join the set. The semantic Move
  * view hides the attribute keys, so the policy reads domain predicates instead
  * of raw attributes.
@@ -95,25 +96,33 @@ class Phase2MoveConstraints {
 			return `Move "${move.id}" has a high critical-hit ratio, which is outside Phase 2`;
 		}
 
+		return (
+			this.flagReason(move) ?? this.targetReason(move, ['singleOpponent']) ?? this.unsupportedContentReason(move)
+		);
+	}
+
+	/**
+	 * Explains why an unsupported flag keeps a Move outside the slice.
+	 *
+	 * @param move - Semantic view of a neutral catalog move.
+	 * @returns The unsupported reason, or `undefined` when no flag blocks it.
+	 */
+	private static flagReason(move: DuelmonMove): string | undefined {
 		for (const flag of UNSUPPORTED_FLAGS) {
 			if (move.hasFlag(flag)) {
 				return `Move "${move.id}" has the "${flag}" flag, which is outside Phase 2`;
 			}
 		}
 
-		if (move.target !== 'singleOpponent') {
-			return `Move "${move.id}" targets "${move.target}", which is outside Phase 2`;
-		}
-
-		return this.unsupportedContentReason(move);
+		return undefined;
 	}
 
 	/**
 	 * Explains why a Status Move cannot start a Phase 2 combat.
 	 *
-	 * Phase 3 only accepts a Status Move whose only effect is a stat-stage
-	 * change, applied to the user or to a single opponent. Any other Status
-	 * Move stays outside the slice.
+	 * Only a Status Move whose only effect is a stat-stage change is accepted,
+	 * applied to the user or to a single opponent. Any other Status Move stays
+	 * outside the slice, and every declared stat must be one the rule resolves.
 	 *
 	 * @param move - Semantic view of a neutral catalog Status Move.
 	 * @returns The unsupported reason, or `undefined` when the move is supported.
@@ -123,17 +132,28 @@ class Phase2MoveConstraints {
 			return `Move "${move.id}" is a Status move, which is outside Phase 2`;
 		}
 
-		for (const flag of UNSUPPORTED_FLAGS) {
-			if (move.hasFlag(flag)) {
-				return `Move "${move.id}" has the "${flag}" flag, which is outside Phase 2`;
-			}
+		if (move.boosts?.some(boost => Gen1StatStages.statOf(boost.stat) === undefined) === true) {
+			return `Move "${move.id}" changes a stat stage the rule cannot resolve, which is outside Phase 2`;
 		}
 
-		if (move.target !== 'self' && move.target !== 'singleOpponent') {
-			return `Move "${move.id}" targets "${move.target}", which is outside Phase 2`;
-		}
+		return (
+			this.flagReason(move) ??
+			this.targetReason(move, ['self', 'singleOpponent']) ??
+			this.unsupportedContentReason(move)
+		);
+	}
 
-		return this.unsupportedContentReason(move);
+	/**
+	 * Explains why a Move target keeps it outside the slice.
+	 *
+	 * @param move - Semantic view of a neutral catalog move.
+	 * @param allowed - Targets the slice accepts for this Move shape.
+	 * @returns The unsupported reason, or `undefined` when the target is allowed.
+	 */
+	private static targetReason(move: DuelmonMove, allowed: readonly string[]): string | undefined {
+		return allowed.includes(move.target)
+			? undefined
+			: `Move "${move.id}" targets "${move.target}", which is outside Phase 2`;
 	}
 
 	/**

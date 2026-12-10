@@ -15,8 +15,9 @@ import type { UseMoveAttributes } from './use-move.mechanics';
  *
  * The value object owns move, species, combatant, type, multiplier, and
  * power/accuracy resolution. The action only coordinates immunity, mechanics,
- * randomness, HP, events, and the stage changes. A Status Move resolves with a
- * neutral multiplier because the type chart does not apply to it.
+ * randomness, HP, events, and the stage changes. A Status Move that targets the
+ * user resolves with a neutral multiplier; one that targets the opponent is
+ * still subject to the type chart, so a Normal Status Move fails on a Ghost.
  */
 class UseMoveResolution {
 	/**
@@ -109,7 +110,8 @@ class UseMoveResolution {
 
 		const attackerTypes = DuelmonSpecies.fromSpecies(attackerSpecies).types;
 		const targetTypes = DuelmonSpecies.fromSpecies(targetSpecies).types;
-		const typeMultipliers = move.category === 'Status' ? [1] : catalog.typeMultipliers(move.type, targetTypes);
+		const isSelfStatus = move.category === 'Status' && move.target === 'self';
+		const typeMultipliers = isSelfStatus ? [1] : catalog.typeMultipliers(move.type, targetTypes);
 
 		return Either.right(
 			new UseMoveResolution(
