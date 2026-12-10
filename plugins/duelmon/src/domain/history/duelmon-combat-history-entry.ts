@@ -15,6 +15,28 @@ import { DuelmonCombatReport } from '../report/duelmon-combat-report';
 type DuelmonCombatHistoryEntryKind = 'action' | 'faint' | 'result' | 'start';
 
 /**
+ * One stat-stage change recorded with an action.
+ */
+interface DuelmonCombatHistoryStageChange {
+	/**
+	 * Stage after the change.
+	 */
+	readonly after: number;
+	/**
+	 * Battle attribute key that carries the stage.
+	 */
+	readonly attributeKey: string;
+	/**
+	 * Stage before the change.
+	 */
+	readonly before: number;
+	/**
+	 * Combatant whose stage changed.
+	 */
+	readonly targetId: string;
+}
+
+/**
  * Actor, Move, target, and order information of a recorded action.
  */
 interface DuelmonCombatHistoryActionPrimitives {
@@ -58,6 +80,12 @@ interface DuelmonCombatHistoryActionPrimitives {
 	 * Actor Speed read from the state used to order the turn.
 	 */
 	readonly speed: number;
+	/**
+	 * Stat-stage changes the action applied, in event order.
+	 *
+	 * Absent when the action changed no stage.
+	 */
+	readonly stages?: readonly DuelmonCombatHistoryStageChange[];
 	/**
 	 * Target combatant identifier.
 	 */
@@ -213,6 +241,7 @@ class DuelmonCombatHistoryEntry {
 			text: [
 				this.actionLine(combat, action),
 				...(outcome ? [outcome] : []),
+				...this.actionStageLines(action),
 				...(pp ? [pp] : []),
 				'',
 				DuelmonCombatReport.fromCombat(combat).toString(),
@@ -374,6 +403,25 @@ class DuelmonCombatHistoryEntry {
 	}
 
 	/**
+	 * Builds one readable line per recorded stat-stage change.
+	 *
+	 * The line names the stat, the direction, the applied amount, and the stage
+	 * before and after, which are the same values the successor state holds.
+	 *
+	 * @param action - Recorded action with its optional stage changes.
+	 * @returns The stage lines, in event order.
+	 */
+	private static actionStageLines(action: DuelmonCombatHistoryActionPrimitives): readonly string[] {
+		return (action.stages ?? []).map(stage => {
+			const stat = Gen1StatStages.statOfAttributeKey(stage.attributeKey) ?? stage.attributeKey;
+			const direction = stage.after > stage.before ? 'rose' : 'fell';
+			const amount = Math.abs(stage.after - stage.before);
+
+			return `${stage.targetId}'s ${stat} ${direction} by ${String(amount)} (stage ${String(stage.before)} → ${String(stage.after)}).`;
+		});
+	}
+
+	/**
 	 * Enforces the payload of each entry kind.
 	 *
 	 * The action, faint, and result payloads are present exactly when the entry
@@ -428,6 +476,35 @@ class DuelmonCombatHistoryEntry {
 				'DuelmonCombatHistoryEntry'
 			);
 		}
+
+		const seen = new Set<string>();
+		const stages = primitives.action?.stages ?? [];
+
+		for (const stage of stages) {
+			if (
+				!Gen1StatStages.isStageAttributeKey(stage.attributeKey) ||
+				stage.targetId.length === 0 ||
+				!Number.isSafeInteger(stage.before) ||
+				!Number.isSafeInteger(stage.after) ||
+				stage.before === stage.after
+			) {
+				throw new InvalidArgumentError(
+					'A recorded stage change requires a stage attribute, a target, and two different integer stages',
+					'DuelmonCombatHistoryEntry'
+				);
+			}
+
+			const key = `${stage.targetId}:${stage.attributeKey}`;
+
+			if (seen.has(key)) {
+				throw new InvalidArgumentError(
+					'A recorded action cannot repeat a stage change for the same combatant',
+					'DuelmonCombatHistoryEntry'
+				);
+			}
+
+			seen.add(key);
+		}
 	}
 
 	/**
@@ -467,6 +544,7 @@ export type {
 	DuelmonCombatHistoryEntryPrimitives,
 	DuelmonCombatHistoryFaintPrimitives,
 	DuelmonCombatHistoryResultPrimitives,
+	DuelmonCombatHistoryStageChange,
 };
 export { DuelmonCombatHistoryEntry };
 
