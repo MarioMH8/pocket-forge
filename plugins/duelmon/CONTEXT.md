@@ -104,7 +104,7 @@ A primary battle status: burn, freeze, paralysis, poison, sleep, or toxic. A com
 _Avoid_: Ailment, debuff
 
 **Stat Stage**:
-A battle attribute in the -6..+6 range for attack, defense, special, speed, accuracy, or evasion. A started combat carries every stage at zero; the start rejects a stage outside the range, and the view saturates one read from a raw snapshot. Stage changes are emitted as Attribute Modified events.
+A battle attribute in the -6..+6 range for attack, defense, special, speed, accuracy, or evasion. A started combat carries every stage at zero; the start rejects a stage outside the range, and the view saturates one read from a raw snapshot. Attack, defense, special, and speed multiply their battle stat by the Gen 1 percentage of the stage, from 25% at -6 to 400% at +6 with 100% at 0, and truncate the result; accuracy and evasion combine into one difference that scales the Move accuracy from 1/3 at -6 to 3 at +6. A stage change saturates at -6 and +6, so it never leaves the range, and it is emitted as an Attribute Modified event.
 _Avoid_: Stat modifier, buff
 
 **Duelmon Combat Turn**:
