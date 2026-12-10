@@ -68,7 +68,7 @@ The neutral taxonomy that maps a Showdown target selector to single-opponent, al
 _Avoid_: Showdown target string, raw target
 
 **Use Move Action**:
-The Duelmon action that resolves one Move from a combatant against its declared target. Both categories consume PP and share the accuracy flow; damaging Moves resolve immunity and damage, while a Status Move whose only effect is a stat-stage change resolves without damage and draws no damage randomness. Primary status, secondary effects, and volatile states stay outside the slice.
+The Duelmon action that resolves one Move from a combatant against its declared target. Both categories consume PP and share the accuracy flow; damaging Moves resolve immunity and damage, while a Status Move whose only effect is a stat-stage change resolves without damage, draws no damage randomness, applies the declared stages to the user or the target with saturation, and emits one Attribute Modified event per change. Primary status, secondary effects, and volatile states stay outside the slice.
 _Avoid_: Attack action, skill resolution
 
 **Use Move Resolution**:

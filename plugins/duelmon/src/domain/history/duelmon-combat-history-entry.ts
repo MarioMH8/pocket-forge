@@ -335,6 +335,14 @@ class DuelmonCombatHistoryEntry {
 			return 'It had no effect.';
 		}
 
+		/*
+		 * A Status Move resolves with zero damage and a neutral multiplier, so it
+		 * has no damage line to print.
+		 */
+		if (action.damage <= 0) {
+			return undefined;
+		}
+
 		if (action.effectiveness > 1) {
 			return `It dealt ${String(action.damage)} damage. It was super effective.`;
 		}
