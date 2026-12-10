@@ -151,7 +151,7 @@ describe('Phase 2 turn order product scenarios', () => {
 		expect(turn.actions.map(action => action.priority)).toEqual([0, 0]);
 	});
 
-	it('does not apply speed stages or paralysis to the order', () => {
+	it('applies the speed stage but not paralysis to the order', () => {
 		const staged = TurnOrderScenarioBuilder.resolved(
 			TurnOrderScenarioBuilder.combat({
 				opponent: { attributes: { speedStage: -6 }, speed: 60 },
@@ -159,7 +159,7 @@ describe('Phase 2 turn order product scenarios', () => {
 			})
 		);
 
-		expect(staged.actions.map(action => action.actorId)).toEqual([OPPONENT, PLAYER]);
-		expect(staged.actions.map(action => action.speed)).toEqual([60, 50]);
+		expect(staged.actions.map(action => action.actorId)).toEqual([PLAYER, OPPONENT]);
+		expect(staged.actions.map(action => action.speed)).toEqual([200, 15]);
 	});
 });

@@ -84,7 +84,7 @@ The generation-specific seam behind the Use Move Action. It reads battle stats, 
 _Avoid_: Damage utility, formula helper
 
 **Gen 1 Accuracy**:
-The Phase 2 base-accuracy rule: a Move with accuracy below 100 that is not always-hitting draws once against its catalog accuracy with the combat RandomPocket, while an always-hitting or full-accuracy Move skips the draw. It advances and preserves the combat random state and does not apply accuracy or evasion stages, which arrive with Phase 3.
+The Gen 1 accuracy rule: the accuracy and evasion stages combine as `clamp(accuracyStage - evasionStage)` and scale the catalog accuracy with `(3 + stage) / 3` or `3 / (3 - stage)`, from 1/3 to 3, truncated and clamped to 1..100. A Move below the resulting 100 draws once against that accuracy with the combat RandomPocket, while an always-hitting or full-accuracy Move skips the draw; it advances and preserves the combat random state.
 _Avoid_: Hit helper, accuracy utility
 
 **Gen 1 Status Mechanics**:
@@ -120,7 +120,7 @@ One action a Duelmon Combat Turn actually resolved, carrying the actor, Move, an
 _Avoid_: Action log line, event projection
 
 **Duelmon Turn Order**:
-The order the Phase 2 turn applies to the combatants that declare an action: higher Move priority first, then higher battle Speed, and an exact tie of both resolved with the combat RandomPocket. It reads `priority` from the validated declared Move and `speed` from the battle state, consumes randomness only for a tie, and never applies stat stages, paralysis, switching priority, or a fixed position tie-break.
+The order the turn applies to the combatants that declare an action: higher Move priority first, then higher effective Speed, and an exact tie of both resolved with the combat RandomPocket. It reads `priority` from the validated declared Move and multiplies the battle `speed` by the Speed stage before comparing, consumes randomness only for a tie, and does not apply paralysis, switching priority, or a fixed position tie-break.
 _Avoid_: Initiative, fixed tie-break, Phase 1 speed order
 
 **Duelmon Turn Declaration**:
