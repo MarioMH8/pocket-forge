@@ -146,9 +146,8 @@ describe('Gen 1 battle state product scenarios', () => {
 	});
 
 	it('rejects a status or secondary move before it can apply state', () => {
-		for (const [moveId, reason] of [
-			['oath', 'is a Status move'],
-			['growl', 'is a Status move'],
+		for (const [moveId, message] of [
+			['oath', 'is not the combatant using a self-targeting Move'],
 			['flare', 'has a secondary effect'],
 		] as const) {
 			const combat = CombatBuilder.combatWithKnownMoves(PLAYER, [moveId]);
@@ -160,9 +159,7 @@ describe('Gen 1 battle state product scenarios', () => {
 				throw new Error(`Expected the turn to reject "${moveId}"`);
 			}
 
-			expect(CombatAccessors.failureIds(result.getLeft())).toContain(
-				`rejected at declarations.0.input.moveId: Move "${moveId}" ${reason}, which is outside Phase 2`
-			);
+			expect(result.getLeft().some(error => error.message.includes(message))).toBe(true);
 			expect(CombatAccessors.combatant(combat, PLAYER).status).toBe('none');
 			expect(CombatAccessors.combatant(combat, PLAYER).statStages()).toEqual(INITIAL_STAGES);
 		}

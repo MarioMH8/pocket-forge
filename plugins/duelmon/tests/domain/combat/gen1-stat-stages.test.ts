@@ -78,6 +78,13 @@ describe('Gen1StatStages', () => {
 		expect(Gen1StatStages.statOf('hp')).toBeUndefined();
 	});
 
+	it('accepts the neutral stat name as an alias of the dataset key', () => {
+		expect(Gen1StatStages.statOf('attack')).toBe('attack');
+		expect(Gen1StatStages.statOf('defense')).toBe('defense');
+		expect(Gen1StatStages.statOf('special')).toBe('special');
+		expect(Gen1StatStages.statOf('speed')).toBe('speed');
+	});
+
 	it('resolves the battle attribute key of every stage', () => {
 		expect(Gen1StatStages.attributeKey('attack')).toBe('attackStage');
 		expect(Gen1StatStages.attributeKey('defense')).toBe('defenseStage');

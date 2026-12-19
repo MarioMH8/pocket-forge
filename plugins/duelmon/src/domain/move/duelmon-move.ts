@@ -129,6 +129,27 @@ class DuelmonMove {
 	}
 
 	/**
+	 * Whether the Move is a Status Move whose only effect is a stat-stage
+	 * change.
+	 *
+	 * The shape is the one Phase 3 resolves without damage: the Move changes
+	 * stages and applies no primary status, volatile state, or secondary effect.
+	 * A Status Move with any other effect stays outside the slice.
+	 */
+	get changesOnlyStages(): boolean {
+		return (
+			this.isStatus &&
+			this.attributes.boosts !== undefined &&
+			!this.hasPrimaryStatus &&
+			!this.hasVolatileStatus &&
+			!this.hasSecondaryEffect &&
+			!this.drains &&
+			!this.recoils &&
+			!this.isMultiHit
+		);
+	}
+
+	/**
 	 * Whether the Move changes stat stages.
 	 */
 	get changesStages(): boolean {

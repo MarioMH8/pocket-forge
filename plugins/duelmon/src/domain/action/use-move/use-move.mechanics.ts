@@ -61,7 +61,7 @@ interface UseMoveInput {
  */
 interface UseMoveOutcome {
 	/**
-	 * Damage dealt. Zero when the move missed.
+	 * Damage dealt. Zero when the move missed or when it is a Status Move.
 	 */
 	readonly damage: number;
 	/**
@@ -85,7 +85,10 @@ interface UseMoveOutcome {
  */
 interface UseMoveMechanics {
 	/**
-	 * Resolves one damaging hit for the generation.
+	 * Resolves one move for the generation.
+	 *
+	 * A damaging Move owns accuracy, its damage draw, and the damage value; a
+	 * Status Move owns accuracy and draws nothing else.
 	 *
 	 * @param input - Combatants, move attributes, and type data already resolved.
 	 * @param randomPocket - Randomness state at the start of the hit.
