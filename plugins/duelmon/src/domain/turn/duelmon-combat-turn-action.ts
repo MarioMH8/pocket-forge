@@ -1,26 +1,6 @@
 import type { Combat } from '@pocket-forge/combat/domain';
 
-/**
- * One stat-stage change read from the action's `attribute-modified` events.
- */
-interface DuelmonCombatTurnStageChange {
-	/**
-	 * Stage after the change.
-	 */
-	readonly after: number;
-	/**
-	 * Battle attribute key that carries the stage.
-	 */
-	readonly attributeKey: string;
-	/**
-	 * Stage before the change.
-	 */
-	readonly before: number;
-	/**
-	 * Combatant whose stage changed.
-	 */
-	readonly targetId: string;
-}
+import type { Gen1StageChangePrimitives } from '../combat/gen1-stage-change';
 
 /**
  * Data required to create one resolved action.
@@ -79,7 +59,7 @@ interface DuelmonCombatTurnActionData {
 	 *
 	 * Omitted when the action changed no stage.
 	 */
-	readonly stageChanges?: readonly DuelmonCombatTurnStageChange[];
+	readonly stageChanges?: readonly Gen1StageChangePrimitives[];
 	/**
 	 * Target combatant identifier.
 	 */
@@ -162,7 +142,7 @@ class DuelmonCombatTurnAction implements DuelmonCombatTurnActionData {
 	 * Empty when the action changed no stage, so a damaging Move keeps an empty
 	 * list instead of an absent one.
 	 */
-	readonly stageChanges: readonly DuelmonCombatTurnStageChange[];
+	readonly stageChanges: readonly Gen1StageChangePrimitives[];
 	/**
 	 * Target combatant identifier.
 	 */
@@ -209,7 +189,7 @@ class DuelmonCombatTurnAction implements DuelmonCombatTurnActionData {
 	}
 }
 
-export type { DuelmonCombatTurnActionData, DuelmonCombatTurnStageChange };
+export type { DuelmonCombatTurnActionData };
 export { DuelmonCombatTurnAction };
 
 export default DuelmonCombatTurnAction;

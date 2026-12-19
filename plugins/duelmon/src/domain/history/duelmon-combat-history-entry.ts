@@ -2,6 +2,7 @@ import InvalidArgumentError from '@hexadrop/error/invalid-argument';
 import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
 
 import { DuelmonCombat } from '../combat/duelmon-combat';
+import type { Gen1StageChangePrimitives } from '../combat/gen1-stage-change';
 import { Gen1StatStages } from '../combat/gen1-stat-stages';
 import { DuelmonCombatReport } from '../report/duelmon-combat-report';
 
@@ -13,28 +14,6 @@ import { DuelmonCombatReport } from '../report/duelmon-combat-report';
  * records the final outcome of the combat.
  */
 type DuelmonCombatHistoryEntryKind = 'action' | 'faint' | 'result' | 'start';
-
-/**
- * One stat-stage change recorded with an action.
- */
-interface DuelmonCombatHistoryStageChange {
-	/**
-	 * Stage after the change.
-	 */
-	readonly after: number;
-	/**
-	 * Battle attribute key that carries the stage.
-	 */
-	readonly attributeKey: string;
-	/**
-	 * Stage before the change.
-	 */
-	readonly before: number;
-	/**
-	 * Combatant whose stage changed.
-	 */
-	readonly targetId: string;
-}
 
 /**
  * Actor, Move, target, and order information of a recorded action.
@@ -85,7 +64,7 @@ interface DuelmonCombatHistoryActionPrimitives {
 	 *
 	 * Absent when the action changed no stage.
 	 */
-	readonly stages?: readonly DuelmonCombatHistoryStageChange[];
+	readonly stages?: readonly Gen1StageChangePrimitives[];
 	/**
 	 * Target combatant identifier.
 	 */
@@ -544,7 +523,6 @@ export type {
 	DuelmonCombatHistoryEntryPrimitives,
 	DuelmonCombatHistoryFaintPrimitives,
 	DuelmonCombatHistoryResultPrimitives,
-	DuelmonCombatHistoryStageChange,
 };
 export { DuelmonCombatHistoryEntry };
 

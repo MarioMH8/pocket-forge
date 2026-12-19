@@ -1,3 +1,4 @@
+import { Combat as CombatEntity } from '@pocket-forge/combat/domain';
 import { DuelmonMove, UseMoveAction } from '@pocket-forge/duelmon/domain';
 import RandomPocket from '@pocket-forge/rng/domain';
 import { describe, expect, it } from 'bun:test';
@@ -187,7 +188,7 @@ describe('UseMoveAction', () => {
 					after: 2,
 					attributeKey: 'attackStage',
 					before: 0,
-					operation: 'add',
+					operation: 'set',
 					scope: 'combatant',
 					targetId: ATTACKER_ID,
 				},
@@ -222,6 +223,38 @@ describe('UseMoveAction', () => {
 			scope: 'combatant',
 			targetId: TARGET_ID,
 		});
+	});
+
+	it('fails a Normal Status Move against a Ghost target without consuming randomness', () => {
+		const base = DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['growl'] });
+		const primitives = base.toPrimitives();
+		const groups = primitives.groups.map(group => ({
+			...group,
+			combatants: group.combatants.map(combatant =>
+				combatant.id === TARGET_ID
+					? { ...combatant, creature: DuelmonCombatBuilder.creature('wisp', ['tackle']) }
+					: combatant
+			),
+		}));
+		const ghostCombat = CombatEntity.fromPrimitives({ ...primitives, groups });
+		const result = PLUGIN.resolve({
+			actionBindings: DuelmonCombatBuilder.useMoveBindings(['growl']),
+			combat: ghostCombat,
+			input: {
+				actorId: ATTACKER_ID,
+				moveId: 'growl',
+				target: { id: TARGET_ID, scope: 'combatant' },
+			},
+		});
+
+		expect(result.isRight()).toBe(true);
+
+		const transition = result.getRight();
+
+		expect(transition.events[0]?.payload).toMatchObject({ damage: 0, effectiveness: 0 });
+		expect(CombatAccessors.combatant(transition.combat, TARGET_ID).attackStage).toBe(0);
+		expect(CombatAccessors.movePpCurrent(transition.combat, ATTACKER_ID, 'growl')).toBe(39);
+		expect(transition.combat.randomPocket.toPrimitives()).toEqual(ghostCombat.randomPocket.toPrimitives());
 	});
 
 	it('emits no stage event when the stage is already saturated', () => {
