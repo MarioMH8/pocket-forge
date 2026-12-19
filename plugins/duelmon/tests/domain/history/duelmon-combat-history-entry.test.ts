@@ -242,6 +242,42 @@ describe('DuelmonCombatHistoryEntry', () => {
 		expect(entry.text).toContain('(Priority 0, Speed 280 > 24)');
 	});
 
+	it('renders one line per stage change with its direction and values', () => {
+		const entry = DuelmonCombatHistoryEntry.action(HistoryEntryBuilder.combatAfterHit(), {
+			...ACTION,
+			stages: [
+				{ after: -1, attributeKey: 'attackStage', before: 0, targetId: 'opponent-aquafin' },
+				{ after: 2, attributeKey: 'speedStage', before: 1, targetId: 'player-emberling' },
+			],
+		});
+
+		expect(entry.text).toContain('attack fell by 1 (stage 0 → -1).');
+		expect(entry.text).toContain('opponent-aquafin');
+		expect(entry.text).toContain('speed rose by 1 (stage 1 → 2).');
+		expect(entry.text).toContain('player-emberling');
+	});
+
+	it('rejects a repeated stage change for the same combatant and attribute', () => {
+		expect(() =>
+			DuelmonCombatHistoryEntry.action(HistoryEntryBuilder.combatAfterHit(), {
+				...ACTION,
+				stages: [
+					{ after: -1, attributeKey: 'attackStage', before: 0, targetId: 'opponent-aquafin' },
+					{ after: -2, attributeKey: 'attackStage', before: -1, targetId: 'opponent-aquafin' },
+				],
+			})
+		).toThrow('A recorded action cannot repeat a stage change for the same combatant');
+	});
+
+	it('rejects a stage change that carries a non-stage attribute', () => {
+		expect(() =>
+			DuelmonCombatHistoryEntry.action(HistoryEntryBuilder.combatAfterHit(), {
+				...ACTION,
+				stages: [{ after: 10, attributeKey: 'hp', before: 20, targetId: 'opponent-aquafin' }],
+			})
+		).toThrow('A recorded stage change requires a stage attribute');
+	});
+
 	it('shows the declared priority in the action text', () => {
 		const combat = HistoryEntryBuilder.combatAfterHit();
 		const entry = DuelmonCombatHistoryEntry.action(combat, { ...ACTION, priority: 1 });

@@ -94,6 +94,16 @@ describe('Gen1StatStages', () => {
 		expect(Gen1StatStages.attributeKey('evasion')).toBe('evasionStage');
 	});
 
+	it('resolves the stat back from a stage attribute key', () => {
+		expect(Gen1StatStages.statOfAttributeKey('attackStage')).toBe('attack');
+		expect(Gen1StatStages.statOfAttributeKey('defenseStage')).toBe('defense');
+		expect(Gen1StatStages.statOfAttributeKey('specialStage')).toBe('special');
+		expect(Gen1StatStages.statOfAttributeKey('speedStage')).toBe('speed');
+		expect(Gen1StatStages.statOfAttributeKey('accuracyStage')).toBe('accuracy');
+		expect(Gen1StatStages.statOfAttributeKey('evasionStage')).toBe('evasion');
+		expect(Gen1StatStages.statOfAttributeKey('hp')).toBeUndefined();
+	});
+
 	it('recognises the stage attribute keys and rejects any other key', () => {
 		expect(Gen1StatStages.isStageAttributeKey('attackStage')).toBe(true);
 		expect(Gen1StatStages.isStageAttributeKey('evasionStage')).toBe(true);

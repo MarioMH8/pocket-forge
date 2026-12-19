@@ -244,6 +244,16 @@ class Gen1StatStages {
 	}
 
 	/**
+	 * Resolves the Gen 1 stat a stage attribute key carries.
+	 *
+	 * @param key - Battle attribute key, such as `attackStage`.
+	 * @returns The Gen 1 stat, or `undefined` for a key that is not a stage.
+	 */
+	static statOfAttributeKey(key: string): Gen1Stat | undefined {
+		return Gen1BattleState.STATS.find(stat => Gen1BattleState.STAGE_ATTRIBUTE_KEYS[stat] === key);
+	}
+
+	/**
 	 * Rejects a stage value that cannot be applied exactly.
 	 *
 	 * @param value - Candidate stage or delta.
