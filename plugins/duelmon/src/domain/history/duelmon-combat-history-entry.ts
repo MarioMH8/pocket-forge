@@ -2,6 +2,7 @@ import InvalidArgumentError from '@hexadrop/error/invalid-argument';
 import type { Combat, CombatPrimitives } from '@pocket-forge/combat/domain';
 
 import { DuelmonCombat } from '../combat/duelmon-combat';
+import { Gen1StatStages } from '../combat/gen1-stat-stages';
 import { DuelmonCombatReport } from '../report/duelmon-combat-report';
 
 /**
@@ -295,7 +296,7 @@ class DuelmonCombatHistoryEntry {
 		const other =
 			combatants.find(combatant => combatant.id === action.targetId) ??
 			combatants.find(combatant => combatant.id !== action.actorId);
-		const otherSpeed = other?.speed;
+		const otherSpeed = other === undefined ? undefined : Gen1StatStages.stat(other.speed, other.statStages().speed);
 		const order = action.order === 0 ? 'first' : 'second';
 		const priority = action.priority > 0 ? `+${String(action.priority)}` : String(action.priority);
 		const speed = `Speed ${String(action.speed)}${

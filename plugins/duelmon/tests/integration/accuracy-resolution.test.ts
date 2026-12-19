@@ -95,9 +95,9 @@ describe('Phase 2 accuracy resolution', () => {
 		expect(combat.toPrimitives()).toEqual(before);
 	});
 
-	it('does not apply accuracy or evasion stages', () => {
+	it('applies accuracy and evasion stages to the hit check', () => {
 		const plain = TurnOrderScenarioBuilder.resolved(
-			TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: MISS_SEED }),
+			TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: HIT_SEED }),
 			MISSABLE_MOVE
 		);
 		const staged = TurnOrderScenarioBuilder.resolved(
@@ -105,17 +105,13 @@ describe('Phase 2 accuracy resolution', () => {
 				opponentAttributes: { evasionStage: 6 },
 				playerAttributes: { accuracyStage: -6 },
 				playerMove: MISSABLE_MOVE,
-				seed: MISS_SEED,
+				seed: HIT_SEED,
 			}),
 			MISSABLE_MOVE
 		);
 
-		expect(staged.actions.map(action => [action.actorId, action.moveId, action.damage])).toEqual(
-			plain.actions.map(action => [action.actorId, action.moveId, action.damage])
-		);
-		expect(staged.resolution.events).toEqual(plain.resolution.events);
-		expect(CombatAccessors.hpOf(staged.resolution.combat, OPPONENT)).toBe(
-			CombatAccessors.hpOf(plain.resolution.combat, OPPONENT)
-		);
+		expect(plain.actions[0]?.damage).toBeGreaterThan(0);
+		expect(staged.actions[0]?.missed).toBe(true);
+		expect(CombatAccessors.hpOf(staged.resolution.combat, OPPONENT)).toBe(OPPONENT_HP);
 	});
 });
