@@ -42,6 +42,11 @@ class Gen1UseMoveMechanics implements UseMoveMechanics {
 			}
 		}
 
+		// A Status Move changes state without damage, so it draws no random factor.
+		if (input.move.category === 'Status') {
+			return Either.right({ damage: 0, hit: true, randomPocket: nextRandomPocket });
+		}
+
 		const [randomFactor, afterDamage] = nextRandomPocket.nextInt(MIN_RANDOM_FACTOR, MAX_RANDOM_FACTOR);
 		const isPhysical = input.move.category === 'Physical';
 		const damage = Gen1Damage.calculate({

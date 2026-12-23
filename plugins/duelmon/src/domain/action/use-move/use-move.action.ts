@@ -81,7 +81,11 @@ class UseMoveAction implements DuelmonAction {
 	}
 
 	/**
-	 * Resolves a single-target damaging move into a successor Combat.
+	 * Resolves a single-target Move into a successor Combat.
+	 *
+	 * Damaging Moves resolve accuracy, immunity, damage, and the target HP. A
+	 * Status Move whose only effect is a stat-stage change resolves accuracy,
+	 * spends PP, and returns without damage.
 	 *
 	 * Validation happens before any randomness is consumed. The input Combat is
 	 * never mutated: the successor is hydrated from changed primitives.
@@ -110,10 +114,10 @@ class UseMoveAction implements DuelmonAction {
 			turnDeclaration = validated.getRight();
 		}
 
-		if (!turnDeclaration.move.isDamaging) {
+		if (!turnDeclaration.move.isDamaging && !turnDeclaration.move.changesOnlyStages) {
 			return DuelmonFailure.fail(
 				'rejected',
-				`Move "${turnDeclaration.moveId}" does not have a damaging category`,
+				`Move "${turnDeclaration.moveId}" does not have a damaging category or a stat-stage effect`,
 				'input.moveId'
 			);
 		}
@@ -142,18 +146,6 @@ class UseMoveAction implements DuelmonAction {
 
 			return Either.right(CombatTransition.create(consumed, [event]));
 		}
-
-		const hpDefinition = this.attributeDefinitions.find(entry => entry.key === HP_KEY);
-
-		if (hpDefinition?.type !== 'number') {
-			return DuelmonFailure.fail(
-				'invalid-action',
-				'The "useMove" action requires a numeric "hp" attribute definition',
-				'attributeDefinitions'
-			);
-		}
-
-		const currentHp = DuelmonCombatant.fromCombatant(move.target).hp;
 
 		const outcome = this.mechanics.resolve(
 			{
@@ -192,6 +184,43 @@ class UseMoveAction implements DuelmonAction {
 			return Either.right(CombatTransition.create(missed, [event]));
 		}
 
+		/*
+		 * A Status Move that only changes stages resolves without damage, so it
+		 * spends PP and advances randomness but never reads or writes HP.
+		 */
+		if (move.move.category === 'Status') {
+			const consumed = UseMoveAction.successor(
+				context.combat.toPrimitives(),
+				move.attacker.id,
+				move.moveId,
+				result.randomPocket
+			);
+			const event = DuelmonCombatEvents.moveUsed(
+				{
+					actionId: this.id,
+					attackerId: move.attacker.id,
+					damage: result.damage,
+					effectiveness: move.effectiveness,
+					moveId: move.moveId,
+					targetId: move.target.id,
+				},
+				1
+			);
+
+			return Either.right(CombatTransition.create(consumed, [event]));
+		}
+
+		const hpDefinition = this.attributeDefinitions.find(entry => entry.key === HP_KEY);
+
+		if (hpDefinition?.type !== 'number') {
+			return DuelmonFailure.fail(
+				'invalid-action',
+				'The "useMove" action requires a numeric "hp" attribute definition',
+				'attributeDefinitions'
+			);
+		}
+
+		const currentHp = DuelmonCombatant.fromCombatant(move.target).hp;
 		const primitives = DuelmonCombatAttributes.update(
 			context.combat.toPrimitives(),
 			move.resolvedTarget,
