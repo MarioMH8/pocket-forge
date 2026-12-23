@@ -622,7 +622,7 @@ describe('Turn order product scenarios', () => {
 		expect(DuelmonCombatHistory.fromPrimitives(primitives).toPrimitives()).toEqual(primitives);
 	});
 
-	it('does not depend on the declared Move or on speed stages', () => {
+	it('does not depend on the declared Move', () => {
 		const orders = [
 			CombatBuilder.declarations(),
 			CombatBuilder.declarations(TACKLE, OPPONENT_MOVE),
@@ -640,7 +640,9 @@ describe('Turn order product scenarios', () => {
 			[PLAYER, OPPONENT],
 			[PLAYER, OPPONENT],
 		]);
+	});
 
+	it('applies the speed stage to the order', () => {
 		const staged = CombatBuilder.turn().resolve(
 			CombatBuilder.combat({
 				opponentAttributes: { speedStage: 6 },
@@ -651,10 +653,13 @@ describe('Turn order product scenarios', () => {
 
 		expect(staged.isRight()).toBe(true);
 		expect(staged.isRight() ? staged.getRight().actions.map(action => action.actorId) : []).toEqual([
-			PLAYER,
 			OPPONENT,
+			PLAYER,
 		]);
+		expect(staged.isRight() ? staged.getRight().actions.map(action => action.speed) : []).toEqual([192, 17]);
+	});
 
+	it('keeps the supported content Moves at priority 0', () => {
 		const playerMoves = DuelmonCombat.fromCombat(CombatStartBuilder.started())
 			.group('player')
 			?.activeCombatants()[0]

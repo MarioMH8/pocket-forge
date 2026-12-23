@@ -294,6 +294,127 @@ describe('UseMoveAction', () => {
 		expect(target.toxicCounter).toBe(0);
 	});
 
+	it('raises physical damage with a positive attack stage', () => {
+		const remainingHp = (combat: ReturnType<typeof DuelmonCombatBuilder.useMoveCombat>): number => {
+			const result = PLUGIN.resolve({
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(['tackle']),
+				combat,
+				input: {
+					actorId: ATTACKER_ID,
+					moveId: 'tackle',
+					target: { id: TARGET_ID, scope: 'combatant' },
+				},
+			});
+
+			if (result.isLeft()) {
+				throw new Error('Expected the tackle to resolve');
+			}
+
+			return CombatAccessors.hpOf(result.getRight().combat, TARGET_ID);
+		};
+
+		const plain = remainingHp(DuelmonCombatBuilder.useMoveCombat());
+		const boosted = remainingHp(
+			DuelmonCombatBuilder.withCombatantAttributes(DuelmonCombatBuilder.useMoveCombat(), ATTACKER_ID, {
+				attackStage: 2,
+			})
+		);
+
+		expect(boosted).toBeLessThan(plain);
+	});
+
+	it('lowers physical damage with a positive defense stage', () => {
+		const remainingHp = (combat: ReturnType<typeof DuelmonCombatBuilder.useMoveCombat>): number => {
+			const result = PLUGIN.resolve({
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(['tackle']),
+				combat,
+				input: {
+					actorId: ATTACKER_ID,
+					moveId: 'tackle',
+					target: { id: TARGET_ID, scope: 'combatant' },
+				},
+			});
+
+			if (result.isLeft()) {
+				throw new Error('Expected the tackle to resolve');
+			}
+
+			return CombatAccessors.hpOf(result.getRight().combat, TARGET_ID);
+		};
+
+		const plain = remainingHp(DuelmonCombatBuilder.useMoveCombat());
+		const defended = remainingHp(
+			DuelmonCombatBuilder.withCombatantAttributes(DuelmonCombatBuilder.useMoveCombat(), TARGET_ID, {
+				defenseStage: 2,
+			})
+		);
+
+		expect(defended).toBeGreaterThan(plain);
+	});
+
+	it('raises special damage with a positive special stage', () => {
+		const remainingHp = (combat: ReturnType<typeof DuelmonCombatBuilder.useMoveCombat>): number => {
+			const result = PLUGIN.resolve({
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(['ember-burst']),
+				combat,
+				input: {
+					actorId: ATTACKER_ID,
+					moveId: 'ember-burst',
+					target: { id: TARGET_ID, scope: 'combatant' },
+				},
+			});
+
+			if (result.isLeft()) {
+				throw new Error('Expected the ember burst to resolve');
+			}
+
+			return CombatAccessors.hpOf(result.getRight().combat, TARGET_ID);
+		};
+
+		const plain = remainingHp(DuelmonCombatBuilder.useMoveCombat());
+		const boosted = remainingHp(
+			DuelmonCombatBuilder.withCombatantAttributes(DuelmonCombatBuilder.useMoveCombat(), ATTACKER_ID, {
+				specialStage: 2,
+			})
+		);
+
+		expect(boosted).toBeLessThan(plain);
+	});
+
+	it('applies accuracy stages to a missable Status Move', () => {
+		const resolveScreech = (combat: ReturnType<typeof DuelmonCombatBuilder.useMoveCombat>) =>
+			PLUGIN.resolve({
+				actionBindings: DuelmonCombatBuilder.useMoveBindings(['screech']),
+				combat,
+				input: {
+					actorId: ATTACKER_ID,
+					moveId: 'screech',
+					target: { id: TARGET_ID, scope: 'combatant' },
+				},
+			});
+
+		const plain = resolveScreech(DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['screech'] }));
+		const stagedCombat = DuelmonCombatBuilder.useMoveCombat({}, { attackerMoves: ['screech'] });
+		const withAccuracy = DuelmonCombatBuilder.withCombatantAttributes(stagedCombat, ATTACKER_ID, {
+			accuracyStage: -6,
+		});
+		const withEvasion = DuelmonCombatBuilder.withCombatantAttributes(withAccuracy, TARGET_ID, {
+			evasionStage: 6,
+		});
+		const staged = resolveScreech(withEvasion);
+
+		expect(plain.isLeft()).toBe(false);
+		expect(staged.isLeft()).toBe(false);
+
+		if (plain.isRight()) {
+			expect(plain.getRight().events[0]?.type).toBe('move-used');
+		}
+
+		if (staged.isRight()) {
+			expect(staged.getRight().events[0]?.type).toBe('move-missed');
+		}
+	});
+
 	it('skips the accuracy draw for a full-accuracy move without alwaysHits', () => {
 		const catalogMove = DuelmonCombatBuilder.catalog().findMove('shade');
 

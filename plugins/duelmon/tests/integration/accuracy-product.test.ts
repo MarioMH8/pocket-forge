@@ -12,7 +12,7 @@ import CombatAccessors from '../support/helpers/combat.accessors';
  * `DuelmonCombatPlugin`, action bindings, rules, and `Gen1UseMoveMechanics`.
  * The suite covers a hit, a miss, an always-hitting Move, the random state, the
  * other action of the turn, the recorded history, repeatability, and the
- * absence of Phase 3 accuracy or evasion stages.
+ * accuracy and evasion stages.
  */
 
 const PLAYER = 'player-emberling';
@@ -169,26 +169,23 @@ describe('Phase 2 accuracy product scenarios', () => {
 		expect(entries.some(entry => entry.kind === 'faint')).toBe(false);
 	});
 
-	it('does not apply accuracy or evasion stages', () => {
+	it('applies accuracy and evasion stages to the hit check', () => {
 		const plain = TurnOrderScenarioBuilder.resolved(
-			TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: MISS_SEED }),
+			TurnOrderScenarioBuilder.accuracyCombat({ playerMove: MISSABLE_MOVE, seed: HIT_SEED }),
 			MISSABLE_MOVE
 		);
 		const staged = TurnOrderScenarioBuilder.resolved(
 			TurnOrderScenarioBuilder.accuracyCombat({
-				opponentAttributes: { evasionStage: -6 },
-				playerAttributes: { accuracyStage: 6 },
+				opponentAttributes: { evasionStage: 6 },
+				playerAttributes: { accuracyStage: -6 },
 				playerMove: MISSABLE_MOVE,
-				seed: MISS_SEED,
+				seed: HIT_SEED,
 			}),
 			MISSABLE_MOVE
 		);
 
-		expect(staged.actions.map(action => [action.actorId, action.damage])).toEqual(
-			plain.actions.map(action => [action.actorId, action.damage])
-		);
+		expect(plain.actions[0]?.damage).toBeGreaterThan(0);
 		expect(staged.actions[0]?.missed).toBe(true);
-		expect(staged.resolution.events).toEqual(plain.resolution.events);
 		expect(CombatAccessors.hpOf(staged.resolution.combat, OPPONENT)).toBe(OPPONENT_HP);
 	});
 });
