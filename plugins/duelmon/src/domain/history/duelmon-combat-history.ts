@@ -149,6 +149,7 @@ class DuelmonCombatHistory {
 				order: action.order,
 				priority: action.priority,
 				speed: action.speed,
+				...(action.stageChanges.length > 0 && { stages: action.stageChanges }),
 				targetId: action.targetId,
 				tieBreak: action.tieBreak,
 			};

@@ -1,6 +1,28 @@
 import type { Combat } from '@pocket-forge/combat/domain';
 
 /**
+ * One stat-stage change read from the action's `attribute-modified` events.
+ */
+interface DuelmonCombatTurnStageChange {
+	/**
+	 * Stage after the change.
+	 */
+	readonly after: number;
+	/**
+	 * Battle attribute key that carries the stage.
+	 */
+	readonly attributeKey: string;
+	/**
+	 * Stage before the change.
+	 */
+	readonly before: number;
+	/**
+	 * Combatant whose stage changed.
+	 */
+	readonly targetId: string;
+}
+
+/**
  * Data required to create one resolved action.
  */
 interface DuelmonCombatTurnActionData {
@@ -52,6 +74,13 @@ interface DuelmonCombatTurnActionData {
 	 */
 	readonly speed: number;
 	/**
+	 * Stat-stage change applied by the action, read from its
+	 * `attribute-modified` events.
+	 *
+	 * Omitted when the action changed no stage.
+	 */
+	readonly stageChanges?: readonly DuelmonCombatTurnStageChange[];
+	/**
 	 * Target combatant identifier.
 	 */
 	readonly targetId: string;
@@ -71,7 +100,9 @@ interface DuelmonCombatTurnActionData {
  * the actor Speed read from the state used to order the turn, and whether a
  * random tie-break decided the position. When the action dealt damage, it keeps
  * the damage and effectiveness read from its real `move-used` event; a miss
- * leaves both absent and sets `missed` from its real `move-missed` event.
+ * leaves both absent and sets `missed` from its real `move-missed` event. It
+ * keeps one stage change per real `attribute-modified` event whose attribute is
+ * a stat stage, in event order.
  *
  * The turn result exposes these actions in the order they ran, so callers never
  * have to infer the order or the miss from the merged events.
@@ -125,6 +156,14 @@ class DuelmonCombatTurnAction implements DuelmonCombatTurnActionData {
 	 */
 	readonly speed: number;
 	/**
+	 * Stat-stage change applied by the action, read from its
+	 * `attribute-modified` events.
+	 *
+	 * Empty when the action changed no stage, so a damaging Move keeps an empty
+	 * list instead of an absent one.
+	 */
+	readonly stageChanges: readonly DuelmonCombatTurnStageChange[];
+	/**
 	 * Target combatant identifier.
 	 */
 	readonly targetId: string;
@@ -140,6 +179,7 @@ class DuelmonCombatTurnAction implements DuelmonCombatTurnActionData {
 		this.order = data.order;
 		this.priority = data.priority;
 		this.speed = data.speed;
+		this.stageChanges = Object.freeze([...(data.stageChanges ?? [])]);
 		this.targetId = data.targetId;
 		this.tieBreak = data.tieBreak;
 
@@ -169,7 +209,7 @@ class DuelmonCombatTurnAction implements DuelmonCombatTurnActionData {
 	}
 }
 
-export type { DuelmonCombatTurnActionData };
+export type { DuelmonCombatTurnActionData, DuelmonCombatTurnStageChange };
 export { DuelmonCombatTurnAction };
 
 export default DuelmonCombatTurnAction;
